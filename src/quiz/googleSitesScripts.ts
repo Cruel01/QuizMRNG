@@ -160,6 +160,9 @@ export function buildGoogleSitesScripts(
     var roomGateUnlocked = (initialParamRoom !== null) || isAutostartDemo;
     var currentSessionMode = isAutostartDemo ? 'free' : 'unconfigured';
     var currentLiveRunId = isAutostartDemo ? 'autostart' : 'default';
+    var currentSessionState = { mode: currentSessionMode, runId: currentLiveRunId, updatedAt: 0 };
+    var sessionCountdownInterval = null;
+    var autoFinishTriggered = false;
     var waitingPlayers = [];
     var activePlayers = [];
     var cloudLeaderboard = [];
@@ -496,14 +499,109 @@ export function buildGoogleSitesScripts(
     }
 
     function isGlobalQuizTimerActive() {
-      var mins = Number(settings.quizDurationMinutes) || 0;
-      return mins > 0 && currentSessionMode !== 'unconfigured';
+      var rawMins = (currentSessionState && currentSessionState.durationMinutes !== undefined)
+        ? currentSessionState.durationMinutes
+        : settings.quizDurationMinutes;
+      var mins = Number(rawMins) || 0;
+      return mins > 0 && currentSessionMode !== 'unconfigured' && currentSessionMode !== 'ended';
     }
     function formatCountdownClock(totalSecs) {
       var safe = Math.max(0, Math.floor(Number(totalSecs) || 0));
       var m = Math.floor(safe / 60);
       var s = safe % 60;
       return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    }
+    function createStartedSessionState(mode, runId, durationMinutes, now) {
+      var ts = now || Date.now();
+      var mins = Math.max(0, Math.floor(Number(durationMinutes) || 0));
+      var st = {
+        mode: mode,
+        runId: runId,
+        updatedAt: ts,
+        startedAt: ts,
+        durationMinutes: mins
+      };
+      if (mins > 0) {
+        st.endsAt = ts + mins * 60000;
+      }
+      return st;
+    }
+    function getSessionRemainingSeconds(now) {
+      var ts = now || Date.now();
+      if (currentSessionMode === 'ended') return 0;
+      if (currentSessionMode !== 'free' && currentSessionMode !== 'live_started') return null;
+      if (currentSessionState && typeof currentSessionState.endsAt === 'number' && currentSessionState.endsAt > 0) {
+        return Math.max(0, Math.ceil((currentSessionState.endsAt - ts) / 1000));
+      }
+      if (currentSessionState && typeof currentSessionState.startedAt === 'number') {
+        var rawMins = currentSessionState.durationMinutes !== undefined ? currentSessionState.durationMinutes : settings.quizDurationMinutes;
+        var mins = Math.max(0, Math.floor(Number(rawMins) || 0));
+        if (mins > 0) {
+          return Math.max(0, Math.ceil((currentSessionState.startedAt + mins * 60000 - ts) / 1000));
+        }
+      }
+      return null;
+    }
+    function isSessionTimeExpired(now) {
+      if (currentSessionMode !== 'free' && currentSessionMode !== 'live_started') return false;
+      return getSessionRemainingSeconds(now) === 0;
+    }
+    function formatRemainingTimePhrase(remSecs) {
+      var safe = Math.max(0, Math.floor(Number(remSecs) || 0));
+      if (safe <= 0) return 'Waktu Sesi Habis';
+      if (safe < 60) return 'Tinggal ' + safe + ' detik lagi (' + formatCountdownClock(safe) + ')';
+      var mins = Math.floor(safe / 60);
+      return 'Tinggal ' + mins + ' menit lagi (' + formatCountdownClock(safe) + ')';
+    }
+    function refreshLiveCountdownBadges() {
+      var rem = getSessionRemainingSeconds();
+      var lobbyCd = document.getElementById('lobby-session-countdown');
+      var lobbyCdTxt = document.getElementById('lobby-session-countdown-text');
+      if (lobbyCd && lobbyCdTxt) {
+        if ((currentSessionMode === 'free' || currentSessionMode === 'live_started') && rem !== null && rem > 0) {
+          lobbyCd.classList.remove('hidden');
+          lobbyCdTxt.textContent = 'Sisa Waktu Sesi: ' + formatRemainingTimePhrase(rem);
+        } else {
+          lobbyCd.classList.add('hidden');
+        }
+      }
+      var adminCd = document.getElementById('admin-session-countdown-badge');
+      if (adminCd) {
+        if ((currentSessionMode === 'free' || currentSessionMode === 'live_started') && rem !== null) {
+          adminCd.classList.remove('hidden');
+          adminCd.textContent = 'Sisa: ' + formatRemainingTimePhrase(rem);
+        } else {
+          adminCd.classList.add('hidden');
+        }
+      }
+    }
+    function handleSessionClockTick() {
+      if (isAutostartDemo) return;
+      var endedOrExpired = currentSessionMode === 'ended' || isSessionTimeExpired();
+      refreshLiveCountdownBadges();
+      if (endedOrExpired) {
+        if (activeScreen === 'waiting') {
+          if (window.leaveWaitingRoomCloud) window.leaveWaitingRoomCloud(myDeviceId);
+          showScreen('lobby');
+          showToast(currentSessionMode === 'ended' ? 'Sesi kuis telah diakhiri oleh Admin.' : 'Waktu sesi kuis telah habis.');
+        } else if (activeScreen === 'quiz' && !autoFinishTriggered) {
+          autoFinishTriggered = true;
+          clearInterval(timerInterval);
+          clearInterval(globalTimerInterval);
+          showToast(currentSessionMode === 'ended' ? 'Sesi kuis telah diakhiri oleh Admin! Mengumpulkan hasil...' : 'Waktu sesi kuis telah habis! Mengumpulkan hasil...');
+          setTimeout(function() { finishQuiz(); }, 0);
+        } else if (activeScreen === 'lobby' || activeScreen === 'admin' || activeScreen === 'leaderboard') {
+          updateLobbyUI();
+          if (activeScreen === 'leaderboard') renderLeaderboardScreen();
+        }
+      }
+    }
+    function ensureSessionCountdownInterval() {
+      clearInterval(sessionCountdownInterval);
+      refreshLiveCountdownBadges();
+      if (isAutostartDemo) return;
+      if (currentSessionMode !== 'free' && currentSessionMode !== 'live_started') return;
+      sessionCountdownInterval = setInterval(handleSessionClockTick, 1000);
     }
     var VOYAGE_ISLAND_NAMES = [
       'Pulau Rempah Maluku',
@@ -749,7 +847,13 @@ export function buildGoogleSitesScripts(
       var limit = Math.max(0, Math.floor(Number(settings.questionLimit) || 0));
       var effectiveCount = (limit > 0 && limit < questions.length) ? limit : questions.length;
       var targetStr = (limit > 0 && limit < questions.length) ? (limit + ' dari ' + questions.length) : String(questions.length);
-      var durMins = Number(settings.quizDurationMinutes) || 0;
+      var durMins = Number(
+        (currentSessionState && currentSessionState.durationMinutes !== undefined)
+          ? currentSessionState.durationMinutes
+          : settings.quizDurationMinutes
+      ) || 0;
+      var sessionExpired = isSessionTimeExpired();
+      var sessionEnded = currentSessionMode === 'ended' || sessionExpired;
 
       document.getElementById('lobby-total-questions').textContent = targetStr;
       var subModeEl = document.getElementById('lobby-subtitle-mode');
@@ -770,7 +874,7 @@ export function buildGoogleSitesScripts(
         }
       }
       var flagsStr = (voyageMode ? (' · ' + buildVoyageCheckpoints(effectiveCount).length + ' Pulau') : '') +
-        (durMins > 0 ? (' · Timer ' + durMins + ' Menit') : '') +
+        (durMins > 0 ? (' · Timer Global ' + durMins + ' Menit') : '') +
         (settings.allowReplay ? ' · Mode Latihan' : '') +
         (settings.shuffleQuestions ? ' · Soal Acak' : '');
       document.getElementById('lobby-meta-flags').textContent = flagsStr;
@@ -818,7 +922,11 @@ export function buildGoogleSitesScripts(
       var btnWaitLb = document.getElementById('btn-waiting-live-lb');
       if (btnWaitLb) btnWaitLb.classList.toggle('hidden', !settings.showLiveLeaderboardToPlayers);
 
-      if (currentSessionMode === 'unconfigured') {
+      if (sessionEnded) {
+        statusEl.className = 'inline-flex items-center gap-2 text-xs font-semibold text-rose-400' + (roomGateUnlocked ? '' : ' hidden');
+        textEl.textContent = currentSessionMode === 'ended' ? 'Sesi Kuis Diakhiri Admin' : 'Waktu Sesi Kuis Habis';
+        hgEl.classList.add('hidden');
+      } else if (currentSessionMode === 'unconfigured') {
         statusEl.className = 'inline-flex items-center gap-2 text-xs font-semibold text-amber-300' + (roomGateUnlocked ? '' : ' hidden');
         textEl.textContent = 'Menunggu Admin memilih mode kuis';
         hgEl.classList.remove('hidden');
@@ -842,7 +950,7 @@ export function buildGoogleSitesScripts(
 
       var effectiveLocked = hasPlayedThisDevice && !settings.allowReplay;
       var recBanner = document.getElementById('recoverable-progress-banner');
-      if (recoverableProgress && !effectiveLocked && roomGateUnlocked) {
+      if (recoverableProgress && !effectiveLocked && !sessionEnded && roomGateUnlocked) {
         recBanner.classList.remove('hidden');
         document.getElementById('recoverable-progress-info').innerHTML =
           'Lanjutkan sebagai <strong class="text-white">' + escapeHtml(recoverableProgress.playerName) + '</strong> di soal #' +
@@ -852,6 +960,9 @@ export function buildGoogleSitesScripts(
       }
 
       var awaitBanner = document.getElementById('awaiting-admin-mode-banner');
+      var endedBanner = document.getElementById('ended-session-banner');
+      var endedTitle = document.getElementById('ended-session-title');
+      var endedDesc = document.getElementById('ended-session-desc');
       var inputBox = document.getElementById('lobby-input-container');
       var modeHeader = document.getElementById('lobby-mode-panel-header');
       var modeTitle = document.getElementById('lobby-mode-panel-title');
@@ -864,10 +975,11 @@ export function buildGoogleSitesScripts(
       var btnLb = document.getElementById('btn-lobby-leaderboard');
       var freshCnt = filterFreshActivePlayers(activePlayers).length;
 
-      if (btnLb) btnLb.classList.toggle('hidden', !(cloudLeaderboard.length > 0 || freshCnt > 0 || hasPlayedThisDevice || settings.showLiveLeaderboardToPlayers));
+      if (btnLb) btnLb.classList.toggle('hidden', !(cloudLeaderboard.length > 0 || freshCnt > 0 || hasPlayedThisDevice || sessionEnded || settings.showLiveLeaderboardToPlayers));
 
       if (effectiveLocked) {
         awaitBanner.classList.add('hidden');
+        if (endedBanner) endedBanner.classList.add('hidden');
         inputBox.classList.add('hidden');
         playedBanner.classList.remove('hidden');
         document.getElementById('already-played-info').textContent = mySavedRecord
@@ -876,8 +988,23 @@ export function buildGoogleSitesScripts(
         btnStart.disabled = true;
         btnStart.className = 'flex-1 bg-slate-800/80 text-slate-500 font-bold text-sm sm:text-base py-3.5 px-6 rounded-xl border border-slate-700 cursor-not-allowed inline-flex items-center justify-center gap-2 whitespace-nowrap';
         btnStart.textContent = 'Kuis Sudah Selesai';
+      } else if (sessionEnded) {
+        awaitBanner.classList.add('hidden');
+        if (endedBanner) endedBanner.classList.remove('hidden');
+        if (endedTitle) endedTitle.textContent = currentSessionMode === 'ended' ? 'Sesi Kuis Telah Diakhiri Admin' : 'Waktu Sesi Kuis Habis';
+        if (endedDesc) {
+          endedDesc.textContent = currentSessionMode === 'ended'
+            ? 'Penyelenggara telah mengakhiri sesi kuis di kelas ini. Kamu masih dapat melihat Papan Peringkat atau menunggu Admin membuka sesi baru.'
+            : 'Waktu pengerjaan yang ditetapkan Admin untuk sesi ini sudah habis. Kamu masih dapat melihat Papan Peringkat atau menunggu sesi berikutnya.';
+        }
+        inputBox.classList.add('hidden');
+        playedBanner.classList.add('hidden');
+        btnStart.disabled = true;
+        btnStart.className = 'flex-1 bg-slate-800/80 text-rose-300/70 font-bold text-sm sm:text-base py-3.5 px-6 rounded-xl border border-rose-500/30 cursor-not-allowed inline-flex items-center justify-center gap-2 whitespace-nowrap';
+        btnStart.textContent = 'Sesi Kuis Berakhir';
       } else if (currentSessionMode === 'unconfigured') {
         awaitBanner.classList.remove('hidden');
+        if (endedBanner) endedBanner.classList.add('hidden');
         inputBox.classList.add('hidden');
         playedBanner.classList.add('hidden');
         btnStart.disabled = true;
@@ -886,6 +1013,7 @@ export function buildGoogleSitesScripts(
       } else {
         var isLive = isLiveSessionMode(currentSessionMode);
         awaitBanner.classList.add('hidden');
+        if (endedBanner) endedBanner.classList.add('hidden');
         inputBox.classList.remove('hidden');
         playedBanner.classList.add('hidden');
         inputBox.className = 'max-w-xl mx-auto mb-6 rounded-2xl border bg-[#0B1120] overflow-hidden ' + (isLive ? 'border-amber-400/35' : 'border-emerald-500/35');
@@ -917,7 +1045,9 @@ export function buildGoogleSitesScripts(
                 : 'Sesi Live sudah dimulai! Masukkan namamu untuk langsung menyusul masuk bersama peserta lainnya.';
         }
         if (modeMeta) {
-          var timerLbl = durMins > 0 ? ('Timer ' + durMins + ' Menit') : 'Timer per soal';
+          var timerLbl = durMins > 0
+            ? ((currentSessionMode === 'free_waiting' || currentSessionMode === 'live_waiting') ? ('Timer Global ' + durMins + ' Menit · Dihitung saat Admin klik Mulai') : ('Timer ' + durMins + ' Menit'))
+            : 'Timer per soal';
           if (!isLive) {
             modeMeta.innerHTML = '<span>' + (currentSessionMode === 'free_waiting' ? 'Menunggu tombol Start Admin' : 'Leaderboard real-time aktif') + '</span><span>·</span><span>' + timerLbl + '</span>' + (settings.allowReplay ? '<span>·</span><span class="text-emerald-300">Boleh ulang</span>' : '');
           } else {
@@ -927,6 +1057,7 @@ export function buildGoogleSitesScripts(
               ((currentSessionMode === 'live_waiting' && waitingPlayers.length > 0) ? ('<span>·</span><span>Standby: ' + standbyNames + extraStandby + '</span>') : '');
           }
         }
+        refreshLiveCountdownBadges();
         if (replayHint) replayHint.classList.toggle('hidden', !(settings.allowReplay && hasPlayedThisDevice));
         btnStart.disabled = false;
         if (currentSessionMode === 'free_waiting') {
@@ -943,7 +1074,7 @@ export function buildGoogleSitesScripts(
         }
       }
 
-      if (activeScreen === 'waiting' && (currentSessionMode === 'live_started' || currentSessionMode === 'free') && !effectiveLocked && playerName) {
+      if (activeScreen === 'waiting' && (currentSessionMode === 'live_started' || currentSessionMode === 'free') && !effectiveLocked && !sessionEnded && playerName) {
         startGameplay(playerName, currentSessionMode, currentLiveRunId, false, false);
       }
       if (activeScreen === 'waiting') {
@@ -981,6 +1112,10 @@ export function buildGoogleSitesScripts(
       waitingPlayers = [];
       activePlayers = [];
       currentSessionMode = 'unconfigured';
+      currentLiveRunId = 'default';
+      currentSessionState = { mode: 'unconfigured', runId: 'default', updatedAt: 0 };
+      autoFinishTriggered = false;
+      clearInterval(sessionCountdownInterval);
       loadScopedLocalState();
       if (window.switchFirebaseRoom) window.switchFirebaseRoom(clean);
       updateLobbyUI();
@@ -1004,7 +1139,11 @@ export function buildGoogleSitesScripts(
     function handleLobbyStartClick() {
       playPopClickFx();
       var effectiveLocked = hasPlayedThisDevice && !settings.allowReplay;
-      if (effectiveLocked || currentSessionMode === 'unconfigured') return;
+      var sessionEnded = currentSessionMode === 'ended' || isSessionTimeExpired();
+      if (effectiveLocked || currentSessionMode === 'unconfigured' || sessionEnded) {
+        if (sessionEnded) showToast('Sesi kuis telah berakhir. Lihat Leaderboard atau tunggu Admin membuka sesi baru.');
+        return;
+      }
       var inp = document.getElementById('player-name');
       var teamInp = document.getElementById('player-team-name');
       var name = (inp.value || '').trim();
@@ -1044,10 +1183,17 @@ export function buildGoogleSitesScripts(
       var headingEl = document.getElementById('waiting-heading');
       var descEl = document.getElementById('waiting-desc');
       var statusTagEl = document.getElementById('waiting-status-tag');
+      var waitTimerBox = document.getElementById('waiting-timer-banner');
+      var waitTimerText = document.getElementById('waiting-timer-text');
       var isVoy = isTeamParticipationAvailable();
       var resolvedTeam = getResolvedTeamName();
       var isFreeWait = currentSessionMode === 'free_waiting' || currentSessionMode === 'free';
       var isUnconf = currentSessionMode === 'unconfigured';
+      var durMins = Number(
+        (currentSessionState && currentSessionState.durationMinutes !== undefined)
+          ? currentSessionState.durationMinutes
+          : settings.quizDurationMinutes
+      ) || 0;
 
       if (waitSec) {
         waitSec.className = (activeScreen === 'waiting' ? '' : 'hidden ') + 'relative surface-card rounded-2xl p-6 sm:p-9 shadow-xl text-center border ' + (isFreeWait ? 'border-emerald-400/35' : 'border-amber-400/35');
@@ -1077,6 +1223,14 @@ export function buildGoogleSitesScripts(
       if (statusTagEl) {
         statusTagEl.textContent = isFreeWait ? 'Standby Mode Bebas' : 'Siap Mulai Serentak';
       }
+      if (waitTimerBox && waitTimerText) {
+        if (durMins > 0) {
+          waitTimerBox.classList.remove('hidden');
+          waitTimerText.textContent = 'Durasi Kuis: ' + durMins + ' Menit · Dihitung sejak Admin menekan Mulai';
+        } else {
+          waitTimerBox.classList.add('hidden');
+        }
+      }
 
       if (roomBadge) roomBadge.textContent = activeRoomCode ? ('#' + activeRoomCode) : 'Umum';
       if (gmLbl) gmLbl.textContent = isVoy ? 'Berlayar Harta Karun' : (isFreeWait ? 'Kuis Mandiri' : 'Kuis Klasik Serentak');
@@ -1103,7 +1257,15 @@ export function buildGoogleSitesScripts(
 
     function resumeRecoverableProgress() {
       if (!recoverableProgress) return;
+      if (currentSessionMode === 'ended' || isSessionTimeExpired()) {
+        safeRemoveStorage(getInProgressKey());
+        recoverableProgress = null;
+        updateLobbyUI();
+        showToast('Sesi kuis telah diakhiri Admin atau waktunya sudah habis.');
+        return;
+      }
       playPopClickFx();
+      autoFinishTriggered = false;
       var src = questions.length > 0 ? questions : DEFAULT_QUESTIONS_DATA;
       playDeck = src.slice();
       var nextIdx = recoverableProgress.currentQuestionIndex || 0;
@@ -1111,7 +1273,16 @@ export function buildGoogleSitesScripts(
       if (nextIdx >= playDeck.length) nextIdx = playDeck.length - 1;
       playerName = recoverableProgress.playerName;
       if (recoverableProgress.teamName) { teamModeChoice = 'team'; teamName = recoverableProgress.teamName; }
-      if (typeof recoverableProgress.globalTimeLeftSeconds === 'number' && recoverableProgress.globalTimeLeftSeconds > 0) {
+      var cloudRem = getSessionRemainingSeconds();
+      var effDurMins = Number(
+        (currentSessionState && currentSessionState.durationMinutes !== undefined)
+          ? currentSessionState.durationMinutes
+          : settings.quizDurationMinutes
+      ) || 0;
+      if (cloudRem !== null && effDurMins > 0) {
+        totalGlobalSeconds = Math.max(60, Math.round(effDurMins * 60));
+        globalTimeLeft = cloudRem;
+      } else if (typeof recoverableProgress.globalTimeLeftSeconds === 'number' && recoverableProgress.globalTimeLeftSeconds > 0) {
         totalGlobalSeconds = Math.max(recoverableProgress.globalTimeLeftSeconds, (Number(settings.quizDurationMinutes) || 0) * 60);
         globalTimeLeft = recoverableProgress.globalTimeLeftSeconds;
       }
@@ -1184,14 +1355,21 @@ export function buildGoogleSitesScripts(
     }
 
     function startGameplay(name, modeUsed, runIdUsed, localOnly, skipCountdown) {
+      autoFinishTriggered = false;
       playerName = name;
       var resolvedTeam = getResolvedTeamName();
       var src = questions.length > 0 ? questions : DEFAULT_QUESTIONS_DATA;
       playDeck = prepareQuizDeck(src, settings);
 
-      var globalEnabled = (Number(settings.quizDurationMinutes) || 0) > 0 && modeUsed !== 'unconfigured';
-      totalGlobalSeconds = globalEnabled ? Math.max(60, Math.round(Number(settings.quizDurationMinutes) * 60)) : 0;
-      globalTimeLeft = totalGlobalSeconds;
+      var effDurMins = Number(
+        (currentSessionState && currentSessionState.durationMinutes !== undefined)
+          ? currentSessionState.durationMinutes
+          : settings.quizDurationMinutes
+      ) || 0;
+      var globalEnabled = effDurMins > 0 && modeUsed !== 'unconfigured' && modeUsed !== 'ended';
+      totalGlobalSeconds = globalEnabled ? Math.max(60, Math.round(effDurMins * 60)) : 0;
+      var cloudRem = getSessionRemainingSeconds();
+      globalTimeLeft = globalEnabled ? (cloudRem !== null ? cloudRem : totalGlobalSeconds) : 0;
 
       if (!localOnly) {
         if (window.leaveWaitingRoomCloud) window.leaveWaitingRoomCloud(myDeviceId);
@@ -1246,7 +1424,7 @@ export function buildGoogleSitesScripts(
           currentQuestionIndex: 0, score: 0, correctCount: 0,
           playerHistory: [], powerupInventory: [null, null], currentStreak: 0,
           immuneQuestionsRemaining: 0, awardedDebuffMilestones: [],
-          glitchShuffleActiveForNext: false, globalTimeLeftSeconds: totalGlobalSeconds || undefined,
+          glitchShuffleActiveForNext: false, globalTimeLeftSeconds: globalTimeLeft || undefined,
           visitedIslands: [], savedAt: Date.now()
         }));
       }
@@ -1589,6 +1767,28 @@ export function buildGoogleSitesScripts(
     function startGlobalTimer() {
       clearInterval(globalTimerInterval);
       if (!isGlobalQuizTimerActive() || totalGlobalSeconds <= 0) return;
+      if (currentSessionState && currentSessionState.endsAt && !isAutostartDemo) {
+        var syncDeadline = function() {
+          if (activeScreen !== 'quiz' || preCountdownValue !== null) return false;
+          var rem = Math.max(0, Math.ceil((currentSessionState.endsAt - Date.now()) / 1000));
+          globalTimeLeft = rem;
+          updateTimerDisplay();
+          if (rem <= 0) {
+            clearInterval(globalTimerInterval);
+            if (!autoFinishTriggered) {
+              autoFinishTriggered = true;
+              showToast('Waktu sesi kuis telah habis! Mengumpulkan hasil...');
+              finishQuiz();
+            }
+            return true;
+          }
+          if (rem <= 10) playUrgentTickFx();
+          return false;
+        };
+        if (syncDeadline()) return;
+        globalTimerInterval = setInterval(syncDeadline, 1000);
+        return;
+      }
       updateTimerDisplay();
       globalTimerInterval = setInterval(function() {
         if (activeScreen !== 'quiz' || preCountdownValue !== null || isFrozen || dockedIslandModal) return;
@@ -1597,8 +1797,11 @@ export function buildGoogleSitesScripts(
         updateTimerDisplay();
         if (globalTimeLeft <= 0) {
           clearInterval(globalTimerInterval);
-          showToast('Waktu kuis global habis! Mengumpulkan hasil...');
-          finishQuiz();
+          if (!autoFinishTriggered) {
+            autoFinishTriggered = true;
+            showToast('Waktu kuis global habis! Mengumpulkan hasil...');
+            finishQuiz();
+          }
         }
       }, 1000);
     }
@@ -2280,7 +2483,7 @@ export function buildGoogleSitesScripts(
       var sorted = mergeLiveAndFinishedLeaderboard(cloudLeaderboard, activePlayers, playDeck.length || questions.length);
       var replayBtn = document.getElementById('btn-replay-quiz');
       if (replayBtn) {
-        var canReplay = settings.allowReplay && (currentSessionMode === 'free' || currentSessionMode === 'live_started');
+        var canReplay = settings.allowReplay && (currentSessionMode === 'free' || currentSessionMode === 'live_started') && !isSessionTimeExpired();
         replayBtn.classList.toggle('hidden', !canReplay);
       }
 
@@ -2451,19 +2654,47 @@ export function buildGoogleSitesScripts(
       if (lockTag) lockTag.classList.toggle('hidden', adminRoomConfirmed);
       if (lockBanner) lockBanner.classList.toggle('hidden', adminRoomConfirmed);
 
+      var step2DurInp = document.getElementById('admin-step2-quiz-duration');
+      var step2DurBtn = document.getElementById('btn-step2-apply-duration');
+      var curDurMins = Number(settings.quizDurationMinutes) || 0;
+      if (step2DurInp) {
+        step2DurInp.disabled = !adminRoomConfirmed;
+        step2DurInp.value = String(curDurMins);
+      }
+      if (step2DurBtn) {
+        step2DurBtn.disabled = !adminRoomConfirmed;
+        step2DurBtn.className = adminRoomConfirmed
+          ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] px-2.5 py-1 rounded cursor-pointer'
+          : 'bg-slate-800 text-slate-600 font-extrabold text-[11px] px-2.5 py-1 rounded cursor-not-allowed';
+      }
+      var step2Bar = document.getElementById('admin-step2-timer-bar');
+      if (step2Bar) {
+        var durBtns = step2Bar.querySelectorAll('[data-step2-dur]');
+        for (var di = 0; di < durBtns.length; di++) {
+          var pVal = Number(durBtns[di].getAttribute('data-step2-dur')) || 0;
+          durBtns[di].disabled = !adminRoomConfirmed;
+          durBtns[di].className = 'px-2.5 py-1 rounded text-[11px] font-mono-num font-bold border ' +
+            (!adminRoomConfirmed
+              ? 'bg-slate-900 text-slate-600 border-slate-800 cursor-not-allowed'
+              : (curDurMins === pVal ? 'bg-amber-400 text-slate-950 border-amber-300 cursor-pointer' : 'bg-[#0B1120] text-slate-300 border-[#23304C] hover:text-white cursor-pointer'));
+        }
+      }
+      refreshLiveCountdownBadges();
+
       var btnFree = document.getElementById('btn-mode-free');
       var btnWait = document.getElementById('btn-mode-live-wait');
       var btnStart = document.getElementById('btn-mode-live-start');
+      var btnEnd = document.getElementById('btn-mode-end');
       var btnReset = document.getElementById('btn-mode-reset');
 
-      var freeDis = !adminRoomConfirmed || flags.isFreeLockedOut;
+      var freeDis = !adminRoomConfirmed || currentSessionMode === 'ended' || flags.isFreeLockedOut;
       btnFree.disabled = freeDis;
       btnFree.textContent = !adminRoomConfirmed ? 'Mode Bebas (Terkunci)' : (flags.isFreeLockedOut ? 'Mode Bebas (Terkunci)' : 'Mode Bebas');
       btnFree.className = 'px-4 py-2.5 rounded-lg text-xs font-bold border whitespace-nowrap ' +
         (freeDis ? 'bg-slate-900 text-slate-600 border-slate-800 cursor-not-allowed' :
         isFreeSessionMode(currentSessionMode) ? 'bg-emerald-400 text-slate-950 border-emerald-300 cursor-pointer' : 'bg-[#131C31] text-slate-200 border-[#23304C] cursor-pointer');
 
-      var waitDis = !adminRoomConfirmed || flags.isLiveLockedOut;
+      var waitDis = !adminRoomConfirmed || currentSessionMode === 'ended' || flags.isLiveLockedOut;
       btnWait.disabled = waitDis;
       btnWait.textContent = !adminRoomConfirmed ? 'Mode Live (Terkunci)' : (flags.isLiveLockedOut ? 'Mode Live (Terkunci)' : 'Mode Live');
       btnWait.className = 'px-4 py-2.5 rounded-lg text-xs font-bold border whitespace-nowrap ' +
@@ -2478,9 +2709,18 @@ export function buildGoogleSitesScripts(
           ? 'Mulai Live Sekarang'
           : (currentSessionMode === 'free' || currentSessionMode === 'live_started')
             ? 'Kuis Sedang Berjalan'
-            : 'Mulai Kuis Sekarang';
+            : currentSessionMode === 'ended'
+              ? 'Sesi Sudah Berakhir'
+              : 'Mulai Kuis Sekarang';
       btnStart.className = 'px-4 py-2.5 rounded-lg text-xs font-extrabold whitespace-nowrap ' +
         (startDis ? 'bg-slate-900 text-slate-600 border border-slate-800 cursor-not-allowed' : 'bg-emerald-400 hover:bg-emerald-300 text-slate-950 cursor-pointer');
+
+      if (btnEnd) {
+        var endDis = !adminRoomConfirmed || (currentSessionMode !== 'free' && currentSessionMode !== 'live_started');
+        btnEnd.disabled = endDis;
+        btnEnd.className = 'px-4 py-2.5 rounded-lg text-xs font-extrabold border whitespace-nowrap ' +
+          (endDis ? 'bg-slate-900 text-slate-600 border-slate-800 cursor-not-allowed' : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border-amber-400/40 cursor-pointer');
+      }
 
       if (btnReset) {
         btnReset.disabled = !adminRoomConfirmed;
@@ -2491,9 +2731,10 @@ export function buildGoogleSitesScripts(
       var banner = document.getElementById('admin-session-status-banner');
       if (currentSessionMode === 'unconfigured') banner.innerHTML = 'Status: <strong class="text-amber-300">Menunggu Admin</strong> — Pilih <strong>Mode Bebas</strong> atau <strong>Mode Live</strong> terlebih dahulu.';
       else if (currentSessionMode === 'free_waiting') banner.innerHTML = 'Status: <strong class="text-emerald-300">Mode Bebas Siap (Menunggu Start)</strong> — ' + waitingPlayers.length + ' peserta standby. Kamu masih bebas mengubah pengaturan atau ganti ke Mode Live sebelum menekan <strong>Mulai Mode Bebas</strong>.';
-      else if (currentSessionMode === 'free') banner.innerHTML = 'Status: <strong class="text-emerald-400">Mode Bebas Berlangsung</strong> — ' + flags.freshActiveCount + ' peserta sedang bermain, ' + cloudLeaderboard.length + ' peserta selesai.';
+      else if (currentSessionMode === 'free') banner.innerHTML = 'Status: <strong class="text-emerald-400">' + (isSessionTimeExpired() ? 'Mode Bebas · Waktu Habis' : 'Mode Bebas Berlangsung') + '</strong> — ' + flags.freshActiveCount + ' peserta sedang bermain, ' + cloudLeaderboard.length + ' peserta selesai.';
       else if (currentSessionMode === 'live_waiting') banner.innerHTML = 'Status: <strong class="text-amber-300">Mode Live Siap (Ruang Tunggu Dibuka)</strong> — ' + waitingPlayers.length + ' peserta standby. Kamu masih bisa beralih ke Mode Bebas sebelum menekan <strong>Mulai Live Sekarang</strong>.';
-      else banner.innerHTML = 'Status: <strong class="text-rose-400">Live Berlangsung</strong> — ' + flags.freshActiveCount + ' peserta aktif bermain.';
+      else if (currentSessionMode === 'ended') banner.innerHTML = 'Status: <strong class="text-rose-300">Sesi Diakhiri Admin</strong> — Hasil peserta telah dikumpulkan dan leaderboard tetap tersimpan. Klik <strong>Reset Mode</strong> untuk membuka sesi baru.';
+      else banner.innerHTML = 'Status: <strong class="text-rose-400">' + (isSessionTimeExpired() ? 'Mode Live · Waktu Habis' : 'Live Berlangsung') + '</strong> — ' + flags.freshActiveCount + ' peserta aktif bermain.';
 
       // Live Monitor
       var fresh = filterFreshActivePlayers(activePlayers).sort(function(a, b) { return (b.score || 0) - (a.score || 0); });
@@ -2862,12 +3103,32 @@ export function buildGoogleSitesScripts(
       var clean = Math.max(0, Math.min(180, Math.floor(Number(mins) || 0)));
       var inp = document.getElementById('setting-quiz-duration');
       if (inp) inp.value = String(clean);
+      var step2Inp = document.getElementById('admin-step2-quiz-duration');
+      if (step2Inp) step2Inp.value = String(clean);
       var next = Object.assign({}, settings, { quizDurationMinutes: clean });
       saveAndSyncSettings(next);
-      showToast(clean > 0 ? ('Timer kuis global diatur ke ' + clean + ' menit!') : 'Timer kembali ke mode Per-Soal.');
+      if (currentSessionMode === 'free' || currentSessionMode === 'live_started') {
+        var anchor = (currentSessionState && currentSessionState.startedAt) ? currentSessionState.startedAt : Date.now();
+        var updatedSession = Object.assign({}, currentSessionState, {
+          mode: currentSessionMode,
+          runId: currentLiveRunId,
+          durationMinutes: clean,
+          updatedAt: Date.now()
+        });
+        if (clean > 0) updatedSession.endsAt = anchor + clean * 60000;
+        else delete updatedSession.endsAt;
+        currentSessionState = updatedSession;
+        if (window.saveSessionStateToCloud) window.saveSessionStateToCloud(updatedSession);
+        ensureSessionCountdownInterval();
+      }
+      showToast(clean > 0 ? ('Timer sesi kuis diatur ke ' + clean + ' menit (dihitung saat Admin tekan Mulai).') : 'Timer kembali ke mode Per-Soal.');
     }
     function adminApplyDurationCustom() {
       var val = document.getElementById('setting-quiz-duration').value;
+      adminSetDurationMinutes(val);
+    }
+    function adminApplyStep2DurationCustom() {
+      var val = document.getElementById('admin-step2-quiz-duration').value;
       adminSetDurationMinutes(val);
     }
     function adminApplyQuestionLimit() {
@@ -2924,22 +3185,47 @@ export function buildGoogleSitesScripts(
       showToast('PIN Admin berhasil diperbarui & disimpan ke Cloud!');
     }
 
+    function adminEndSession() {
+      playPopClickFx();
+      if (!adminRoomConfirmed) { showToast('Konfirmasi Kode Ruangan di Langkah 1 terlebih dahulu.'); return; }
+      var now = Date.now();
+      var endedState = Object.assign({}, currentSessionState, {
+        mode: 'ended',
+        runId: currentLiveRunId,
+        endedAt: now,
+        updatedAt: now
+      });
+      currentSessionMode = 'ended';
+      currentSessionState = endedState;
+      clearInterval(sessionCountdownInterval);
+      if (window.saveSessionStateToCloud) window.saveSessionStateToCloud(endedState);
+      updateLobbyUI();
+      showToast('Sesi kuis diakhiri Admin! Hasil peserta dikumpulkan dan leaderboard tetap tersimpan.');
+    }
     function adminSetSessionMode(newMode) {
       playPopClickFx();
       if (!adminRoomConfirmed) { showToast('Konfirmasi Kode Ruangan di Langkah 1 terlebih dahulu.'); return; }
+      if (newMode === 'ended') { adminEndSession(); return; }
+      if (currentSessionMode === 'ended') { showToast('Sesi sudah diakhiri. Klik Reset Mode terlebih dahulu untuk membuka sesi baru.'); return; }
       var flags = getSessionLockFlags();
       if (isFreeSessionMode(newMode) && flags.isFreeLockedOut) { showToast('Mode Bebas terkunci karena sesi Live sudah berjalan!'); return; }
       if (isLiveSessionMode(newMode) && flags.isLiveLockedOut) { showToast('Mode Live terkunci karena sudah ada peserta mengerjakan di Mode Bebas!'); return; }
-      if (newMode === 'live_started') currentLiveRunId = 'LIVE-' + Date.now();
-      else if (newMode === 'free') currentLiveRunId = 'FREE-' + Date.now();
+      var now = Date.now();
+      if (newMode === 'live_started') currentLiveRunId = 'LIVE-' + now;
+      else if (newMode === 'free') currentLiveRunId = 'FREE-' + now;
+      var payload = (newMode === 'free' || newMode === 'live_started')
+        ? createStartedSessionState(newMode, currentLiveRunId, settings.quizDurationMinutes, now)
+        : { mode: newMode, runId: currentLiveRunId, updatedAt: now };
       currentSessionMode = newMode;
-      if (window.saveSessionStateToCloud) window.saveSessionStateToCloud({ mode: newMode, runId: currentLiveRunId, updatedAt: Date.now() });
+      currentSessionState = payload;
+      ensureSessionCountdownInterval();
+      if (window.saveSessionStateToCloud) window.saveSessionStateToCloud(payload);
       updateLobbyUI();
       var msgs = {
         free_waiting: 'Mode Bebas dipilih! Atur konfigurasi lalu klik Mulai Mode Bebas agar peserta dapat bermain.',
-        free: 'Mode Bebas DIMULAI! Seluruh peserta kini dapat mengerjakan kuis.',
+        free: Number(settings.quizDurationMinutes) > 0 ? ('Mode Bebas DIMULAI (' + settings.quizDurationMinutes + ' menit)!') : 'Mode Bebas DIMULAI! Seluruh peserta kini dapat mengerjakan kuis.',
         live_waiting: 'Mode Live dipilih! Ruang tunggu dibuka — klik Mulai Live Sekarang untuk memulai serentak.',
-        live_started: 'Kuis Live DIMULAI serentak!'
+        live_started: Number(settings.quizDurationMinutes) > 0 ? ('Kuis Live DIMULAI serentak (' + settings.quizDurationMinutes + ' menit)!') : 'Kuis Live DIMULAI serentak!'
       };
       showToast(msgs[newMode] || 'Mode diperbarui.');
     }
@@ -2952,7 +3238,10 @@ export function buildGoogleSitesScripts(
       if (!adminRoomConfirmed) { showToast('Konfirmasi Kode Ruangan di Langkah 1 terlebih dahulu.'); return; }
       currentSessionMode = 'unconfigured';
       currentLiveRunId = 'reset-' + Date.now();
-      if (window.saveSessionStateToCloud) window.saveSessionStateToCloud({ mode: 'unconfigured', runId: currentLiveRunId, updatedAt: Date.now() });
+      currentSessionState = { mode: 'unconfigured', runId: currentLiveRunId, updatedAt: Date.now() };
+      autoFinishTriggered = false;
+      clearInterval(sessionCountdownInterval);
+      if (window.saveSessionStateToCloud) window.saveSessionStateToCloud(currentSessionState);
       if (window.clearActiveSessionPlayersCloud) window.clearActiveSessionPlayersCloud();
       updateLobbyUI();
       showToast('Mode sesi dikembalikan ke Menunggu Admin.');
@@ -3615,8 +3904,14 @@ export function buildGoogleSitesScripts(
     };
     window.onCloudSession = function(s) {
       if (isAutostartDemo || !s || !s.mode) return;
+      currentSessionState = s;
       currentSessionMode = s.mode;
       currentLiveRunId = s.runId || 'default';
+      if (s.mode === 'unconfigured' || s.mode === 'free_waiting' || s.mode === 'live_waiting') {
+        autoFinishTriggered = false;
+      }
+      ensureSessionCountdownInterval();
+      handleSessionClockTick();
       updateLobbyUI();
     };
     window.onCloudSettings = function(cfg) {
@@ -3660,6 +3955,7 @@ export function buildGoogleSitesScripts(
       if (readUrlParam('voyage') === '1') settings.gameplayMode = 'voyage';
       var tParam = Number(readUrlParam('timer') || 0);
       if (isFinite(tParam) && tParam > 0) settings.quizDurationMinutes = tParam;
+      currentSessionState = createStartedSessionState('free', 'autostart', settings.quizDurationMinutes, Date.now());
       var tmParam = (readUrlParam('team') || '').trim();
       if (tmParam) { teamModeChoice = 'team'; teamName = tmParam; }
       if (readUrlParam('live_lb') === '1') settings.showLiveLeaderboardToPlayers = true;

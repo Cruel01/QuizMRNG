@@ -134,6 +134,17 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
           </p>
         </div>
 
+        <!-- Status Sesi Diakhiri / Waktu Habis -->
+        <div id="ended-session-banner" class="hidden bg-[#0B1120] border border-rose-400/35 rounded-xl p-6 text-center mb-6">
+          <div class="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-400/30 text-rose-300 flex items-center justify-center mx-auto mb-3">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <h2 id="ended-session-title" class="font-bold text-base sm:text-lg text-rose-300">Sesi Kuis Telah Diakhiri Admin</h2>
+          <p id="ended-session-desc" class="text-xs sm:text-sm text-slate-300 mt-1 max-w-md mx-auto leading-relaxed">
+            Penyelenggara telah mengakhiri sesi kuis di kelas ini. Kamu masih dapat melihat Papan Peringkat atau menunggu Admin membuka sesi baru.
+          </p>
+        </div>
+
         <!-- Panel Mode Bebas vs Mode Live + Input Nama Pemain & Tim -->
         <div id="lobby-input-container" class="hidden max-w-xl mx-auto mb-6 rounded-2xl border border-emerald-500/35 bg-[#0B1120] overflow-hidden">
           <div id="lobby-mode-panel-header" class="px-5 py-4 border-b border-emerald-500/20 bg-emerald-500/[0.08] flex items-start gap-3">
@@ -144,6 +155,9 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
               </div>
               <p id="lobby-mode-panel-desc" class="text-xs text-slate-300 mt-1 leading-relaxed"></p>
               <div id="lobby-mode-panel-meta" class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400 mt-2 font-mono-num"></div>
+              <div id="lobby-session-countdown" class="hidden mt-2.5 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-400/15 border border-amber-400/35 text-xs font-bold text-amber-200 font-mono-num">
+                <span id="lobby-session-countdown-text">Sisa Waktu Sesi: -</span>
+              </div>
             </div>
           </div>
 
@@ -229,6 +243,9 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
           <div id="waiting-my-name" class="font-bold text-white truncate">Peserta</div>
         </div>
         <span id="waiting-status-tag" class="font-mono-num text-[11px] font-bold text-emerald-400">Siap Mulai Serentak</span>
+      </div>
+      <div id="waiting-timer-banner" class="hidden max-w-lg mx-auto mb-4 bg-amber-400/10 border border-amber-400/30 rounded-xl px-4 py-2.5 flex items-center justify-center gap-2 text-xs font-bold text-amber-200 font-mono-num">
+        <span id="waiting-timer-text">Durasi Kuis: 0 Menit</span>
       </div>
       <div class="bg-[#0B1120] border border-[#23304C] rounded-xl p-4 sm:p-5 max-w-lg mx-auto mb-6 text-left">
         <div class="flex items-center justify-between text-xs font-semibold text-slate-400 mb-3">
@@ -536,10 +553,30 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
           <div id="admin-mode-locked-banner" class="mb-4 bg-amber-500/10 border border-amber-400/30 rounded-lg px-4 py-2.5 text-xs text-amber-200">
             Atur atau konfirmasi kode ruangan di <strong>Langkah 1</strong> terlebih dahulu untuk membuka kontrol Mode Pelaksanaan.
           </div>
+          <div id="admin-step2-timer-bar" class="mb-4 p-3.5 rounded-lg bg-[#131C31] border border-[#23304C] space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-white">Durasi Sesi Kuis (Dihitung dari tombol Mulai)</span>
+              <span id="admin-session-countdown-badge" class="hidden px-2.5 py-0.5 rounded bg-amber-400/15 border border-amber-400/35 text-amber-200 font-mono-num text-[11px] font-bold">Sisa: -</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-step2-dur="0" onclick="adminSetDurationMinutes(0)" class="px-2.5 py-1 rounded text-[11px] font-mono-num font-bold border bg-[#0B1120] text-slate-300 border-[#23304C] cursor-pointer">Per-Soal</button>
+              <button type="button" data-step2-dur="5" onclick="adminSetDurationMinutes(5)" class="px-2.5 py-1 rounded text-[11px] font-mono-num font-bold border bg-[#0B1120] text-slate-300 border-[#23304C] cursor-pointer">5m</button>
+              <button type="button" data-step2-dur="10" onclick="adminSetDurationMinutes(10)" class="px-2.5 py-1 rounded text-[11px] font-mono-num font-bold border bg-[#0B1120] text-slate-300 border-[#23304C] cursor-pointer">10m</button>
+              <button type="button" data-step2-dur="15" onclick="adminSetDurationMinutes(15)" class="px-2.5 py-1 rounded text-[11px] font-mono-num font-bold border bg-[#0B1120] text-slate-300 border-[#23304C] cursor-pointer">15m</button>
+              <button type="button" data-step2-dur="30" onclick="adminSetDurationMinutes(30)" class="px-2.5 py-1 rounded text-[11px] font-mono-num font-bold border bg-[#0B1120] text-slate-300 border-[#23304C] cursor-pointer">30m</button>
+              <button type="button" data-step2-dur="45" onclick="adminSetDurationMinutes(45)" class="px-2.5 py-1 rounded text-[11px] font-mono-num font-bold border bg-[#0B1120] text-slate-300 border-[#23304C] cursor-pointer">45m</button>
+              <button type="button" data-step2-dur="60" onclick="adminSetDurationMinutes(60)" class="px-2.5 py-1 rounded text-[11px] font-mono-num font-bold border bg-[#0B1120] text-slate-300 border-[#23304C] cursor-pointer">60m</button>
+              <div class="flex items-center gap-1 ml-auto">
+                <input id="admin-step2-quiz-duration" type="number" min="0" max="180" value="0" class="w-14 px-2 py-1 rounded bg-[#0B1120] border border-[#23304C] text-white text-xs font-mono-num font-bold text-center">
+                <button id="btn-step2-apply-duration" type="button" onclick="adminApplyStep2DurationCustom()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] px-2.5 py-1 rounded cursor-pointer">Set</button>
+              </div>
+            </div>
+          </div>
           <div class="flex flex-wrap gap-2.5 mb-4">
             <button id="btn-mode-free" type="button" onclick="adminSetSessionMode(currentSessionMode === 'free' ? 'free' : 'free_waiting')" class="px-4 py-2.5 rounded-lg text-xs font-bold border bg-[#131C31] text-slate-200 border-[#23304C] cursor-pointer whitespace-nowrap">Mode Bebas</button>
             <button id="btn-mode-live-wait" type="button" onclick="adminSetSessionMode(currentSessionMode === 'live_started' ? 'live_started' : 'live_waiting')" class="px-4 py-2.5 rounded-lg text-xs font-bold border bg-[#131C31] text-slate-200 border-[#23304C] cursor-pointer whitespace-nowrap">Mode Live</button>
             <button id="btn-mode-live-start" type="button" onclick="adminStartConfiguredMode()" class="px-4 py-2.5 rounded-lg text-xs font-extrabold bg-emerald-400 hover:bg-emerald-300 text-slate-950 cursor-pointer whitespace-nowrap">Mulai Kuis Sekarang</button>
+            <button id="btn-mode-end" type="button" onclick="adminEndSession()" class="px-4 py-2.5 rounded-lg text-xs font-extrabold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 cursor-pointer whitespace-nowrap">Akhiri Sesi Kuis</button>
             <button id="btn-mode-reset" type="button" onclick="adminResetSessionMode()" class="px-4 py-2.5 rounded-lg text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 cursor-pointer whitespace-nowrap">Reset Mode</button>
           </div>
           <div id="admin-session-status-banner" class="bg-[#131C31] border border-[#23304C] rounded-lg px-4 py-3 text-xs text-slate-300"></div>
@@ -680,6 +717,8 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
             </div>
             <div class="flex flex-wrap gap-1.5">
               <button type="button" onclick="adminSetDurationMinutes(0)" class="px-2.5 py-1 rounded bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-[11px] font-mono-num font-bold text-slate-200 cursor-pointer">Per-Soal (0)</button>
+              <button type="button" onclick="adminSetDurationMinutes(5)" class="px-2.5 py-1 rounded bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-[11px] font-mono-num font-bold text-slate-200 cursor-pointer">5m</button>
+              <button type="button" onclick="adminSetDurationMinutes(10)" class="px-2.5 py-1 rounded bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-[11px] font-mono-num font-bold text-slate-200 cursor-pointer">10m</button>
               <button type="button" onclick="adminSetDurationMinutes(15)" class="px-2.5 py-1 rounded bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-[11px] font-mono-num font-bold text-slate-200 cursor-pointer">15m</button>
               <button type="button" onclick="adminSetDurationMinutes(30)" class="px-2.5 py-1 rounded bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-[11px] font-mono-num font-bold text-amber-300 cursor-pointer">30m</button>
               <button type="button" onclick="adminSetDurationMinutes(45)" class="px-2.5 py-1 rounded bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-[11px] font-mono-num font-bold text-slate-200 cursor-pointer">45m</button>

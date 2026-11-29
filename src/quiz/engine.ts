@@ -8,6 +8,7 @@ import type {
   Question,
   QuizSettings,
   SessionMode,
+  SessionState,
   TeamLeaderboardEntry,
   VoyageCheckpoint,
   VoyageProgressState,
@@ -285,11 +286,16 @@ export function getCorrectAnswerDisplay(question: Question): string {
 
 export function isGlobalQuizTimerActive(
   sessionMode: SessionMode,
-  settings: Pick<QuizSettings, 'quizDurationMinutes'>
+  settings: Pick<QuizSettings, 'quizDurationMinutes'>,
+  sessionState?: Partial<SessionState> | null
 ): boolean {
-  const mins = Number(settings.quizDurationMinutes) || 0;
+  const rawMins =
+    sessionState?.durationMinutes !== undefined
+      ? sessionState.durationMinutes
+      : settings.quizDurationMinutes;
+  const mins = Number(rawMins) || 0;
   if (mins <= 0) return false;
-  return sessionMode !== 'unconfigured';
+  return sessionMode !== 'unconfigured' && sessionMode !== 'ended';
 }
 
 export function formatCountdownClock(totalSeconds: number): string {
@@ -297,6 +303,81 @@ export function formatCountdownClock(totalSeconds: number): string {
   const mins = Math.floor(safe / 60);
   const secs = safe % 60;
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+export function createStartedSessionState(
+  mode: 'free' | 'live_started',
+  runId: string,
+  durationMinutes: number,
+  now: number = Date.now()
+): SessionState {
+  const mins = Math.max(0, Math.floor(Number(durationMinutes) || 0));
+  const next: SessionState = {
+    mode,
+    runId,
+    updatedAt: now,
+    startedAt: now,
+    durationMinutes: mins,
+  };
+  if (mins > 0) {
+    next.endsAt = now + mins * 60_000;
+  }
+  return next;
+}
+
+export function getSessionRemainingSeconds(
+  sessionState: Partial<SessionState> | null | undefined,
+  settings: Pick<QuizSettings, 'quizDurationMinutes'>,
+  now: number = Date.now()
+): number | null {
+  if (sessionState?.mode === 'ended') return 0;
+  if (
+    !sessionState ||
+    (sessionState.mode !== 'free' && sessionState.mode !== 'live_started')
+  ) {
+    return null;
+  }
+  if (typeof sessionState.endsAt === 'number' && sessionState.endsAt > 0) {
+    return Math.max(0, Math.ceil((sessionState.endsAt - now) / 1000));
+  }
+  if (typeof sessionState.startedAt === 'number') {
+    const rawMins =
+      sessionState.durationMinutes !== undefined
+        ? sessionState.durationMinutes
+        : settings.quizDurationMinutes;
+    const mins = Math.max(0, Math.floor(Number(rawMins) || 0));
+    if (mins > 0) {
+      return Math.max(
+        0,
+        Math.ceil((sessionState.startedAt + mins * 60_000 - now) / 1000)
+      );
+    }
+  }
+  return null;
+}
+
+export function isSessionTimeExpired(
+  sessionState: Partial<SessionState> | null | undefined,
+  settings: Pick<QuizSettings, 'quizDurationMinutes'>,
+  now: number = Date.now()
+): boolean {
+  if (
+    !sessionState ||
+    (sessionState.mode !== 'free' && sessionState.mode !== 'live_started')
+  ) {
+    return false;
+  }
+  return getSessionRemainingSeconds(sessionState, settings, now) === 0;
+}
+
+export function formatRemainingTimePhrase(remainingSeconds: number): string {
+  const safe = Math.max(0, Math.floor(Number(remainingSeconds) || 0));
+  if (safe <= 0) return 'Waktu Sesi Habis';
+  if (safe < 60) {
+    return `Tinggal ${safe} detik lagi (${formatCountdownClock(safe)})`;
+  }
+  const mins = Math.floor(safe / 60);
+  return `Tinggal ${mins} menit lagi (${formatCountdownClock(safe)})`;
 }
 
 export const VOYAGE_ISLAND_NAMES = [

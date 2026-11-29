@@ -90,12 +90,17 @@ export type SessionMode =
   | 'free_waiting'
   | 'free'
   | 'live_waiting'
-  | 'live_started';
+  | 'live_started'
+  | 'ended';
 
 export interface SessionState {
   mode: SessionMode;
   runId: string;
   updatedAt: number;
+  startedAt?: number;
+  durationMinutes?: number;
+  endsAt?: number;
+  endedAt?: number;
 }
 
 export interface WaitingPlayer {

@@ -11,6 +11,7 @@ import { WaitingRoomScreen } from './components/WaitingRoomScreen';
 import {
   calculateEarnedPoints,
   computeShuffledOrder,
+  createStartedSessionState,
   evaluateAnswer,
   getCorrectAnswerDisplay,
   getDebuffMilestones,
@@ -18,6 +19,7 @@ import {
   getEnabledPowerups,
   getOrCreateDeviceId,
   getSessionLockFlags,
+  getSessionRemainingSeconds,
   getStreakRewardTarget,
   getVoyageProgressState,
   grantPowerupToSlots,
@@ -25,6 +27,7 @@ import {
   isGlobalQuizTimerActive,
   isMilestoneDropActive,
   isPowerupEnabled,
+  isSessionTimeExpired,
   isStreakRewardActive,
   parseClassGateInput,
   pickSabotageTarget,
@@ -84,6 +87,7 @@ import type {
   SabotageEvent,
   ScreenName,
   SessionMode,
+  SessionState,
   VoyageCheckpoint,
   WaitingPlayer,
 } from './quiz/types';
@@ -171,8 +175,16 @@ export default function App() {
   // Cloud & Session state
   const [cloudStatus, setCloudStatus] = useState<CloudStatus>('connecting');
   const [cloudLabel, setCloudLabel] = useState('Menghubungkan Cloud...');
-  const [sessionMode, setSessionMode] = useState<SessionMode>('unconfigured');
-  const [liveRunId, setLiveRunId] = useState('default');
+  const [sessionState, setSessionState] = useState<SessionState>({
+    mode: 'unconfigured',
+    runId: 'default',
+    updatedAt: 0,
+  });
+  const sessionMode = sessionState.mode;
+  const liveRunId = sessionState.runId;
+  const [sessionRemainingSeconds, setSessionRemainingSeconds] = useState<
+    number | null
+  >(null);
   const [waitingPlayers, setWaitingPlayers] = useState<WaitingPlayer[]>([]);
   const [activePlayers, setActivePlayers] = useState<ActivePlayer[]>([]);
   const [leaderboard, setLeaderboard] = useState<PlayerRecord[]>([]);
@@ -298,6 +310,9 @@ export default function App() {
   currentQIdxRef.current = currentQuestionIndex;
   const toastTimerRef = useRef<number | null>(null);
   const isAutostartDemoRef = useRef(false);
+  const sessionStateRef = useRef(sessionState);
+  sessionStateRef.current = sessionState;
+  const autoFinishTriggeredRef = useRef(false);
 
   const gamificationActive = isGamificationActive(settings);
   const enabledPowerups = useMemo(
@@ -308,8 +323,8 @@ export default function App() {
   const milestoneDropsEnabled = settings.milestoneDropsEnabled !== false;
 
   const isGlobalTimer = useMemo(
-    () => isGlobalQuizTimerActive(sessionMode, settings),
-    [sessionMode, settings]
+    () => isGlobalQuizTimerActive(sessionMode, settings, sessionState),
+    [sessionMode, settings, sessionState]
   );
 
   const effectivePartMode = useMemo(
@@ -428,19 +443,41 @@ export default function App() {
       settingsOverride?: QuizSettings,
       teamOverride?: string
     ) => {
+      autoFinishTriggeredRef.current = false;
       const activeSettings = settingsOverride || settings;
+      const currentSession = sessionStateRef.current;
       const effectiveTeam =
         teamOverride !== undefined ? teamOverride : resolvedTeamName;
       const sourceList = questions.length > 0 ? questions : DEFAULT_QUESTIONS;
       const deck = prepareQuizDeck(sourceList, activeSettings);
       setPlayDeck(deck);
 
-      const globalEnabled = isGlobalQuizTimerActive(modeUsed, activeSettings);
-      const initialGlobalSecs = globalEnabled
-        ? Math.max(60, Math.round((activeSettings.quizDurationMinutes || 0) * 60))
+      const globalEnabled = isGlobalQuizTimerActive(
+        modeUsed,
+        activeSettings,
+        currentSession
+      );
+      const effectiveDurationMins =
+        Number(
+          currentSession.durationMinutes !== undefined
+            ? currentSession.durationMinutes
+            : activeSettings.quizDurationMinutes
+        ) || 0;
+      const initialGlobalSecs =
+        globalEnabled && effectiveDurationMins > 0
+          ? Math.max(60, Math.round(effectiveDurationMins * 60))
+          : 0;
+      const cloudRemaining = getSessionRemainingSeconds(
+        currentSession,
+        activeSettings
+      );
+      const startingTimeLeft = globalEnabled
+        ? cloudRemaining !== null
+          ? cloudRemaining
+          : initialGlobalSecs
         : 0;
       setTotalGlobalSeconds(initialGlobalSecs);
-      setGlobalTimeLeft(initialGlobalSecs);
+      setGlobalTimeLeft(startingTimeLeft);
 
       if (!localOnly) {
         leaveWaitingRoomCloud(deviceId);
@@ -515,7 +552,7 @@ export default function App() {
             immuneQuestionsRemaining: 0,
             awardedDebuffMilestones: [],
             glitchShuffleActiveForNext: false,
-            globalTimeLeftSeconds: initialGlobalSecs || undefined,
+            globalTimeLeftSeconds: startingTimeLeft || undefined,
             visitedIslands: [],
             savedAt: Date.now(),
           } satisfies InProgressState)
@@ -565,8 +602,14 @@ export default function App() {
           setTeamModeChoice('team');
           setTeamName(teamParam);
         }
+        const demoSession = createStartedSessionState(
+          'free',
+          'autostart',
+          demoSettings.quizDurationMinutes
+        );
+        sessionStateRef.current = demoSession;
         setSettings(demoSettings);
-        setSessionMode('free');
+        setSessionState(demoSession);
         startGameplay(
           'Pemain Uji',
           'free',
@@ -632,8 +675,14 @@ export default function App() {
       },
       onSessionUpdate: (s) => {
         if (isAutostartDemoRef.current) return;
-        setSessionMode(s.mode);
-        setLiveRunId(s.runId || 'default');
+        setSessionState(s);
+        if (
+          s.mode === 'unconfigured' ||
+          s.mode === 'free_waiting' ||
+          s.mode === 'live_waiting'
+        ) {
+          autoFinishTriggeredRef.current = false;
+        }
       },
       onSettingsUpdate: (cloudSettings) => {
         if (isAutostartDemoRef.current) return;
@@ -701,10 +750,12 @@ export default function App() {
   // Auto-start when Admin presses Start (Mulai Live or Mulai Mode Bebas) while player is in Waiting Room
   useEffect(() => {
     const effectiveLocked = hasPlayedThisDevice && !settings.allowReplay;
+    const expired = isSessionTimeExpired(sessionState, settings);
     if (
       screen === 'waiting' &&
       (sessionMode === 'live_started' || sessionMode === 'free') &&
       !effectiveLocked &&
+      !expired &&
       playerName.trim()
     ) {
       startGameplay(playerName.trim(), sessionMode, liveRunId);
@@ -715,9 +766,56 @@ export default function App() {
     playerName,
     screen,
     sessionMode,
-    settings.allowReplay,
+    sessionState,
+    settings,
     startGameplay,
   ]);
+
+  // Shared wall-clock countdown for Lobby/Admin & Waiting-Room/Quiz exit when Admin ends or time expires
+  useEffect(() => {
+    if (isAutostartDemoRef.current) return;
+
+    const syncClock = () => {
+      const rem = getSessionRemainingSeconds(sessionState, settings);
+      setSessionRemainingSeconds(rem);
+
+      const sessionEndedOrExpired =
+        sessionMode === 'ended' ||
+        isSessionTimeExpired(sessionState, settings);
+
+      if (sessionEndedOrExpired && screenRef.current === 'waiting') {
+        leaveWaitingRoomCloud(deviceId);
+        setScreen('lobby');
+        notify(
+          sessionMode === 'ended'
+            ? 'Sesi kuis telah diakhiri oleh Admin.'
+            : 'Waktu sesi kuis telah habis.'
+        );
+      }
+
+      if (
+        sessionEndedOrExpired &&
+        screenRef.current === 'quiz' &&
+        !autoFinishTriggeredRef.current
+      ) {
+        autoFinishTriggeredRef.current = true;
+        notify(
+          sessionMode === 'ended'
+            ? 'Sesi kuis telah diakhiri oleh Admin! Mengumpulkan hasil...'
+            : 'Waktu sesi kuis telah habis! Mengumpulkan hasil...'
+        );
+        window.setTimeout(() => finishQuizRef.current(), 0);
+      }
+    };
+
+    syncClock();
+
+    if (sessionMode !== 'free' && sessionMode !== 'live_started') {
+      return;
+    }
+    const interval = window.setInterval(syncClock, 1000);
+    return () => window.clearInterval(interval);
+  }, [deviceId, notify, sessionMode, sessionState, settings]);
 
   // Freeze & Tornado countdown timers
   useEffect(() => {
@@ -1078,24 +1176,60 @@ export default function App() {
   const finishQuizRef = useRef(finishQuiz);
   finishQuizRef.current = finishQuiz;
 
-  // Global Quiz Timer effect (1 shared timer for entire quiz)
+  // Global Quiz Timer effect (1 shared wall-clock timer anchored to Admin start)
   useEffect(() => {
     if (
       !isGlobalTimer ||
       screen !== 'quiz' ||
       preCountdown !== null ||
-      isFrozen ||
-      dockedIslandModal ||
       totalGlobalSeconds <= 0
     ) {
       return;
     }
+
+    if (sessionState.endsAt && !isAutostartDemoRef.current) {
+      const syncQuizDeadline = () => {
+        const rem = Math.max(
+          0,
+          Math.ceil((sessionState.endsAt! - Date.now()) / 1000)
+        );
+        setGlobalTimeLeft(rem);
+        if (rem <= 0) {
+          if (!autoFinishTriggeredRef.current) {
+            autoFinishTriggeredRef.current = true;
+            notify('Waktu sesi kuis telah habis! Mengumpulkan hasil...');
+            window.setTimeout(() => finishQuizRef.current(), 0);
+          }
+          return true;
+        }
+        if (rem <= 10) {
+          playUrgentTickFx();
+        }
+        return false;
+      };
+
+      if (syncQuizDeadline()) return;
+      const interval = window.setInterval(() => {
+        if (syncQuizDeadline()) {
+          window.clearInterval(interval);
+        }
+      }, 1000);
+      return () => window.clearInterval(interval);
+    }
+
+    if (isFrozen || dockedIslandModal) {
+      return;
+    }
+
     const interval = window.setInterval(() => {
       setGlobalTimeLeft((prev) => {
         if (prev <= 1) {
           window.clearInterval(interval);
-          notify('Waktu kuis global habis! Mengumpulkan hasil...');
-          window.setTimeout(() => finishQuizRef.current(), 0);
+          if (!autoFinishTriggeredRef.current) {
+            autoFinishTriggeredRef.current = true;
+            notify('Waktu kuis global habis! Mengumpulkan hasil...');
+            window.setTimeout(() => finishQuizRef.current(), 0);
+          }
           return 0;
         }
         const nextVal = prev - 1;
@@ -1113,6 +1247,7 @@ export default function App() {
     isFrozen,
     dockedIslandModal,
     totalGlobalSeconds,
+    sessionState.endsAt,
     notify,
   ]);
 
@@ -1283,7 +1418,14 @@ export default function App() {
   // Lobby actions
   const handleLobbyStart = () => {
     const effectiveLocked = hasPlayedThisDevice && !settings.allowReplay;
-    if (effectiveLocked || sessionMode === 'unconfigured') return;
+    const sessionEnded =
+      sessionMode === 'ended' || isSessionTimeExpired(sessionState, settings);
+    if (effectiveLocked || sessionMode === 'unconfigured' || sessionEnded) {
+      if (sessionEnded) {
+        notify('Sesi kuis telah berakhir. Lihat Leaderboard atau tunggu Admin membuka sesi baru.');
+      }
+      return;
+    }
     const trimmed = playerName.trim();
     if (!trimmed) {
       setNameError('Silakan masukkan nama terlebih dahulu!');
@@ -1313,6 +1455,13 @@ export default function App() {
 
   const handleResumeProgress = () => {
     if (!recoverableProgress) return;
+    if (sessionMode === 'ended' || isSessionTimeExpired(sessionState, settings)) {
+      safeRemoveStorage(inProgressKey);
+      setRecoverableProgress(null);
+      notify('Sesi kuis telah diakhiri Admin atau waktunya sudah habis.');
+      return;
+    }
+    autoFinishTriggeredRef.current = false;
     const deck = questions.length > 0 ? questions : DEFAULT_QUESTIONS;
     setPlayDeck(deck);
     const resumeIdx = Math.min(
@@ -1328,7 +1477,17 @@ export default function App() {
       setTeamModeChoice('team');
       setTeamName(recoverableProgress.teamName);
     }
-    if (
+    const cloudRem = getSessionRemainingSeconds(sessionState, settings);
+    const effectiveDurationMins =
+      Number(
+        sessionState.durationMinutes !== undefined
+          ? sessionState.durationMinutes
+          : settings.quizDurationMinutes
+      ) || 0;
+    if (cloudRem !== null && effectiveDurationMins > 0) {
+      setTotalGlobalSeconds(Math.max(60, Math.round(effectiveDurationMins * 60)));
+      setGlobalTimeLeft(cloudRem);
+    } else if (
       typeof recoverableProgress.globalTimeLeftSeconds === 'number' &&
       recoverableProgress.globalTimeLeftSeconds > 0
     ) {
@@ -1376,7 +1535,9 @@ export default function App() {
     setLeaderboard([]);
     setWaitingPlayers([]);
     setActivePlayers([]);
-    setSessionMode('unconfigured');
+    autoFinishTriggeredRef.current = false;
+    setSessionState({ mode: 'unconfigured', runId: 'default', updatedAt: 0 });
+    setSessionRemainingSeconds(null);
     const nextScope = clean || 'default';
     const compactParam = readInitialCompactParam();
     const localSettingsRaw = safeGetStorage(SETTINGS_STORAGE_KEY_PREFIX + nextScope);
@@ -1445,10 +1606,54 @@ export default function App() {
       JSON.stringify(next)
     );
     saveQuizSettingsToCloud(next);
+
+    if (
+      next.quizDurationMinutes !== settings.quizDurationMinutes &&
+      (sessionMode === 'free' || sessionMode === 'live_started')
+    ) {
+      const newMins = Math.max(0, Math.floor(Number(next.quizDurationMinutes) || 0));
+      const anchor = sessionState.startedAt || Date.now();
+      const updatedSession: SessionState = {
+        ...sessionState,
+        durationMinutes: newMins,
+        updatedAt: Date.now(),
+      };
+      if (newMins > 0) {
+        updatedSession.endsAt = anchor + newMins * 60_000;
+      } else {
+        delete updatedSession.endsAt;
+      }
+      setSessionState(updatedSession);
+      saveSessionStateToCloud(updatedSession);
+    }
   };
 
   // Admin handlers
+  const handleEndSession = () => {
+    const now = Date.now();
+    const endedState: SessionState = {
+      ...sessionState,
+      mode: 'ended',
+      endedAt: now,
+      updatedAt: now,
+    };
+    setSessionState(endedState);
+    saveSessionStateToCloud(endedState);
+    notify(
+      'Sesi kuis diakhiri Admin! Hasil peserta dikumpulkan dan leaderboard tetap tersimpan.'
+    );
+  };
+
   const handleSetSessionMode = (newMode: SessionMode) => {
+    if (newMode === 'ended') {
+      handleEndSession();
+      return;
+    }
+    if (sessionMode === 'ended') {
+      notify('Sesi sudah diakhiri. Klik Reset Mode terlebih dahulu untuk membuka sesi baru.');
+      return;
+    }
+
     const flags = getSessionLockFlags(
       sessionMode,
       waitingPlayers,
@@ -1470,38 +1675,58 @@ export default function App() {
       return;
     }
 
+    const now = Date.now();
     const nextRunId =
       newMode === 'live_started'
-        ? `LIVE-${Date.now()}`
+        ? `LIVE-${now}`
         : newMode === 'free'
-          ? `FREE-${Date.now()}`
+          ? `FREE-${now}`
           : liveRunId;
-    setSessionMode(newMode);
-    setLiveRunId(nextRunId);
-    saveSessionStateToCloud({
-      mode: newMode,
-      runId: nextRunId,
-      updatedAt: Date.now(),
-    });
+
+    const nextState: SessionState =
+      newMode === 'free' || newMode === 'live_started'
+        ? createStartedSessionState(
+            newMode,
+            nextRunId,
+            settings.quizDurationMinutes,
+            now
+          )
+        : {
+            mode: newMode,
+            runId: nextRunId,
+            updatedAt: now,
+          };
+
+    setSessionState(nextState);
+    saveSessionStateToCloud(nextState);
     const msgs: Record<SessionMode, string> = {
       unconfigured: 'Mode dikembalikan ke Menunggu Admin.',
       free_waiting: 'Mode Bebas disiapkan! Tekan Mulai Kuis Sekarang saat siap.',
-      free: 'Mode Bebas DIMULAI! Peserta dapat mengerjakan kuis sekarang.',
+      free:
+        settings.quizDurationMinutes > 0
+          ? `Mode Bebas DIMULAI (${settings.quizDurationMinutes} menit)!`
+          : 'Mode Bebas DIMULAI! Peserta dapat mengerjakan kuis sekarang.',
       live_waiting: 'Mode Live disiapkan & Ruang Tunggu dibuka!',
-      live_started: 'Kuis Live DIMULAI serentak!',
+      live_started:
+        settings.quizDurationMinutes > 0
+          ? `Kuis Live DIMULAI serentak (${settings.quizDurationMinutes} menit)!`
+          : 'Kuis Live DIMULAI serentak!',
+      ended: 'Sesi kuis diakhiri Admin.',
     };
     notify(msgs[newMode]);
   };
 
   const handleResetSessionMode = () => {
-    setSessionMode('unconfigured');
     const resetRunId = `reset-${Date.now()}`;
-    setLiveRunId(resetRunId);
-    saveSessionStateToCloud({
+    const resetState: SessionState = {
       mode: 'unconfigured',
       runId: resetRunId,
       updatedAt: Date.now(),
-    });
+    };
+    autoFinishTriggeredRef.current = false;
+    setSessionState(resetState);
+    setSessionRemainingSeconds(null);
+    saveSessionStateToCloud(resetState);
     clearActiveSessionPlayersCloud();
     notify('Mode sesi dikembalikan ke Menunggu Admin.');
   };
@@ -1606,6 +1831,8 @@ export default function App() {
             <LobbyScreen
               questions={questions}
               sessionMode={sessionMode}
+              sessionState={sessionState}
+              sessionRemainingSeconds={sessionRemainingSeconds}
               settings={settings}
               roomCode={roomCode}
               roomGateUnlocked={roomGateUnlocked}
@@ -1660,6 +1887,8 @@ export default function App() {
               teamName={resolvedTeamName || undefined}
               roomCode={roomCode}
               sessionMode={sessionMode}
+              sessionState={sessionState}
+              quizDurationMinutes={settings.quizDurationMinutes}
               gameplayMode={settings.gameplayMode}
               deviceId={deviceId}
               waitingPlayers={waitingPlayers}
@@ -1774,7 +2003,8 @@ export default function App() {
               playerResult={savedRecord}
               allowReplay={
                 settings.allowReplay &&
-                (sessionMode === 'free' || sessionMode === 'live_started')
+                (sessionMode === 'free' || sessionMode === 'live_started') &&
+                !isSessionTimeExpired(sessionState, settings)
               }
               showConfetti={showConfetti}
               isMuted={isMuted}
@@ -1803,11 +2033,14 @@ export default function App() {
               questions={questions}
               leaderboard={leaderboard}
               sessionMode={sessionMode}
+              sessionState={sessionState}
+              sessionRemainingSeconds={sessionRemainingSeconds}
               settings={settings}
               roomCode={roomCode}
               waitingPlayers={waitingPlayers}
               activePlayers={activePlayers}
               onSetSessionMode={handleSetSessionMode}
+              onEndSession={handleEndSession}
               onResetSessionMode={handleResetSessionMode}
               onUpdateSettings={handleUpdateSettings}
               onSwitchRoom={handleSwitchRoom}

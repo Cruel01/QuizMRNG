@@ -27,6 +27,7 @@ import {
   SlidersHorizontal,
   Snowflake,
   Sparkles,
+  Square,
   Tornado,
   Trash2,
   Trophy,
@@ -43,6 +44,7 @@ import {
   computeAdminStats,
   filterFreshActivePlayers,
   filterQuestionsForAdmin,
+  formatRemainingTimePhrase,
   generateDefaultRoomCode,
   getCorrectAnswerDisplay,
   getDebuffMilestones,
@@ -51,6 +53,7 @@ import {
   getSessionLockFlags,
   getStreakRewardTarget,
   isGamificationActive,
+  isSessionTimeExpired,
   mergeLiveAndFinishedLeaderboard,
   sanitizeImageUrl,
   sanitizeRoomCode,
@@ -72,6 +75,7 @@ import type {
   QuestionType,
   QuizSettings,
   SessionMode,
+  SessionState,
   WaitingPlayer,
 } from '../quiz/types';
 
@@ -87,11 +91,14 @@ interface AdminDashboardProps {
   questions: Question[];
   leaderboard: PlayerRecord[];
   sessionMode: SessionMode;
+  sessionState?: SessionState;
+  sessionRemainingSeconds?: number | null;
   settings: QuizSettings;
   roomCode: string;
   waitingPlayers: WaitingPlayer[];
   activePlayers: ActivePlayer[];
   onSetSessionMode: (mode: SessionMode) => void;
+  onEndSession: () => void;
   onResetSessionMode: () => void;
   onUpdateSettings: (next: QuizSettings) => void;
   onSwitchRoom: (nextRoom: string) => void;
@@ -109,11 +116,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   questions,
   leaderboard,
   sessionMode,
+  sessionState,
+  sessionRemainingSeconds,
   settings,
   roomCode,
   waitingPlayers,
   activePlayers,
   onSetSessionMode,
+  onEndSession,
   onResetSessionMode,
   onUpdateSettings,
   onSwitchRoom,
@@ -813,10 +823,101 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
             )}
 
+            {/* Durasi Sesi Global Cepat sebelum/saat Mulai */}
+            <div className="mb-4 p-3.5 rounded-lg bg-[#131C31] border border-[#23304C] space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-bold text-white inline-flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Durasi Sesi Kuis (Dihitung dari tombol Mulai)</span>
+                </div>
+                {(sessionMode === 'free' || sessionMode === 'live_started') &&
+                  sessionRemainingSeconds !== null &&
+                  sessionRemainingSeconds !== undefined && (
+                    <span
+                      data-testid="admin-session-countdown-badge"
+                      className="px-2.5 py-0.5 rounded bg-amber-400/15 border border-amber-400/35 text-amber-200 font-mono-num text-[11px] font-bold"
+                    >
+                      Sisa: {formatRemainingTimePhrase(sessionRemainingSeconds)}
+                    </span>
+                  )}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[0, 5, 10, 15, 30, 45, 60].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    disabled={!roomConfirmed}
+                    onClick={() => {
+                      playPopClickFx();
+                      setDurationDraft(String(preset));
+                      onUpdateSettings({
+                        ...settings,
+                        quizDurationMinutes: preset,
+                      });
+                      onNotify(
+                        preset === 0
+                          ? 'Timer dikembalikan ke hitungan per-soal.'
+                          : `Timer sesi kuis diatur ke ${preset} menit (mulai dihitung saat Admin tekan Mulai).`
+                      );
+                    }}
+                    className={`px-2.5 py-1 rounded text-[11px] font-mono-num font-bold border ${
+                      !roomConfirmed
+                        ? 'bg-slate-900 text-slate-600 border-slate-800 cursor-not-allowed'
+                        : Number(settings.quizDurationMinutes || 0) === preset
+                          ? 'bg-amber-400 text-slate-950 border-amber-300 cursor-pointer'
+                          : 'bg-[#0B1120] text-slate-300 border-[#23304C] hover:text-white cursor-pointer'
+                    }`}
+                  >
+                    {preset === 0 ? 'Per-Soal' : `${preset}m`}
+                  </button>
+                ))}
+                <div className="flex items-center gap-1 ml-auto">
+                  <input
+                    aria-label="Durasi Sesi Menit"
+                    type="number"
+                    min={0}
+                    max={180}
+                    disabled={!roomConfirmed}
+                    value={durationDraft}
+                    onChange={(e) => setDurationDraft(e.target.value)}
+                    className="w-14 px-2 py-1 rounded bg-[#0B1120] border border-[#23304C] text-white text-xs font-mono-num font-bold text-center disabled:opacity-50"
+                  />
+                  <button
+                    type="button"
+                    disabled={!roomConfirmed}
+                    onClick={() => {
+                      playPopClickFx();
+                      const val = Math.max(
+                        0,
+                        Math.min(180, Math.floor(Number(durationDraft) || 0))
+                      );
+                      setDurationDraft(String(val));
+                      onUpdateSettings({
+                        ...settings,
+                        quizDurationMinutes: val,
+                      });
+                      onNotify(
+                        val === 0
+                          ? 'Timer dikembalikan ke hitungan per-soal.'
+                          : `Timer sesi kuis diatur ke ${val} menit (mulai dihitung saat Admin tekan Mulai).`
+                      );
+                    }}
+                    className="bg-amber-400 hover:bg-amber-300 disabled:bg-slate-800 disabled:text-slate-600 text-slate-950 font-extrabold text-[11px] px-2.5 py-1 rounded cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    Set
+                  </button>
+                </div>
+              </div>
+            </div>
+
             <div className="flex flex-wrap gap-2.5 mb-4">
               <button
                 type="button"
-                disabled={!roomConfirmed || lockFlags.isFreeLockedOut}
+                disabled={
+                  !roomConfirmed ||
+                  sessionMode === 'ended' ||
+                  lockFlags.isFreeLockedOut
+                }
                 onClick={() => {
                   playPopClickFx();
                   onSetSessionMode(
@@ -824,7 +925,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   );
                 }}
                 className={`px-4 py-2.5 rounded-lg text-xs font-bold border inline-flex items-center gap-1.5 transition whitespace-nowrap ${
-                  !roomConfirmed || lockFlags.isFreeLockedOut
+                  !roomConfirmed ||
+                  sessionMode === 'ended' ||
+                  lockFlags.isFreeLockedOut
                     ? 'bg-slate-900 text-slate-600 border-slate-800 cursor-not-allowed'
                     : sessionMode === 'free_waiting' || sessionMode === 'free'
                       ? 'bg-emerald-400 text-slate-950 border-emerald-300 cursor-pointer'
@@ -846,7 +949,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               <button
                 type="button"
-                disabled={!roomConfirmed || lockFlags.isLiveLockedOut}
+                disabled={
+                  !roomConfirmed ||
+                  sessionMode === 'ended' ||
+                  lockFlags.isLiveLockedOut
+                }
                 onClick={() => {
                   playPopClickFx();
                   onSetSessionMode(
@@ -856,7 +963,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   );
                 }}
                 className={`px-4 py-2.5 rounded-lg text-xs font-bold border inline-flex items-center gap-1.5 transition whitespace-nowrap ${
-                  !roomConfirmed || lockFlags.isLiveLockedOut
+                  !roomConfirmed ||
+                  sessionMode === 'ended' ||
+                  lockFlags.isLiveLockedOut
                     ? 'bg-slate-900 text-slate-600 border-slate-800 cursor-not-allowed'
                     : sessionMode === 'live_waiting' ||
                         sessionMode === 'live_started'
@@ -909,7 +1018,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     ? 'Mulai Live Sekarang'
                     : sessionMode === 'free' || sessionMode === 'live_started'
                       ? 'Kuis Sedang Berjalan'
-                      : 'Mulai Kuis Sekarang'}
+                      : sessionMode === 'ended'
+                        ? 'Sesi Sudah Berakhir'
+                        : 'Mulai Kuis Sekarang'}
+              </button>
+
+              <button
+                type="button"
+                disabled={
+                  !roomConfirmed ||
+                  (sessionMode !== 'free' && sessionMode !== 'live_started')
+                }
+                onClick={() => {
+                  playPopClickFx();
+                  onEndSession();
+                }}
+                className={`px-4 py-2.5 rounded-lg text-xs font-extrabold border inline-flex items-center gap-1.5 whitespace-nowrap ${
+                  !roomConfirmed ||
+                  (sessionMode !== 'free' && sessionMode !== 'live_started')
+                    ? 'bg-slate-900 text-slate-600 border-slate-800 cursor-not-allowed'
+                    : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border-amber-400/40 cursor-pointer'
+                }`}
+              >
+                <Square className="w-3.5 h-3.5 fill-current" /> Akhiri Sesi Kuis
               </button>
 
               <button
@@ -952,7 +1083,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <span>
                   Status:{' '}
                   <strong className="text-emerald-400">
-                    Mode Bebas Berlangsung
+                    {isSessionTimeExpired(sessionState, settings)
+                      ? 'Mode Bebas · Waktu Habis'
+                      : 'Mode Bebas Berlangsung'}
                   </strong>{' '}
                   — {lockFlags.freshActiveCount} peserta sedang bermain,{' '}
                   {sortedLeaderboard.length} peserta selesai.
@@ -972,8 +1105,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               {sessionMode === 'live_started' && (
                 <span>
                   Status:{' '}
-                  <strong className="text-rose-400">Live Berlangsung</strong> —{' '}
-                  {lockFlags.freshActiveCount} peserta aktif bermain.
+                  <strong className="text-rose-400">
+                    {isSessionTimeExpired(sessionState, settings)
+                      ? 'Mode Live · Waktu Habis'
+                      : 'Live Berlangsung'}
+                  </strong>{' '}
+                  — {lockFlags.freshActiveCount} peserta aktif bermain.
+                </span>
+              )}
+              {sessionMode === 'ended' && (
+                <span>
+                  Status:{' '}
+                  <strong className="text-rose-300">
+                    Sesi Diakhiri Admin
+                  </strong>{' '}
+                  — Hasil peserta telah dikumpulkan dan leaderboard tetap tersimpan.
+                  Klik <strong>Reset Mode</strong> untuk membuka sesi baru.
                 </span>
               )}
             </div>
@@ -1649,7 +1796,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                {[0, 15, 30, 45, 60].map((preset) => (
+                {[0, 5, 10, 15, 30, 45, 60].map((preset) => (
                   <button
                     key={preset}
                     type="button"

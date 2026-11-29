@@ -6,13 +6,16 @@ import {
   buildVoyageCheckpoints,
   calculateEarnedPoints,
   computeAdminStats,
+  createStartedSessionState,
   evaluateAnswer,
   formatCountdownClock,
+  formatRemainingTimePhrase,
   generateDefaultRoomCode,
   getDebuffMilestones,
   getEffectiveParticipationMode,
   getEnabledPowerups,
   getSessionLockFlags,
+  getSessionRemainingSeconds,
   getStreakRewardTarget,
   getVoyageProgressState,
   grantPowerupToSlots,
@@ -23,6 +26,7 @@ import {
   isMilestoneDropActive,
   isPowerupEnabled,
   isSessionStarted,
+  isSessionTimeExpired,
   isStreakRewardActive,
   isTeamParticipationAvailable,
   mergeLiveAndFinishedLeaderboard,
@@ -509,7 +513,15 @@ test('generateGoogleSitesHtml embeds current questions, Voyage/Timer/Tornado par
   assert.ok(html.includes('free_waiting'));
   assert.ok(html.includes('Siap & Tunggu Start Admin'));
   assert.ok(html.includes('adminStartConfiguredMode'));
+  assert.ok(html.includes('ended-session-banner'));
+  assert.ok(html.includes('lobby-session-countdown'));
+  assert.ok(html.includes('waiting-timer-banner'));
+  assert.ok(html.includes('btn-mode-end'));
+  assert.ok(html.includes('admin-step2-timer-bar'));
+  assert.ok(html.includes('adminEndSession'));
+  assert.ok(html.includes('Akhiri Sesi Kuis'));
   assert.ok(html.includes('mergeLiveAndFinishedLeaderboard(cloudLeaderboard'));
+  assert.ok(!html.includes('className='));
   assert.ok(!html.includes('Publish &amp; Embed'));
   assert.ok(!html.includes('Publish & Embed'));
   assert.ok(!html.includes('window.alert('));
@@ -692,4 +704,44 @@ test('Google Sites HTML renders answer feedback as centered popup modal', () => 
   assert.ok(html.includes('id="feedback-box" role="dialog" aria-modal="true"'));
   assert.ok(html.includes('id="feedback-card"'));
   assert.ok(html.includes('fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center'));
+});
+
+test('Admin-anchored wall-clock session timer, expiry, and ended state behave consistently', () => {
+  const t0 = 1_700_000_000_000;
+  const free10 = createStartedSessionState('free', 'FREE-1', 10, t0);
+  assert.equal(free10.mode, 'free');
+  assert.equal(free10.startedAt, t0);
+  assert.equal(free10.durationMinutes, 10);
+  assert.equal(free10.endsAt, t0 + 600_000);
+
+  const perSoal = createStartedSessionState('live_started', 'LIVE-1', 0, t0);
+  assert.equal(perSoal.endsAt, undefined);
+  assert.equal(perSoal.durationMinutes, 0);
+
+  // Pre-start and unconfigured modes do not have a ticking remaining clock
+  assert.equal(getSessionRemainingSeconds({ mode: 'unconfigured', updatedAt: t0 }, { quizDurationMinutes: 10 }, t0), null);
+  assert.equal(getSessionRemainingSeconds({ mode: 'free_waiting', updatedAt: t0 }, { quizDurationMinutes: 10 }, t0), null);
+  assert.equal(getSessionRemainingSeconds({ mode: 'live_waiting', updatedAt: t0 }, { quizDurationMinutes: 10 }, t0), null);
+
+  // Late joiner sees exact remaining time from Admin startedAt/endsAt
+  assert.equal(getSessionRemainingSeconds(free10, { quizDurationMinutes: 10 }, t0 + 125_000), 475);
+  assert.equal(isSessionTimeExpired(free10, { quizDurationMinutes: 10 }, t0 + 125_000), false);
+
+  // At/past endsAt -> remaining 0 & expired
+  assert.equal(getSessionRemainingSeconds(free10, { quizDurationMinutes: 10 }, t0 + 600_000), 0);
+  assert.equal(isSessionTimeExpired(free10, { quizDurationMinutes: 10 }, t0 + 600_000), true);
+
+  // Per-soal active session has null remaining time and never expires globally
+  assert.equal(getSessionRemainingSeconds(perSoal, { quizDurationMinutes: 0 }, t0 + 900_000), null);
+  assert.equal(isSessionTimeExpired(perSoal, { quizDurationMinutes: 0 }, t0 + 900_000), false);
+
+  // Ended session returns 0 remaining seconds and disables global timer badge
+  assert.equal(getSessionRemainingSeconds({ mode: 'ended', updatedAt: t0 }, { quizDurationMinutes: 10 }, t0), 0);
+  assert.equal(isGlobalQuizTimerActive('ended', { quizDurationMinutes: 10 }), false);
+  assert.equal(isSessionStarted('ended'), false);
+
+  // Indonesian countdown phrase formatting
+  assert.equal(formatRemainingTimePhrase(595), 'Tinggal 9 menit lagi (09:55)');
+  assert.equal(formatRemainingTimePhrase(42), 'Tinggal 42 detik lagi (00:42)');
+  assert.equal(formatRemainingTimePhrase(0), 'Waktu Sesi Habis');
 });

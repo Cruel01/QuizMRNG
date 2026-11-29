@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import {
+  Clock,
   Compass,
   DoorOpen,
   LogOut,
@@ -12,7 +13,12 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { playPopClickFx } from '../quiz/soundFx';
-import type { GameplayMode, SessionMode, WaitingPlayer } from '../quiz/types';
+import type {
+  GameplayMode,
+  SessionMode,
+  SessionState,
+  WaitingPlayer,
+} from '../quiz/types';
 import { LiveRadarIcon, SpinningHourglassIcon } from './AnimatedIcons';
 
 interface WaitingRoomScreenProps {
@@ -20,6 +26,8 @@ interface WaitingRoomScreenProps {
   teamName?: string;
   roomCode?: string;
   sessionMode?: SessionMode;
+  sessionState?: SessionState;
+  quizDurationMinutes?: number;
   gameplayMode?: GameplayMode;
   deviceId: string;
   waitingPlayers: WaitingPlayer[];
@@ -35,6 +43,8 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
   teamName,
   roomCode,
   sessionMode = 'live_waiting',
+  sessionState,
+  quizDurationMinutes = 0,
   gameplayMode = 'classic',
   deviceId,
   waitingPlayers,
@@ -47,6 +57,12 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
   const isVoyage = gameplayMode === 'voyage';
   const isFreeWaiting = sessionMode === 'free_waiting' || sessionMode === 'free';
   const isUnconfigured = sessionMode === 'unconfigured';
+  const effectiveDuration =
+    Number(
+      sessionState?.durationMinutes !== undefined
+        ? sessionState.durationMinutes
+        : quizDurationMinutes
+    ) || 0;
 
   return (
     <motion.section
@@ -186,6 +202,19 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
           {isFreeWaiting ? 'Standby Mode Bebas' : 'Siap Mulai Serentak'}
         </span>
       </div>
+
+      {effectiveDuration > 0 && (
+        <div
+          data-testid="waiting-timer-banner"
+          className="max-w-lg mx-auto mb-4 bg-amber-400/10 border border-amber-400/30 rounded-xl px-4 py-2.5 flex items-center justify-center gap-2 text-xs font-bold text-amber-200 font-mono-num"
+        >
+          <Clock className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+          <span>
+            Durasi Kuis: {effectiveDuration} Menit · Dihitung sejak Admin
+            menekan Mulai
+          </span>
+        </div>
+      )}
 
       {/* Daftar Peserta Standby */}
       <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-4 sm:p-5 max-w-lg mx-auto mb-6 text-left">

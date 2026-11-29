@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Brain,
+  Clock,
   Compass,
   DoorOpen,
   Lock,
@@ -23,10 +24,12 @@ import {
   Zap,
 } from 'lucide-react';
 import {
+  formatRemainingTimePhrase,
   getDynamicCategoryStats,
   getEffectiveParticipationMode,
   getEnabledPowerups,
   isGamificationActive,
+  isSessionTimeExpired,
   isTeamParticipationAvailable,
   STALE_ACTIVE_PLAYER_MS,
 } from '../quiz/engine';
@@ -40,6 +43,7 @@ import type {
   Question,
   QuizSettings,
   SessionMode,
+  SessionState,
   WaitingPlayer,
 } from '../quiz/types';
 import {
@@ -51,6 +55,8 @@ import {
 interface LobbyScreenProps {
   questions: Question[];
   sessionMode: SessionMode;
+  sessionState?: SessionState;
+  sessionRemainingSeconds?: number | null;
   settings: QuizSettings;
   roomCode: string;
   roomGateUnlocked: boolean;
@@ -100,6 +106,8 @@ function renderPowerupGlyph(id: PowerupId) {
 export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   questions,
   sessionMode,
+  sessionState,
+  sessionRemainingSeconds,
   settings,
   roomCode,
   roomGateUnlocked,
@@ -166,6 +174,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
       label: 'Mode Live · Sesi Berlangsung',
       colorClass: 'text-rose-400',
     },
+    ended: {
+      label: 'Sesi Kuis Diakhiri Admin',
+      colorClass: 'text-rose-400',
+    },
   };
 
   const gamificationActive = isGamificationActive(settings);
@@ -198,7 +210,11 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
     return hasDebuff ? 'Buff & Debuff real-time' : 'Buff real-time aktif';
   }, [enabledPowerups, gamificationActive]);
 
-  const currentModeInfo = modeMeta[sessionMode];
+  const sessionExpired = isSessionTimeExpired(sessionState, settings);
+  const sessionEnded = sessionMode === 'ended' || sessionExpired;
+  const currentModeInfo = sessionExpired
+    ? { label: 'Waktu Sesi Kuis Habis', colorClass: 'text-rose-400' }
+    : modeMeta[sessionMode];
   const selectedCategoryInfo = dynamicCategories.find(
     (c) => c.key === selectedCategory
   );
@@ -210,6 +226,11 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
 
   const isLiveMode =
     sessionMode === 'live_waiting' || sessionMode === 'live_started';
+  const configuredDurationMins = Number(
+    sessionState?.durationMinutes !== undefined
+      ? sessionState.durationMinutes
+      : settings.quizDurationMinutes
+  ) || 0;
 
   return (
     <motion.section
@@ -249,8 +270,8 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   ) : (
                     classicSubtitleLabel
                   )}
-                  {settings.quizDurationMinutes > 0
-                    ? ` · Timer Global ${settings.quizDurationMinutes} Menit`
+                  {configuredDurationMins > 0
+                    ? ` · Timer Global ${configuredDurationMins} Menit`
                     : ''}
                   {settings.allowReplay ? ' · Mode Latihan' : ''}
                   {settings.shuffleQuestions ? ' · Soal Acak' : ''}
@@ -269,9 +290,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
             >
               {(sessionMode === 'unconfigured' ||
                 sessionMode === 'free_waiting' ||
-                sessionMode === 'live_waiting') && (
-                <SpinningHourglassIcon className="w-4 h-4 shrink-0" />
-              )}
+                sessionMode === 'live_waiting') &&
+                !sessionEnded && (
+                  <SpinningHourglassIcon className="w-4 h-4 shrink-0" />
+                )}
               <span>{currentModeInfo.label}</span>
             </div>
           )}
@@ -552,7 +574,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           </AnimatePresence>
 
           {/* Banner Pemulihan Sesi Jika Halaman Sempat Ter-refresh */}
-          {recoverableProgress && !effectiveLocked && (
+          {recoverableProgress && !effectiveLocked && !sessionEnded && (
             <div className="bg-sky-500/10 border border-sky-400/30 rounded-xl p-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-bold text-sky-300">
@@ -595,7 +617,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
             </div>
           )}
 
-          {/* Status Utama: Terkunci / Menunggu Admin / Mode Bebas vs Mode Live */}
+          {/* Status Utama: Terkunci / Sesi Diakhiri / Menunggu Admin / Mode Bebas vs Mode Live */}
           {effectiveLocked ? (
             <div className="bg-[#0B1120] border border-amber-400/30 rounded-xl p-5 text-center mb-6">
               <div className="w-11 h-11 rounded-full bg-amber-400/15 text-amber-300 flex items-center justify-center mx-auto mb-2.5">
@@ -608,6 +630,25 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 {savedPlayerRecord
                   ? `Kamu sudah menyelesaikan kuis sebagai ${savedPlayerRecord.name} dengan skor ${savedPlayerRecord.score} (${savedPlayerRecord.correct}/${savedPlayerRecord.totalQuestions || questions.length} benar).`
                   : 'Perangkat ini sudah menyelesaikan kuis 1 kali dan terekam di Leaderboard.'}
+              </p>
+            </div>
+          ) : sessionEnded ? (
+            <div
+              data-testid="ended-session-banner"
+              className="bg-[#0B1120] border border-rose-400/35 rounded-xl p-6 text-center mb-6"
+            >
+              <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-400/30 text-rose-300 flex items-center justify-center mx-auto mb-3">
+                <Lock className="w-6 h-6" />
+              </div>
+              <h2 className="font-bold text-base sm:text-lg text-rose-300">
+                {sessionMode === 'ended'
+                  ? 'Sesi Kuis Telah Diakhiri Admin'
+                  : 'Waktu Sesi Kuis Habis'}
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-md mx-auto leading-relaxed">
+                {sessionMode === 'ended'
+                  ? 'Penyelenggara telah mengakhiri sesi kuis di kelas ini. Kamu masih dapat melihat Papan Peringkat atau menunggu Admin membuka sesi baru.'
+                  : 'Waktu pengerjaan yang ditetapkan Admin untuk sesi ini sudah habis. Kamu masih dapat melihat Papan Peringkat atau menunggu sesi berikutnya.'}
               </p>
             </div>
           ) : sessionMode === 'unconfigured' ? (
@@ -707,8 +748,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                         </span>
                         <span aria-hidden="true">·</span>
                         <span>
-                          {settings.quizDurationMinutes > 0
-                            ? `Timer ${settings.quizDurationMinutes} Menit`
+                          {configuredDurationMins > 0
+                            ? sessionMode === 'free_waiting'
+                              ? `Timer Global ${configuredDurationMins} Menit · Dihitung saat Admin klik Mulai`
+                              : `Timer ${configuredDurationMins} Menit`
                             : 'Timer per soal'}
                         </span>
                         {settings.allowReplay && (
@@ -725,8 +768,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                         </span>
                         <span aria-hidden="true">·</span>
                         <span>
-                          {settings.quizDurationMinutes > 0
-                            ? `Timer ${settings.quizDurationMinutes} Menit`
+                          {configuredDurationMins > 0
+                            ? sessionMode === 'live_waiting'
+                              ? `Timer Global ${configuredDurationMins} Menit · Dihitung saat Admin klik Mulai`
+                              : `Timer ${configuredDurationMins} Menit`
                             : 'Timer per soal'}
                         </span>
                         {waitingPlayers.length > 0 &&
@@ -748,6 +793,22 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                       </>
                     )}
                   </div>
+
+                  {/* Sisa Waktu Sesi Langsung Setelah Admin Menekan Mulai */}
+                  {(sessionMode === 'free' || sessionMode === 'live_started') &&
+                    typeof sessionRemainingSeconds === 'number' &&
+                    sessionRemainingSeconds > 0 && (
+                      <div
+                        data-testid="lobby-session-countdown"
+                        className="mt-2.5 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-400/15 border border-amber-400/35 text-xs font-bold text-amber-200 font-mono-num"
+                      >
+                        <Clock className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                        <span>
+                          Sisa Waktu Sesi:{' '}
+                          {formatRemainingTimePhrase(sessionRemainingSeconds)}
+                        </span>
+                      </div>
+                    )}
                 </div>
               </div>
 
@@ -869,6 +930,14 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               >
                 <Lock className="w-4 h-4" /> Kuis Sudah Selesai
               </button>
+            ) : sessionEnded ? (
+              <button
+                type="button"
+                disabled
+                className="flex-1 bg-slate-800/80 text-rose-300/70 font-bold text-sm sm:text-base py-3.5 px-6 rounded-xl border border-rose-500/30 cursor-not-allowed inline-flex items-center justify-center gap-2 whitespace-nowrap"
+              >
+                <Lock className="w-4 h-4" /> Sesi Kuis Berakhir
+              </button>
             ) : sessionMode === 'unconfigured' ? (
               <button
                 type="button"
@@ -929,6 +998,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
             {(leaderboardCount > 0 ||
               freshActiveCount > 0 ||
               hasPlayedThisDevice ||
+              sessionEnded ||
               settings.showLiveLeaderboardToPlayers) && (
               <button
                 type="button"
