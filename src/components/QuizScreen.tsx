@@ -1,13 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  Anchor,
   ArrowRight,
   Check,
+  Compass,
   ImageOff,
   Scissors,
   Shield,
+  Ship,
   Shuffle,
   Snowflake,
+  Sparkles,
   Star,
   Tornado,
   Trophy,
@@ -16,10 +20,11 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { ALL_POWERUP_IDS, POWERUP_CATALOG } from '../quiz/questions';
+import { ALL_POWERUP_IDS } from '../quiz/questions';
 import {
   formatCountdownClock,
   getDebuffMilestones,
+  getPowerupDisplaySpec,
   getStreakRewardTarget,
   sanitizeImageUrl,
 } from '../quiz/engine';
@@ -93,20 +98,37 @@ interface QuizScreenProps {
   onActivatePowerup: (slotIndex: number) => void;
 }
 
-function PowerupIcon({ id }: { id: PowerupId }) {
+function PowerupIcon({
+  id,
+  gameplayMode = 'classic',
+  className = 'w-5 h-5 shrink-0',
+}: {
+  id: PowerupId;
+  gameplayMode?: GameplayMode;
+  className?: string;
+}) {
+  const isVoyage = gameplayMode === 'voyage';
   switch (id) {
     case 'DOUBLE_SCORE':
-      return <Zap className="w-3.5 h-3.5 text-amber-300 shrink-0" />;
+      return <Zap className={`${className} text-amber-300`} />;
     case 'FIFTY_FIFTY':
-      return <Scissors className="w-3.5 h-3.5 text-sky-300 shrink-0" />;
+      return isVoyage ? (
+        <Compass className={`${className} text-sky-300`} />
+      ) : (
+        <Scissors className={`${className} text-sky-300`} />
+      );
     case 'SHIELD':
-      return <Shield className="w-3.5 h-3.5 text-emerald-300 shrink-0" />;
+      return <Shield className={`${className} text-emerald-300`} />;
     case 'FREEZE_LEADER':
-      return <Snowflake className="w-3.5 h-3.5 text-cyan-300 shrink-0" />;
+      return isVoyage ? (
+        <Anchor className={`${className} text-cyan-300`} />
+      ) : (
+        <Snowflake className={`${className} text-cyan-300`} />
+      );
     case 'GLITCH_SHUFFLE':
-      return <Shuffle className="w-3.5 h-3.5 text-fuchsia-300 shrink-0" />;
+      return <Shuffle className={`${className} text-fuchsia-300`} />;
     case 'TORNADO':
-      return <Tornado className="w-3.5 h-3.5 text-rose-300 shrink-0" />;
+      return <Tornado className={`${className} text-rose-300`} />;
   }
 }
 
@@ -315,15 +337,17 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         <div className="flex items-center gap-3 shrink-0">
           {gamificationEnabled &&
             (doubleScoreActive || immuneQuestionsRemaining > 0) && (
-              <div className="flex items-center gap-2 text-xs font-bold">
+              <div className="flex items-center gap-2 text-xs font-extrabold">
                 {doubleScoreActive && (
-                  <span className="inline-flex items-center gap-1 text-amber-300">
-                    <Zap className="w-3.5 h-3.5" /> 2x
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-amber-400/20 border border-amber-400/45 px-2 py-0.5 text-amber-200">
+                    <Zap className="w-3.5 h-3.5 text-amber-300" />
+                    {gameplayMode === 'voyage' ? 'Layar 2x' : '2x'}
                   </span>
                 )}
                 {immuneQuestionsRemaining > 0 && (
-                  <span className="inline-flex items-center gap-1 text-emerald-300">
-                    <Shield className="w-3.5 h-3.5" /> Perisai
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-400/20 border border-emerald-400/45 px-2 py-0.5 text-emerald-200">
+                    <Shield className="w-3.5 h-3.5 text-emerald-300" />
+                    {gameplayMode === 'voyage' ? 'Lambung Baja' : 'Perisai'}
                   </span>
                 )}
               </div>
@@ -450,116 +474,242 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         />
       )}
 
-      {/* Inventory Buff & Debuff (Maks 2 Slot) + Segmented Streak Tracker */}
+      {/* Dek Arsenal Buff & Debuff (Menonjol, Terpisah Buff vs Debuff, & Bertema Pelayaran) */}
       {gamificationEnabled && enabledPowerups.length > 0 && (
         <div
           data-testid="quiz-gamification-bar"
-          className="bg-[#131C31] border border-[#23304C] rounded-xl p-3 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          className={`rounded-2xl border-2 p-3.5 sm:p-4 space-y-3 transition-colors ${
+            powerupInventory.some(Boolean) && !powerupUsedThisQuestion && !feedback
+              ? 'bg-[#12203B] border-amber-400/55 shadow-[0_10px_28px_rgba(245,158,11,0.12)]'
+              : gameplayMode === 'voyage'
+                ? 'bg-[#101C36] border-sky-400/35 shadow-lg'
+                : 'bg-[#131C31] border-[#23304C] shadow-lg'
+          }`}
         >
-        {streakEnabled ? (
-          <div className="space-y-1.5 min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400">
-              <span className="inline-flex items-center gap-1 font-bold text-amber-300 shrink-0 font-mono-num">
-                <AnimatedFlameIcon
-                  active={currentStreak > 0}
-                  className="w-4 h-4 text-amber-400"
-                />
-                Streak {currentStreak}/{streakTarget}
-              </span>
-              {currentStreak >= 2 && (
-                <motion.span
-                  key={`combo-${currentStreak}`}
-                  initial={{ scale: 0.75, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  className="font-mono-num font-extrabold text-[11px] text-emerald-400"
-                >
-                  Kombo x{currentStreak}!
-                </motion.span>
-              )}
-              <span className="text-slate-600" aria-hidden="true">
-                ·
-              </span>
-              <span>
-                {enabledPowerups.length === 1
-                  ? `${POWERUP_CATALOG[enabledPowerups[0]].name} tiap ${streakTarget} benar`
-                  : `Item tiap ${streakTarget} benar`}
-                {milestoneDropsEnabled &&
-                enabledPowerups.some(
-                  (id) => POWERUP_CATALOG[id]?.kind === 'debuff'
-                ) &&
-                milestones.length > 0
-                  ? ` · Debuff #${milestones.join(', #')}`
-                  : ''}
-              </span>
-            </div>
+          {/* Header Arsenal: Judul Mode + Streak Tracker + Status Item */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="space-y-1.5 min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-white">
+                  {gameplayMode === 'voyage' ? (
+                    <Ship className="w-4 h-4 text-sky-300 shrink-0" />
+                  ) : (
+                    <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+                  )}
+                  <span>
+                    {gameplayMode === 'voyage'
+                      ? 'Bekal Kapal · Buff & Debuff'
+                      : 'Arsenal Buff & Debuff'}
+                  </span>
+                </span>
 
-            <div
-              className="grid gap-1 max-w-xs"
-              style={{ gridTemplateColumns: `repeat(${streakTarget}, minmax(0, 1fr))` }}
-              aria-hidden="true"
-            >
-              {Array.from({ length: streakTarget }).map((_, i) => (
-                <div
-                  key={i}
-                  className={`h-1 rounded-full transition-colors ${
-                    i < currentStreak ? 'bg-amber-400' : 'bg-[#0B1120]'
-                  }`}
-                />
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="min-w-0 flex-1 text-xs text-slate-300 font-medium">
-            Fitur aktif:{' '}
-            <span className="text-amber-300 font-bold">
-              {enabledPowerups.map((id) => POWERUP_CATALOG[id]?.name).join(', ')}
-            </span>
-          </div>
-        )}
+                {streakEnabled && (
+                  <>
+                    <span className="text-slate-600" aria-hidden="true">
+                      ·
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-300 font-mono-num shrink-0">
+                      <AnimatedFlameIcon
+                        active={currentStreak > 0}
+                        className="w-4 h-4 text-amber-400"
+                      />
+                      Streak {currentStreak}/{streakTarget}
+                    </span>
+                    {currentStreak >= 2 && (
+                      <motion.span
+                        key={`combo-${currentStreak}`}
+                        initial={{ scale: 0.75, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        className="font-mono-num font-extrabold text-xs text-emerald-400"
+                      >
+                        Kombo x{currentStreak}!
+                      </motion.span>
+                    )}
+                  </>
+                )}
+              </div>
 
-        <div className="grid grid-cols-2 gap-2 w-full sm:w-80 shrink-0">
-          {[0, 1].map((slotIdx) => {
-            const itemId = powerupInventory[slotIdx];
-            const spec = itemId ? POWERUP_CATALOG[itemId] : null;
-            if (!spec || !itemId) {
-              return (
-                <div
-                  key={slotIdx}
-                  className="rounded-lg border border-dashed border-[#23304C] bg-[#0B1120]/60 px-3 py-2 text-[11px] text-slate-500 text-center font-medium"
-                >
-                  Slot {slotIdx + 1} Kosong
-                </div>
-              );
-            }
-            const disabled = powerupUsedThisQuestion || isFrozen || Boolean(feedback);
-            return (
-              <motion.div
-                key={`${slotIdx}-${itemId}`}
-                initial={{ scale: 0.9, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 0.18 }}
-                title={spec.desc}
-                className="rounded-lg border border-amber-400/40 bg-[#0B1120] px-2.5 py-1.5 flex items-center justify-between gap-2"
-              >
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <PowerupIcon id={itemId} />
-                  <span className="text-xs font-bold text-slate-100 truncate">
-                    {spec.name}
+              {streakEnabled ? (
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <div
+                    className="grid gap-1 w-full sm:w-44 shrink-0"
+                    style={{
+                      gridTemplateColumns: `repeat(${streakTarget}, minmax(0, 1fr))`,
+                    }}
+                    aria-hidden="true"
+                  >
+                    {Array.from({ length: streakTarget }).map((_, i) => (
+                      <div
+                        key={i}
+                        className={`h-1.5 rounded-full transition-colors ${
+                          i < currentStreak ? 'bg-amber-400' : 'bg-[#0B1120]'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-[11px] text-slate-300">
+                    {enabledPowerups.length === 1
+                      ? `${getPowerupDisplaySpec(enabledPowerups[0], gameplayMode).name} tiap ${streakTarget} benar`
+                      : `Raih item tiap ${streakTarget} jawaban benar`}
+                    {milestoneDropsEnabled &&
+                    enabledPowerups.some(
+                      (id) => getPowerupDisplaySpec(id, gameplayMode).kind === 'debuff'
+                    ) &&
+                    milestones.length > 0
+                      ? ` · Drop Debuff di soal #${milestones.join(', #')}`
+                      : ''}
+                    {gameplayMode === 'voyage' ? ' · Hadiah pulau' : ''}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => onActivatePowerup(slotIdx)}
-                  className="arcade-btn-amber text-[11px] font-extrabold px-2 py-1 rounded bg-amber-400 hover:bg-amber-300 text-slate-950 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
+              ) : (
+                <div className="text-[11px] text-slate-300 font-medium">
+                  Item aktif:{' '}
+                  <span className="text-amber-300 font-bold">
+                    {enabledPowerups
+                      .map((id) => getPowerupDisplaySpec(id, gameplayMode).name)
+                      .join(', ')}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Status Siap Pakai */}
+            <div className="flex items-center gap-2 shrink-0 text-xs font-bold">
+              {(() => {
+                const readyCount = powerupInventory.filter(Boolean).length;
+                if (readyCount === 0) {
+                  return (
+                    <span className="text-slate-400">
+                      0/2 Slot Terisi
+                    </span>
+                  );
+                }
+                if (powerupUsedThisQuestion) {
+                  return (
+                    <span className="text-slate-300 bg-[#0B1120] border border-[#23304C] rounded-lg px-2.5 py-1">
+                      1 item sudah dipakai di soal ini
+                    </span>
+                  );
+                }
+                return (
+                  <span className="text-amber-200 bg-amber-400/15 border border-amber-400/45 rounded-lg px-2.5 py-1 font-mono-num">
+                    {readyCount} Item Siap Dipakai!
+                  </span>
+                );
+              })()}
+            </div>
+          </div>
+
+          {/* 2 Kartu Slot Taktis Buff & Debuff */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {[0, 1].map((slotIdx) => {
+              const itemId = powerupInventory[slotIdx];
+              const spec = itemId
+                ? getPowerupDisplaySpec(itemId, gameplayMode)
+                : null;
+              if (!spec || !itemId) {
+                return (
+                  <div
+                    key={slotIdx}
+                    className="rounded-xl border border-dashed border-[#2B3D63] bg-[#0B1120]/70 px-3.5 py-3 flex items-center gap-3 min-h-[76px]"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-[#131C31] border border-[#23304C] text-slate-500 font-mono-num font-extrabold text-sm flex items-center justify-center shrink-0">
+                      {slotIdx + 1}
+                    </div>
+                    <div className="min-w-0 text-left">
+                      <div className="text-xs font-bold text-slate-300">
+                        {gameplayMode === 'voyage'
+                          ? `Peti Bekal #${slotIdx + 1} Kosong`
+                          : `Slot Item #${slotIdx + 1} Kosong`}
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
+                        {gameplayMode === 'voyage'
+                          ? `Jawab ${streakTarget}x beruntun atau berlabuh di pulau untuk dapat Buff/Debuff.`
+                          : `Raih streak ${streakTarget}x benar untuk mengisi slot ini.`}
+                      </p>
+                    </div>
+                  </div>
+                );
+              }
+
+              const disabled =
+                powerupUsedThisQuestion || isFrozen || Boolean(feedback);
+              const isBuff = spec.kind === 'buff';
+              const isDouble = itemId === 'DOUBLE_SCORE';
+              const cardBorderSurface = isBuff
+                ? isDouble
+                  ? 'border-amber-400/70 bg-gradient-to-br from-amber-500/15 via-[#0E182E] to-[#0B1120]'
+                  : 'border-emerald-400/65 bg-gradient-to-br from-emerald-500/15 via-[#0E182E] to-[#0B1120]'
+                : 'border-rose-400/70 bg-gradient-to-br from-rose-500/15 via-[#17122B] to-[#0B1120]';
+              const medallionStyle = isBuff
+                ? isDouble
+                  ? 'bg-amber-400/20 border-amber-400/50'
+                  : 'bg-emerald-400/20 border-emerald-400/50'
+                : 'bg-rose-400/20 border-rose-400/50';
+              const kindBadgeStyle = isBuff
+                ? isDouble
+                  ? 'text-amber-300'
+                  : 'text-emerald-300'
+                : 'text-rose-300';
+
+              return (
+                <motion.div
+                  key={`${slotIdx}-${itemId}`}
+                  initial={{ scale: 0.94, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                  className={`rounded-xl border-2 ${cardBorderSurface} p-3 sm:p-3.5 flex items-center justify-between gap-3 shadow-md`}
                 >
-                  Pakai
-                </button>
-              </motion.div>
-            );
-          })}
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div
+                      className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${medallionStyle}`}
+                    >
+                      <PowerupIcon
+                        id={itemId}
+                        gameplayMode={gameplayMode}
+                        className="w-5 h-5"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-extrabold text-white leading-tight">
+                        {spec.name}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-1 text-[11px] sm:text-xs leading-snug">
+                        <span className={`font-bold ${kindBadgeStyle}`}>
+                          {isBuff
+                            ? gameplayMode === 'voyage'
+                              ? 'Buff Kapal'
+                              : 'Buff'
+                            : gameplayMode === 'voyage'
+                              ? 'Debuff Bajak Laut'
+                              : 'Debuff'}
+                        </span>
+                        <span className="text-slate-500" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="text-slate-300">{spec.shortEffect}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    title={spec.desc}
+                    onClick={() => onActivatePowerup(slotIdx)}
+                    className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                      isBuff
+                        ? 'arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950'
+                        : 'arcade-btn bg-rose-400 hover:bg-rose-300 text-slate-950'
+                    }`}
+                  >
+                    {spec.actionLabel}
+                  </button>
+                </motion.div>
+              );
+            })}
+          </div>
         </div>
-      </div>
       )}
 
       {/* Kartu Pertanyaan */}
@@ -576,6 +726,36 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             : ''
         }`}
       >
+        {/* Status Buff Aktif Menonjol di Dalam Kartu Soal */}
+        {gamificationEnabled &&
+          (doubleScoreActive || immuneQuestionsRemaining > 0) && (
+            <div
+              data-testid="active-buffs-banner"
+              className="mb-4 flex flex-wrap items-center gap-2.5"
+            >
+              {doubleScoreActive && (
+                <div className="inline-flex items-center gap-2 rounded-xl bg-amber-400/15 border border-amber-400/50 px-3 py-1.5 text-xs font-extrabold text-amber-200">
+                  <Zap className="w-4 h-4 text-amber-300 shrink-0" />
+                  <span>
+                    {gameplayMode === 'voyage'
+                      ? 'Layar Emas 2x Aktif — Poin berlayar soal ini digandakan!'
+                      : 'Skor 2x Aktif — Poin soal ini digandakan!'}
+                  </span>
+                </div>
+              )}
+              {immuneQuestionsRemaining > 0 && (
+                <div className="inline-flex items-center gap-2 rounded-xl bg-emerald-400/15 border border-emerald-400/50 px-3 py-1.5 text-xs font-extrabold text-emerald-200">
+                  <Shield className="w-4 h-4 text-emerald-300 shrink-0" />
+                  <span>
+                    {gameplayMode === 'voyage'
+                      ? `Lambung Baja Aktif — Kebal serangan lawan (${immuneQuestionsRemaining} soal)`
+                      : `Perisai Aktif — Kebal Debuff lawan (${immuneQuestionsRemaining} soal)`}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
         {/* Banner Gangguan Puting Beliung (Tornado Debuff) */}
         {gamificationEnabled && tornadoCountdown > 0 && (
           <div
@@ -585,8 +765,9 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             <div className="flex items-center gap-2 font-bold min-w-0">
               <Tornado className="w-4 h-4 text-fuchsia-300 shrink-0 animate-spin" />
               <span className="truncate">
-                Badai Puting Beliung dari {tornadoAttackerName || 'lawan'}! Layar
-                terguncang &amp; opsi teracak!
+                {gameplayMode === 'voyage'
+                  ? `Puting Beliung Samudra dari ${tornadoAttackerName || 'kapal lawan'}! Dek terguncang & kompas opsi teracak!`
+                  : `Badai Puting Beliung dari ${tornadoAttackerName || 'lawan'}! Layar terguncang & opsi teracak!`}
               </span>
             </div>
             <span className="font-mono-num font-extrabold text-fuchsia-300 shrink-0">
@@ -602,14 +783,22 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             className="absolute inset-0 z-30 bg-sky-950/95 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 border border-sky-400/40 rounded-2xl"
           >
             <div className="w-14 h-14 rounded-2xl bg-sky-400/20 text-sky-300 flex items-center justify-center mb-3 animate-bounce">
-              <Snowflake className="w-8 h-8" />
+              {gameplayMode === 'voyage' ? (
+                <Anchor className="w-8 h-8" />
+              ) : (
+                <Snowflake className="w-8 h-8" />
+              )}
             </div>
             <h3 className="text-xl sm:text-2xl font-extrabold text-sky-200 mb-1">
-              Layarmu Dibekukan!
+              {gameplayMode === 'voyage'
+                ? 'Kapal Tertahan Jangkar Es!'
+                : 'Layarmu Dibekukan!'}
             </h3>
             <p className="text-xs sm:text-sm text-sky-100/90 max-w-sm mb-3">
-              {freezeAttackerName || 'Pemain lain'} mengirim serangan es! Timer
-              dijeda sementara hingga es mencair.
+              {freezeAttackerName || 'Pemain lain'}{' '}
+              {gameplayMode === 'voyage'
+                ? 'melempar Jangkar Es ke kapalmu! Timer dijeda hingga es mencair.'
+                : 'mengirim serangan es! Timer dijeda sementara hingga es mencair.'}
             </p>
             <div className="bg-sky-300 text-slate-950 font-extrabold px-4 py-1.5 rounded-lg text-xs sm:text-sm font-mono-num">
               Mencair dalam {Math.max(0, freezeCountdown)} detik...

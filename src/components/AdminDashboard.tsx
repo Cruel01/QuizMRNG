@@ -50,6 +50,7 @@ import {
   getDebuffMilestones,
   getDynamicCategoryStats,
   getEnabledPowerups,
+  getPowerupDisplaySpec,
   getSessionLockFlags,
   getStreakRewardTarget,
   isGamificationActive,
@@ -1356,7 +1357,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
               <p className="text-xs text-slate-400 leading-relaxed max-w-2xl">
                 {gamificationActive
-                  ? 'Pemain mendapatkan Streak kombo, Buff (Skor 2x, 50:50, Perisai), serta Debuff serangan lawan (Bekukan #1, Acak Opsi, Puting Beliung) saat kuis berlangsung.'
+                  ? settings.gameplayMode === 'voyage'
+                    ? 'Pemain mendapatkan Streak kombo, Buff Kapal (Layar Emas 2x, Teropong Bajak Laut, Lambung Baja), serta Debuff Bajak Laut (Jangkar Es #1, Kabut Kompas, Puting Beliung Samudra) saat berlayar.'
+                    : 'Pemain mendapatkan Streak kombo, Buff (Skor 2x, 50:50, Perisai), serta Debuff serangan lawan (Bekukan #1, Acak Opsi, Puting Beliung) saat kuis berlangsung.'
                   : 'Mode kuis murni tanpa item Buff, Debuff, sabotase lawan, maupun pelacak Streak. Skor murni dihitung dari ketepatan jawaban dan kecepatan.'}
               </p>
             </div>
@@ -1697,6 +1700,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             >
               {Object.values(POWERUP_CATALOG).map((item) => {
                 const isItemOn = configuredPowerups.includes(item.id);
+                const spec = getPowerupDisplaySpec(
+                  item.id,
+                  settings.gameplayMode
+                );
                 return (
                   <button
                     key={item.id}
@@ -1716,8 +1723,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       const turnedOn = nextList.includes(item.id);
                       onNotify(
                         turnedOn
-                          ? `${item.name} dinyalakan.`
-                          : `${item.name} dimatikan.`
+                          ? `${spec.name} dinyalakan.`
+                          : `${spec.name} dimatikan.`
                       );
                     }}
                     className={`rounded-xl p-3.5 border text-left flex items-start justify-between gap-2.5 transition-all ${
@@ -1726,7 +1733,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         : isItemOn
                           ? item.kind === 'buff'
                             ? 'cursor-pointer bg-[#131C31] border-emerald-400/50 hover:border-emerald-300'
-                            : 'cursor-pointer bg-[#131C31] border-sky-400/50 hover:border-sky-300'
+                            : 'cursor-pointer bg-[#131C31] border-rose-400/50 hover:border-rose-300'
                           : 'cursor-pointer bg-[#0B1120] border-[#23304C] opacity-60 hover:opacity-85'
                     }`}
                   >
@@ -1736,7 +1743,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </div>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-bold text-white">
-                          <span>{item.name}</span>
+                          <span>{spec.name}</span>
                           <span className="text-slate-500" aria-hidden="true">
                             ·
                           </span>
@@ -1744,14 +1751,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             className={
                               item.kind === 'buff'
                                 ? 'text-emerald-400'
-                                : 'text-sky-400'
+                                : 'text-rose-400'
                             }
                           >
-                            {item.kind === 'buff' ? 'Buff' : 'Debuff'}
+                            {item.kind === 'buff'
+                              ? settings.gameplayMode === 'voyage'
+                                ? 'Buff Kapal'
+                                : 'Buff'
+                              : settings.gameplayMode === 'voyage'
+                                ? 'Debuff Bajak Laut'
+                                : 'Debuff'}
                           </span>
                         </div>
                         <p className="text-[11px] text-slate-400 mt-1 leading-snug">
-                          {item.desc}
+                          {spec.desc}
                         </p>
                       </div>
                     </div>

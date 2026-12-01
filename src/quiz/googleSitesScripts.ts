@@ -18,20 +18,51 @@ export function buildGoogleSitesScripts(
 
     var ALL_POWERUP_IDS = ['DOUBLE_SCORE', 'FIFTY_FIFTY', 'SHIELD', 'FREEZE_LEADER', 'GLITCH_SHUFFLE', 'TORNADO'];
     var POWERUPS = {
-      DOUBLE_SCORE: { id: 'DOUBLE_SCORE', name: 'Skor 2x', kind: 'buff', weight: 10, desc: 'Menggandakan poin pada soal aktif ini!' },
-      FIFTY_FIFTY: { id: 'FIFTY_FIFTY', name: '50:50', kind: 'buff', weight: 25, desc: 'Menghapus 2 opsi jawaban yang salah.' },
-      SHIELD: { id: 'SHIELD', name: 'Perisai', kind: 'buff', weight: 20, desc: 'Menangkal otomatis serangan Debuff lawan.' },
-      FREEZE_LEADER: { id: 'FREEZE_LEADER', name: 'Bekukan #1', kind: 'debuff', weight: 18, desc: 'Membekukan layar peringkat #1 aktif selama 4 detik!' },
-      GLITCH_SHUFFLE: { id: 'GLITCH_SHUFFLE', name: 'Acak Opsi', kind: 'debuff', weight: 20, desc: 'Mengacak posisi tombol opsi lawan pada soal berikutnya.' },
-      TORNADO: { id: 'TORNADO', name: 'Puting Beliung', kind: 'debuff', weight: 22, desc: 'Badai angin 5 detik mengguncang layar & mengacak opsi lawan!' }
+      DOUBLE_SCORE: { id: 'DOUBLE_SCORE', name: 'Skor 2x', kind: 'buff', weight: 10, desc: 'Menggandakan poin pada soal aktif ini!', actionLabel: 'Aktifkan 2x', shortEffect: 'Poin soal ini x2' },
+      FIFTY_FIFTY: { id: 'FIFTY_FIFTY', name: '50:50', kind: 'buff', weight: 25, desc: 'Menghapus 2 opsi jawaban yang salah.', actionLabel: 'Hapus 2 Opsi', shortEffect: 'Buang 2 opsi salah' },
+      SHIELD: { id: 'SHIELD', name: 'Perisai', kind: 'buff', weight: 20, desc: 'Menangkal otomatis serangan Debuff lawan.', actionLabel: 'Pasang Perisai', shortEffect: 'Kebal Debuff lawan' },
+      FREEZE_LEADER: { id: 'FREEZE_LEADER', name: 'Bekukan #1', kind: 'debuff', weight: 18, desc: 'Membekukan layar peringkat #1 aktif selama 4 detik!', actionLabel: 'Bekukan #1', shortEffect: 'Bekukan #1 (4 detik)' },
+      GLITCH_SHUFFLE: { id: 'GLITCH_SHUFFLE', name: 'Acak Opsi', kind: 'debuff', weight: 20, desc: 'Mengacak posisi tombol opsi lawan pada soal berikutnya.', actionLabel: 'Acak Lawan', shortEffect: 'Acak opsi lawan' },
+      TORNADO: { id: 'TORNADO', name: 'Puting Beliung', kind: 'debuff', weight: 22, desc: 'Badai angin 5 detik mengguncang layar & mengacak opsi lawan!', actionLabel: 'Kirim Badai', shortEffect: 'Guncang & acak (5 detik)' }
     };
-    function getPowerupSvgHtml(id) {
-      if (id === 'DOUBLE_SCORE') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-amber-300" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>';
-      if (id === 'FIFTY_FIFTY') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-sky-300" aria-hidden="true"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg>';
-      if (id === 'SHIELD') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-emerald-300" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>';
-      if (id === 'FREEZE_LEADER') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-cyan-300" aria-hidden="true"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>';
-      if (id === 'GLITCH_SHUFFLE') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-fuchsia-300" aria-hidden="true"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg>';
-      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-rose-300" aria-hidden="true"><path d="M21 4H3"/><path d="M18 8H6"/><path d="M19 12H9"/><path d="M16 16h-6"/><path d="M11 20H9"/></svg>';
+    var VOYAGE_POWERUP_OVERRIDES = {
+      DOUBLE_SCORE: { name: 'Layar Emas 2x', desc: 'Angin buritan menggandakan poin pelayaran pada soal aktif ini!', actionLabel: 'Pasang Layar', shortEffect: 'Poin berlayar x2' },
+      FIFTY_FIFTY: { name: 'Teropong Bajak Laut', desc: 'Teropong navigator menyingkirkan 2 opsi jawaban yang salah.', actionLabel: 'Pakai Teropong', shortEffect: 'Buang 2 opsi salah' },
+      SHIELD: { name: 'Lambung Baja', desc: 'Melindungi kapal otomatis dari serangan Debuff bajak laut lawan.', actionLabel: 'Lapisi Kapal', shortEffect: 'Kebal badai & jangkar' },
+      FREEZE_LEADER: { name: 'Jangkar Es #1', desc: 'Melempar jangkar es ke kapal pemimpin klasemen selama 4 detik!', actionLabel: 'Lempar Jangkar', shortEffect: 'Tahan kapal #1 (4d)' },
+      GLITCH_SHUFFLE: { name: 'Kabut Kompas', desc: 'Mengirim kabut laut yang mengacak arah kompas & opsi lawan!', actionLabel: 'Kirim Kabut', shortEffect: 'Acak kompas lawan' },
+      TORNADO: { name: 'Puting Beliung Samudra', desc: 'Badai pusaran 5 detik mengguncang dek kapal & mengacak opsi lawan!', actionLabel: 'Kirim Badai', shortEffect: 'Badai 5d + acak opsi' }
+    };
+    function getPowerupDisplaySpec(id, mode) {
+      var base = POWERUPS[id];
+      if (!base) return null;
+      var useVoy = (mode || (settings && settings.gameplayMode)) === 'voyage';
+      var ov = VOYAGE_POWERUP_OVERRIDES[id];
+      return {
+        id: id,
+        name: useVoy && ov ? ov.name : base.name,
+        desc: useVoy && ov ? ov.desc : base.desc,
+        actionLabel: useVoy && ov ? ov.actionLabel : base.actionLabel,
+        shortEffect: useVoy && ov ? ov.shortEffect : base.shortEffect,
+        kind: base.kind,
+        isVoyage: useVoy
+      };
+    }
+    function getPowerupSvgHtml(id, sizeCls, mode) {
+      var sz = sizeCls || 'w-4 h-4';
+      var useVoy = (mode || (settings && settings.gameplayMode)) === 'voyage';
+      if (id === 'DOUBLE_SCORE') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="' + sz + ' text-amber-300" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>';
+      if (id === 'FIFTY_FIFTY') {
+        if (useVoy) return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="' + sz + ' text-sky-300" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>';
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="' + sz + ' text-sky-300" aria-hidden="true"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg>';
+      }
+      if (id === 'SHIELD') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="' + sz + ' text-emerald-300" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>';
+      if (id === 'FREEZE_LEADER') {
+        if (useVoy) return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="' + sz + ' text-cyan-300" aria-hidden="true"><circle cx="12" cy="5" r="3"/><line x1="12" x2="12" y1="22" y2="8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/></svg>';
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="' + sz + ' text-cyan-300" aria-hidden="true"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>';
+      }
+      if (id === 'GLITCH_SHUFFLE') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="' + sz + ' text-fuchsia-300" aria-hidden="true"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg>';
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="' + sz + ' text-rose-300" aria-hidden="true"><path d="M21 4H3"/><path d="M18 8H6"/><path d="M19 12H9"/><path d="M16 16h-6"/><path d="M11 20H9"/></svg>';
     }
 
     var memoryStorage = {};
@@ -822,17 +853,18 @@ export function buildGoogleSitesScripts(
       var panel = document.getElementById('lobby-panel-powerups');
       var btnPow = document.getElementById('tab-btn-powerups');
       var enabled = getEnabledPowerups();
+      var voy = isVoyageGameplay();
       if (btnPow) btnPow.textContent = 'Buff & Debuff (' + enabled.length + ')';
       if (!panel) return;
       panel.innerHTML = enabled.map(function(id) {
-        var item = POWERUPS[id];
+        var item = getPowerupDisplaySpec(id);
         if (!item) return '';
         var isBuff = item.kind === 'buff';
-        return '<div class="bg-[#0B1120] border border-[#23304C] rounded-xl p-3.5 flex items-start gap-3">' +
-          '<div class="w-8 h-8 rounded-lg bg-[#131C31] border border-[#23304C] flex items-center justify-center shrink-0">' + getPowerupSvgHtml(item.id) + '</div>' +
+        return '<div class="bg-[#0B1120] border ' + (isBuff ? 'border-emerald-400/35' : 'border-rose-400/35') + ' rounded-xl p-3.5 flex items-start gap-3">' +
+          '<div class="w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ' + (isBuff ? 'bg-emerald-500/10 border-emerald-400/35' : 'bg-rose-500/10 border-rose-400/35') + '">' + getPowerupSvgHtml(item.id, 'w-4 h-4') + '</div>' +
           '<div class="min-w-0">' +
-            '<div class="flex items-center gap-2 text-xs font-bold text-white"><span>' + escapeHtml(item.name) + '</span><span class="text-slate-500">·</span><span class="' + (isBuff ? 'text-emerald-400' : 'text-sky-400') + '">' + (isBuff ? 'Buff' : 'Debuff') + '</span></div>' +
-            '<p class="text-xs text-slate-400 mt-0.5 leading-snug">' + escapeHtml(item.desc) + '</p>' +
+            '<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-extrabold text-white"><span>' + escapeHtml(item.name) + '</span><span class="text-slate-500">·</span><span class="' + (isBuff ? 'text-emerald-400' : 'text-rose-400') + '">' + (isBuff ? (voy ? 'Buff Kapal' : 'Buff') : (voy ? 'Debuff Bajak Laut' : 'Debuff')) + '</span></div>' +
+            '<p class="text-xs text-slate-300 mt-1 leading-snug">' + escapeHtml(item.desc) + '</p>' +
           '</div></div>';
       }).join('');
     }
@@ -1127,7 +1159,7 @@ export function buildGoogleSitesScripts(
           subModeEl.textContent = 'Kuis interaktif real-time';
           subModeEl.className = '';
         } else if (enabledPow.length === 1) {
-          subModeEl.textContent = 'Fitur ' + POWERUPS[enabledPow[0]].name + ' aktif';
+          subModeEl.textContent = 'Fitur ' + getPowerupDisplaySpec(enabledPow[0]).name + ' aktif';
           subModeEl.className = '';
         } else {
           var hasDebuff = enabledPow.some(function(pid) { return POWERUPS[pid] && POWERUPS[pid].kind === 'debuff'; });
@@ -1697,43 +1729,108 @@ export function buildGoogleSitesScripts(
       var gamActive = isGamificationActive();
       var enabledList = getEnabledPowerups();
       var showBar = gamActive && enabledList.length > 0;
+      var voy = isVoyageGameplay();
       if (gamBar) gamBar.classList.toggle('hidden', !showBar);
       var buffsElGate = document.getElementById('quiz-active-buffs');
+      var cardBuffsGate = document.getElementById('quiz-card-active-buffs');
       if (!showBar) {
         if (buffsElGate) buffsElGate.classList.add('hidden');
+        if (cardBuffsGate) cardBuffsGate.classList.add('hidden');
         return;
       }
 
+      var hasReadyItem = powerupInventory.some(function(x) { return Boolean(x); });
+      if (gamBar) {
+        gamBar.className = 'rounded-2xl border-2 p-3.5 sm:p-4 space-y-3 transition-colors ' + (
+          hasReadyItem && !powerupUsedThisQuestion && !questionFeedbackShown
+            ? 'bg-[#12203B] border-amber-400/55 shadow-lg'
+            : voy
+              ? 'bg-[#101C36] border-sky-400/35 shadow-lg'
+              : 'bg-[#131C31] border-[#23304C] shadow-lg'
+        );
+      }
+      var titleEl = document.getElementById('quiz-arsenal-title');
+      if (titleEl) {
+        titleEl.textContent = voy ? 'Bekal Kapal · Buff & Debuff' : 'Arsenal Buff & Debuff';
+      }
+
+      var streakTarget = getStreakRewardTarget(playDeck.length);
       var container = document.getElementById('powerup-slots-container');
       var html = '';
+      var filledCount = 0;
       for (var i = 0; i < 2; i++) {
         var id = powerupInventory[i];
-        var spec = id ? POWERUPS[id] : null;
+        var spec = id ? getPowerupDisplaySpec(id) : null;
         if (!spec) {
-          html += '<div class="rounded-lg border border-dashed border-[#23304C] bg-[#0B1120]/60 px-3 py-2 text-[11px] text-slate-500 text-center font-medium">Slot ' + (i + 1) + ' Kosong</div>';
+          html += '<div class="rounded-xl border border-dashed border-[#2B3D63] bg-[#0B1120]/70 px-3.5 py-3 flex items-center gap-3 min-h-[76px]">' +
+            '<div class="w-10 h-10 rounded-xl bg-[#131C31] border border-[#23304C] text-slate-500 font-mono-num font-extrabold text-sm flex items-center justify-center shrink-0">' + (i + 1) + '</div>' +
+            '<div class="min-w-0 text-left">' +
+              '<div class="text-xs font-bold text-slate-300">' + (voy ? ('Peti Bekal #' + (i + 1) + ' Kosong') : ('Slot Item #' + (i + 1) + ' Kosong')) + '</div>' +
+              '<p class="text-[11px] text-slate-400 mt-0.5 leading-snug">' + (voy ? ('Jawab ' + streakTarget + 'x beruntun atau berlabuh di pulau untuk dapat Buff/Debuff.') : ('Raih streak ' + streakTarget + 'x benar untuk mengisi slot ini.')) + '</p>' +
+            '</div>' +
+          '</div>';
         } else {
+          filledCount++;
           var dis = powerupUsedThisQuestion || isFrozen || questionFeedbackShown;
-          html += '<div title="' + escapeHtml(spec.desc) + '" class="rounded-lg border border-amber-400/40 bg-[#0B1120] px-2.5 py-1.5 flex items-center justify-between gap-2">' +
-            '<span class="text-xs font-bold text-slate-100 truncate">' + escapeHtml(spec.name) + '</span>' +
-            '<button type="button" ' + (dis ? 'disabled' : '') + ' onclick="activatePowerup(' + i + ')" class="arcade-btn-amber text-[11px] font-extrabold px-2 py-1 rounded bg-amber-400 hover:bg-amber-300 text-slate-950 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0">Pakai</button>' +
+          var isBuff = spec.kind === 'buff';
+          var isDouble = id === 'DOUBLE_SCORE';
+          var cardStyle = isBuff
+            ? (isDouble ? 'border-amber-400/70 bg-amber-500/10' : 'border-emerald-400/65 bg-emerald-500/10')
+            : 'border-rose-400/70 bg-rose-500/10';
+          var medStyle = isBuff
+            ? (isDouble ? 'bg-amber-400/20 border-amber-400/50' : 'bg-emerald-400/20 border-emerald-400/50')
+            : 'bg-rose-400/20 border-rose-400/50';
+          var kindTxtCls = isBuff ? (isDouble ? 'text-amber-300' : 'text-emerald-300') : 'text-rose-300';
+          var btnCls = isBuff
+            ? 'arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950'
+            : 'arcade-btn bg-rose-400 hover:bg-rose-300 text-slate-950';
+
+          html += '<div title="' + escapeHtml(spec.desc) + '" class="rounded-xl border-2 ' + cardStyle + ' p-3 sm:p-3.5 flex items-center justify-between gap-3 shadow-md">' +
+            '<div class="flex items-start gap-3 min-w-0">' +
+              '<div class="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ' + medStyle + '">' + getPowerupSvgHtml(id, 'w-5 h-5') + '</div>' +
+              '<div class="min-w-0">' +
+                '<div class="text-sm font-extrabold text-white leading-tight">' + escapeHtml(spec.name) + '</div>' +
+                '<div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-1 text-[11px] sm:text-xs leading-snug">' +
+                  '<span class="font-bold ' + kindTxtCls + '">' + (isBuff ? (voy ? 'Buff Kapal' : 'Buff') : (voy ? 'Debuff Bajak Laut' : 'Debuff')) + '</span>' +
+                  '<span class="text-slate-500" aria-hidden="true">·</span>' +
+                  '<span class="text-slate-300">' + escapeHtml(spec.shortEffect) + '</span>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" ' + (dis ? 'disabled' : '') + ' onclick="activatePowerup(' + i + ')" class="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ' + btnCls + '">' + escapeHtml(spec.actionLabel) + '</button>' +
           '</div>';
         }
       }
       container.innerHTML = html;
 
-      var streakBox = document.getElementById('quiz-streak-box');
-      var streakOffNote = document.getElementById('quiz-streak-disabled-note');
-      var streakOn = !(settings && settings.streakEnabled === false);
-      if (streakBox) streakBox.classList.toggle('hidden', !streakOn);
-      if (streakOffNote) {
-        streakOffNote.classList.toggle('hidden', streakOn);
-        if (!streakOn) {
-          streakOffNote.innerHTML = 'Fitur aktif: <span class="text-amber-300 font-bold">' +
-            enabledList.map(function(pid) { return escapeHtml(POWERUPS[pid].name); }).join(', ') + '</span>';
+      var statusEl = document.getElementById('quiz-arsenal-status');
+      if (statusEl) {
+        if (filledCount === 0) {
+          statusEl.className = 'shrink-0 text-xs font-bold text-slate-400';
+          statusEl.textContent = '0/2 Slot Terisi';
+        } else if (powerupUsedThisQuestion) {
+          statusEl.className = 'shrink-0 text-xs font-bold text-slate-300 bg-[#0B1120] border border-[#23304C] rounded-lg px-2.5 py-1';
+          statusEl.textContent = '1 item sudah dipakai di soal ini';
+        } else {
+          statusEl.className = 'shrink-0 text-xs font-bold text-amber-200 bg-amber-400/15 border border-amber-400/45 rounded-lg px-2.5 py-1 font-mono-num';
+          statusEl.textContent = filledCount + ' Item Siap Dipakai!';
         }
       }
 
-      var streakTarget = getStreakRewardTarget(playDeck.length);
+      var streakBox = document.getElementById('quiz-streak-box');
+      var streakProgWrap = document.getElementById('quiz-streak-progress-wrap');
+      var streakOffNote = document.getElementById('quiz-streak-disabled-note');
+      var streakOn = !(settings && settings.streakEnabled === false);
+      if (streakBox) streakBox.classList.toggle('hidden', !streakOn);
+      if (streakProgWrap) streakProgWrap.classList.toggle('hidden', !streakOn);
+      if (streakOffNote) {
+        streakOffNote.classList.toggle('hidden', streakOn);
+        if (!streakOn) {
+          streakOffNote.innerHTML = 'Item aktif: <span class="text-amber-300 font-bold">' +
+            enabledList.map(function(pid) { return escapeHtml(getPowerupDisplaySpec(pid).name); }).join(', ') + '</span>';
+        }
+      }
+
       var milestones = getDebuffMilestones(playDeck.length);
       var showMs = isMilestoneDropActive() && milestones.length > 0;
       document.getElementById('streak-counter-text').textContent = 'Streak ' + currentStreak + '/' + streakTarget;
@@ -1748,26 +1845,42 @@ export function buildGoogleSitesScripts(
       if (flameSvg) {
         flameSvg.className.baseVal = 'w-4 h-4 ' + (currentStreak > 0 ? 'text-amber-400 anim-flame-dance' : 'text-slate-500');
       }
-      var rewardPrefix = enabledList.length === 1 ? (POWERUPS[enabledList[0]].name + ' tiap ' + streakTarget + ' benar') : ('Item tiap ' + streakTarget + ' benar');
-      document.getElementById('streak-rule-label').textContent = rewardPrefix + (showMs ? ' · Debuff #' + milestones.join(', #') : '');
+      var rewardPrefix = enabledList.length === 1 ? (getPowerupDisplaySpec(enabledList[0]).name + ' tiap ' + streakTarget + ' benar') : ('Raih item tiap ' + streakTarget + ' jawaban benar');
+      document.getElementById('streak-rule-label').textContent = rewardPrefix + (showMs ? ' · Drop Debuff di soal #' + milestones.join(', #') : '') + (voy ? ' · Hadiah pulau' : '');
 
       var segs = document.getElementById('streak-segments');
       segs.style.gridTemplateColumns = 'repeat(' + streakTarget + ', minmax(0, 1fr))';
       var sHtml = '';
       for (var k = 0; k < streakTarget; k++) {
-        sHtml += '<div class="h-1 rounded-full ' + (k < currentStreak ? 'bg-amber-400' : 'bg-[#0B1120]') + '"></div>';
+        sHtml += '<div class="h-1.5 rounded-full ' + (k < currentStreak ? 'bg-amber-400' : 'bg-[#0B1120]') + '"></div>';
       }
       segs.innerHTML = sHtml;
 
       var buffsEl = document.getElementById('quiz-active-buffs');
       var tags = [];
-      if (doubleScoreActive) tags.push('<span class="text-amber-300">2x</span>');
-      if (immuneQuestionsRemaining > 0) tags.push('<span class="text-emerald-300">Perisai</span>');
+      if (doubleScoreActive) tags.push('<span class="rounded-lg bg-amber-400/20 border border-amber-400/45 px-2 py-0.5 text-amber-200">' + (voy ? 'Layar 2x' : '2x') + '</span>');
+      if (immuneQuestionsRemaining > 0) tags.push('<span class="rounded-lg bg-emerald-400/20 border border-emerald-400/45 px-2 py-0.5 text-emerald-200">' + (voy ? 'Lambung Baja' : 'Perisai') + '</span>');
       if (tags.length > 0) {
         buffsEl.innerHTML = tags.join(' ');
         buffsEl.classList.remove('hidden');
       } else {
         buffsEl.classList.add('hidden');
+      }
+
+      if (cardBuffsGate) {
+        var cardTags = [];
+        if (doubleScoreActive) {
+          cardTags.push('<div class="inline-flex items-center gap-2 rounded-xl bg-amber-400/15 border border-amber-400/50 px-3 py-1.5 text-xs font-extrabold text-amber-200">' + (voy ? 'Layar Emas 2x Aktif — Poin berlayar soal ini digandakan!' : 'Skor 2x Aktif — Poin soal ini digandakan!') + '</div>');
+        }
+        if (immuneQuestionsRemaining > 0) {
+          cardTags.push('<div class="inline-flex items-center gap-2 rounded-xl bg-emerald-400/15 border border-emerald-400/50 px-3 py-1.5 text-xs font-extrabold text-emerald-200">' + (voy ? ('Lambung Baja Aktif — Kebal serangan lawan (' + immuneQuestionsRemaining + ' soal)') : ('Perisai Aktif — Kebal Debuff lawan (' + immuneQuestionsRemaining + ' soal)')) + '</div>');
+        }
+        if (cardTags.length > 0) {
+          cardBuffsGate.innerHTML = cardTags.join('');
+          cardBuffsGate.classList.remove('hidden');
+        } else {
+          cardBuffsGate.classList.add('hidden');
+        }
       }
     }
 
@@ -1781,7 +1894,7 @@ export function buildGoogleSitesScripts(
       }
       powerupInventory[idx] = id;
       renderPowerupSlots();
-      showToast(reason + ': Dapat item ' + POWERUPS[id].name + '!');
+      showToast(reason + ': Dapat item ' + getPowerupDisplaySpec(id).name + '!');
     }
 
     function handleQuizImageError() {
@@ -2378,13 +2491,15 @@ export function buildGoogleSitesScripts(
       playChestRewardFx();
       var gamActive = isGamificationActive();
       var itemId = gamActive ? rollPowerup(null) : null;
-      var spec = itemId ? POWERUPS[itemId] : null;
+      var spec = itemId ? getPowerupDisplaySpec(itemId, 'voyage') : null;
       var body = document.getElementById('island-minigame-body');
       window._pendingIslandReward = { powerupId: itemId, bonusPoints: bonusPts };
-      body.innerHTML = '<div class="bg-emerald-500/10 border border-emerald-400/40 rounded-xl p-4 space-y-2">' +
-        '<div class="text-xs font-bold uppercase text-emerald-300">Harta Karun Ditemukan!</div>' +
+      var cardBorder = spec ? (spec.kind === 'buff' ? 'bg-emerald-500/10 border-emerald-400/50' : 'bg-rose-500/10 border-rose-400/50') : 'bg-emerald-500/10 border-emerald-400/40';
+      body.innerHTML = '<div class="border-2 ' + cardBorder + ' rounded-xl p-4 space-y-2 text-left">' +
+        '<div class="text-xs font-bold uppercase text-amber-300">Harta Karun Ditemukan!</div>' +
         '<div class="text-lg font-extrabold text-white">' + escapeHtml(spec ? spec.name : 'Harta Karun Ekspedisi') + '</div>' +
-        '<p class="text-xs text-slate-300">' + escapeHtml(spec ? spec.desc : 'Ekspedisi pulau berhasil! Bonus poin langsung ditambahkan ke skor pelayaranmu.') + '</p>' +
+        '<p class="text-xs text-slate-200">' + escapeHtml(spec ? spec.desc : 'Ekspedisi pulau berhasil! Bonus poin langsung ditambahkan ke skor pelayaranmu.') + '</p>' +
+        (spec ? ('<div class="text-[11px] font-bold text-slate-300">Kategori: <span class="' + (spec.kind === 'buff' ? 'text-emerald-300' : 'text-rose-300') + '">' + (spec.kind === 'buff' ? 'Buff Kapal (Keuntungan)' : 'Debuff Bajak Laut (Serang Lawan)') + '</span></div>') : '') +
         '<div class="font-mono-num text-sm font-extrabold text-amber-300">+' + bonusPts + ' Poin Pelayaran</div>' +
       '</div>' +
       '<button type="button" onclick="claimIslandMinigameReward()" class="arcade-btn-amber w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold py-3 rounded-xl cursor-pointer">Lanjutkan Berlayar</button>';
@@ -2413,8 +2528,9 @@ export function buildGoogleSitesScripts(
       var id = powerupInventory[slotIdx];
       var q = playDeck[currentQuestionIndex];
       if (!id || !q) return;
+      var itemSpec = getPowerupDisplaySpec(id);
       if (id === 'FIFTY_FIFTY' && q.type !== 'MC' && q.type !== 'MS') {
-        showToast('Item 50:50 hanya bisa dipakai pada soal pilihan ganda!');
+        showToast(itemSpec.name + ' hanya bisa dipakai pada soal pilihan ganda!');
         return;
       }
       powerupInventory[slotIdx] = null;
@@ -2425,7 +2541,7 @@ export function buildGoogleSitesScripts(
       if (id === 'DOUBLE_SCORE') {
         doubleScoreActive = true;
         renderPowerupSlots();
-        showToast('Skor 2x aktif untuk soal ini!');
+        showToast(itemSpec.name + ' aktif untuk soal ini!');
       } else if (id === 'FIFTY_FIFTY') {
         var corr = Array.isArray(q.answer) ? q.answer : [q.answer];
         var wrong = [];
@@ -2435,11 +2551,11 @@ export function buildGoogleSitesScripts(
         wrong.sort(function() { return Math.random() - 0.5; });
         eliminatedIndices = wrong.slice(0, 2);
         renderQuestionOptions();
-        showToast('2 opsi jawaban yang salah telah dihapus!');
+        showToast(itemSpec.name + ': 2 opsi jawaban yang salah telah dihapus!');
       } else if (id === 'SHIELD') {
         immuneQuestionsRemaining = Math.max(immuneQuestionsRemaining, 2);
         renderPowerupSlots();
-        showToast('Perisai aktif! Kamu kebal terhadap Debuff lawan.');
+        showToast(itemSpec.name + ' aktif! Kamu kebal terhadap Debuff lawan.');
       } else if (id === 'FREEZE_LEADER' || id === 'GLITCH_SHUFFLE' || id === 'TORNADO') {
         var freshOpp = filterFreshActivePlayers(activePlayers).filter(function(p) { return p.deviceId && p.deviceId !== myDeviceId; });
         var target = null;
@@ -2464,15 +2580,16 @@ export function buildGoogleSitesScripts(
               attackerDeviceId: myDeviceId, attackerName: playerName, type: id, createdAt: Date.now()
             });
           }
-          showToast('Debuff ' + POWERUPS[id].name + ' dikirim ke ' + target.name + '!');
+          showToast('Debuff ' + itemSpec.name + ' dikirim ke ' + target.name + '!');
         }
       }
     }
 
     function triggerIncomingFreeze(attacker) {
       if (activeScreen !== 'quiz' || !isGamificationActive()) return;
+      var voy = isVoyageGameplay();
       if (immuneQuestionsRemaining > 0) {
-        showToast('Perisai menangkis serangan ' + (attacker || 'lawan') + '!');
+        showToast(getPowerupDisplaySpec('SHIELD').name + ' menangkis serangan ' + (attacker || 'lawan') + '!');
         return;
       }
       immuneQuestionsRemaining = 1;
@@ -2482,7 +2599,9 @@ export function buildGoogleSitesScripts(
       playFreezeFx();
       var ov = document.getElementById('freeze-overlay');
       ov.classList.remove('hidden');
-      document.getElementById('freeze-attacker-info').textContent = (attacker || 'Pemain lain') + ' mengirim serangan es! Timer dijeda sementara hingga es mencair.';
+      var ovTitle = document.getElementById('freeze-overlay-title');
+      if (ovTitle) ovTitle.textContent = voy ? 'Kapal Tertahan Jangkar Es!' : 'Layarmu Dibekukan!';
+      document.getElementById('freeze-attacker-info').textContent = (attacker || 'Pemain lain') + (voy ? ' melempar Jangkar Es ke kapalmu! Timer dijeda hingga es mencair.' : ' mengirim serangan es! Timer dijeda sementara hingga es mencair.');
       var left = 4;
       document.getElementById('freeze-countdown-text').textContent = 'Mencair dalam ' + left + ' detik...';
       renderPowerupSlots();
@@ -2503,8 +2622,9 @@ export function buildGoogleSitesScripts(
 
     function triggerIncomingTornado(attacker) {
       if (activeScreen !== 'quiz' || !isGamificationActive()) return;
+      var voy = isVoyageGameplay();
       if (immuneQuestionsRemaining > 0) {
-        showToast('Perisai menangkis badai dari ' + (attacker || 'lawan') + '!');
+        showToast(getPowerupDisplaySpec('SHIELD').name + ' menangkis badai dari ' + (attacker || 'lawan') + '!');
         return;
       }
       immuneQuestionsRemaining = 1;
@@ -2523,9 +2643,9 @@ export function buildGoogleSitesScripts(
       var bBadge = document.getElementById('tornado-countdown-badge');
       if (card) card.classList.add('tornado-storm-active');
       if (banner) banner.classList.remove('hidden');
-      if (bText) bText.textContent = 'Angin Puting Beliung dari ' + tornadoAttackerName + ' mengguncang layar & mengacak opsi!';
+      if (bText) bText.textContent = (voy ? 'Puting Beliung Samudra dari ' : 'Angin Puting Beliung dari ') + tornadoAttackerName + ' mengguncang dek & mengacak opsi!';
       if (bBadge) bBadge.textContent = '5d';
-      showToast('Puting Beliung dari ' + tornadoAttackerName + ' menyerang 5 detik!');
+      showToast(getPowerupDisplaySpec('TORNADO').name + ' dari ' + tornadoAttackerName + ' menyerang 5 detik!');
       tornadoInterval = setInterval(function() {
         tornadoCountdown--;
         if (bBadge) bBadge.textContent = Math.max(0, tornadoCountdown) + 'd';
@@ -3195,21 +3315,22 @@ export function buildGoogleSitesScripts(
 
       var catGrid = document.getElementById('admin-gamification-catalog-grid');
       if (catGrid) {
+        var voy = isVoyageGameplay();
         catGrid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 transition-opacity ' + (gamActive ? 'opacity-100' : 'opacity-50');
         catGrid.innerHTML = ALL_POWERUP_IDS.map(function(key) {
-          var item = POWERUPS[key];
+          var item = getPowerupDisplaySpec(key);
           var isBuff = item.kind === 'buff';
           var isItemOn = confList.indexOf(key) !== -1;
           var cardCls = !gamActive
             ? 'cursor-not-allowed bg-[#131C31] border-[#23304C]'
             : isItemOn
-              ? (isBuff ? 'cursor-pointer bg-[#131C31] border-emerald-400/50 hover:border-emerald-300' : 'cursor-pointer bg-[#131C31] border-sky-400/50 hover:border-sky-300')
+              ? (isBuff ? 'cursor-pointer bg-[#131C31] border-emerald-400/50 hover:border-emerald-300' : 'cursor-pointer bg-[#131C31] border-rose-400/50 hover:border-rose-300')
               : 'cursor-pointer bg-[#0B1120] border-[#23304C] opacity-60 hover:opacity-85';
           return '<button type="button" ' + (!gamActive ? 'disabled ' : '') + 'aria-pressed="' + (isItemOn ? 'true' : 'false') + '" onclick="adminTogglePowerupItem(\'' + key + '\')" class="rounded-xl p-3.5 border text-left flex items-start justify-between gap-2.5 transition-all ' + cardCls + '">' +
             '<div class="flex items-start gap-3 min-w-0">' +
-              '<div class="w-8 h-8 rounded-lg bg-[#0B1120] border border-[#23304C] flex items-center justify-center shrink-0">' + getPowerupSvgHtml(key) + '</div>' +
+              '<div class="w-8 h-8 rounded-lg bg-[#0B1120] border border-[#23304C] flex items-center justify-center shrink-0">' + getPowerupSvgHtml(key, 'w-4 h-4') + '</div>' +
               '<div class="min-w-0">' +
-                '<div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-bold text-white"><span>' + escapeHtml(item.name) + '</span><span class="text-slate-500">·</span><span class="' + (isBuff ? 'text-emerald-400' : 'text-sky-400') + '">' + (isBuff ? 'Buff' : 'Debuff') + '</span></div>' +
+                '<div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-bold text-white"><span>' + escapeHtml(item.name) + '</span><span class="text-slate-500">·</span><span class="' + (isBuff ? 'text-emerald-400' : 'text-rose-400') + '">' + (isBuff ? (voy ? 'Buff Kapal' : 'Buff') : (voy ? 'Debuff Bajak Laut' : 'Debuff')) + '</span></div>' +
                 '<p class="text-[11px] text-slate-400 mt-1 leading-snug">' + escapeHtml(item.desc) + '</p>' +
               '</div>' +
             '</div>' +
@@ -3232,7 +3353,8 @@ export function buildGoogleSitesScripts(
       saveAndSyncSettings(Object.assign({}, settings, { enabledPowerups: nextList }));
       renderAdminGamificationControls();
       renderAdminSettingsControls();
-      showToast(nextList.indexOf(id) !== -1 ? (POWERUPS[id].name + ' dinyalakan.') : (POWERUPS[id].name + ' dimatikan.'));
+      var toggledName = getPowerupDisplaySpec(id).name;
+      showToast(nextList.indexOf(id) !== -1 ? (toggledName + ' dinyalakan.') : (toggledName + ' dimatikan.'));
     }
 
     function adminApplyPowerupPreset(preset) {
@@ -3379,6 +3501,7 @@ export function buildGoogleSitesScripts(
       playPopClickFx();
       var next = Object.assign({}, settings, { gameplayMode: mode === 'voyage' ? 'voyage' : 'classic' });
       saveAndSyncSettings(next);
+      renderAdminGamificationControls();
       showToast(next.gameplayMode === 'voyage' ? 'Mode Berlayar Harta Karun diaktifkan!' : 'Mode Kuis Klasik diaktifkan!');
     }
     function adminSetParticipationMode(mode) {

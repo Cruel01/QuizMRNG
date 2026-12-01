@@ -20,6 +20,7 @@ import {
   getEffectiveParticipationMode,
   getEnabledPowerups,
   getOrCreateDeviceId,
+  getPowerupDisplaySpec,
   getSessionLockFlags,
   getSessionRemainingSeconds,
   getStreakRewardTarget,
@@ -60,9 +61,9 @@ import {
   upsertActivePlayerCloud,
 } from './quiz/firebaseSync';
 import {
+  ALL_POWERUP_IDS,
   DEFAULT_QUESTIONS,
   DEFAULT_QUIZ_SETTINGS,
-  POWERUP_CATALOG,
 } from './quiz/questions';
 import {
   getSoundMuted,
@@ -467,7 +468,9 @@ export default function App() {
             `Slot penuh! Bonus Soal #${qNum} dikonversi menjadi +${grantRes.bonusPoints} poin.`
           );
         } else {
-          notify(`Bonus Soal #${qNum}: Dapat item ${POWERUP_CATALOG[rolled].name}!`);
+          notify(
+            `Bonus Soal #${qNum}: Dapat item ${getPowerupDisplaySpec(rolled, effectiveSettings.gameplayMode).name}!`
+          );
         }
       }
     },
@@ -660,6 +663,18 @@ export default function App() {
           demoSettings,
           teamParam
         );
+        const powerupsParam = params.get('powerups');
+        if (powerupsParam) {
+          const validSet = new Set(ALL_POWERUP_IDS);
+          const seeded = powerupsParam
+            .split(',')
+            .map((s) => s.trim())
+            .filter((s): s is PowerupId => validSet.has(s as PowerupId))
+            .slice(0, 2);
+          if (seeded.length > 0) {
+            setPowerupInventory([seeded[0] ?? null, seeded[1] ?? null]);
+          }
+        }
       }
     } catch {
       // ignore
@@ -750,11 +765,16 @@ export default function App() {
         if (!isPowerupEnabled(settingsRef.current, ev.type)) return;
 
         if (immuneRef.current > 0) {
-          notify(`Perisai menangkis serangan ${ev.attackerName || 'lawan'}!`);
+          const shieldName = getPowerupDisplaySpec(
+            'SHIELD',
+            settingsRef.current.gameplayMode
+          ).name;
+          notify(`${shieldName} menangkis serangan ${ev.attackerName || 'lawan'}!`);
           return;
         }
 
         setImmuneQuestionsRemaining(1);
+        const isVoyageNow = settingsRef.current.gameplayMode === 'voyage';
         if (ev.type === 'FREEZE_LEADER') {
           playFreezeFx();
           setIsFrozen(true);
@@ -764,7 +784,9 @@ export default function App() {
           playFreezeFx();
           setGlitchShuffleForNext(true);
           notify(
-            `Opsi jawabanmu akan diacak oleh ${ev.attackerName || 'lawan'} pada soal berikutnya!`
+            isVoyageNow
+              ? `Kabut Kompas dari ${ev.attackerName || 'kapal lawan'} akan mengacak opsi pada soal berikutnya!`
+              : `Opsi jawabanmu akan diacak oleh ${ev.attackerName || 'lawan'} pada soal berikutnya!`
           );
         } else if (ev.type === 'TORNADO') {
           playTornadoFx();
@@ -779,7 +801,7 @@ export default function App() {
             setOptionOrder(computeShuffledOrder((curQ.options || []).length, true));
           }
           notify(
-            `Angin Puting Beliung dari ${ev.attackerName || 'lawan'} mengguncang dek kapal selama 5 detik!`
+            `${getPowerupDisplaySpec('TORNADO', settingsRef.current.gameplayMode).name} dari ${ev.attackerName || 'lawan'} mengguncang dek kapal selama 5 detik!`
           );
         }
       },
@@ -987,7 +1009,7 @@ export default function App() {
                 );
               } else {
                 notify(
-                  `Streak ${streakTarget} Benar: Dapat item ${POWERUP_CATALOG[rolled].name}!`
+                  `Streak ${streakTarget} Benar: Dapat item ${getPowerupDisplaySpec(rolled, settings.gameplayMode).name}!`
                 );
               }
             }
@@ -1407,8 +1429,12 @@ export default function App() {
         `Berlabuh di ${reward.islandName}: +${totalBonus} poin (slot penuh dikonversi)!`
       );
     } else {
+      const gainedSpec = getPowerupDisplaySpec(
+        reward.powerupId,
+        settings.gameplayMode
+      );
       notify(
-        `Berlabuh di ${reward.islandName}: Dapat ${POWERUP_CATALOG[reward.powerupId].name} + ${reward.bonusPoints} poin!`
+        `Berlabuh di ${reward.islandName}: Dapat ${gainedSpec.name} + ${reward.bonusPoints} poin!`
       );
     }
 
@@ -1428,8 +1454,10 @@ export default function App() {
     const q = playDeck[currentQuestionIndex];
     if (!itemId || !q) return;
 
+    const itemSpec = getPowerupDisplaySpec(itemId, settings.gameplayMode);
+
     if (itemId === 'FIFTY_FIFTY' && q.type !== 'MC' && q.type !== 'MS') {
-      notify('Item 50:50 hanya bisa dipakai pada soal pilihan ganda!');
+      notify(`${itemSpec.name} hanya bisa dipakai pada soal pilihan ganda!`);
       return;
     }
 
@@ -1441,7 +1469,7 @@ export default function App() {
 
     if (itemId === 'DOUBLE_SCORE') {
       setDoubleScoreActive(true);
-      notify('Skor 2x aktif untuk soal ini!');
+      notify(`${itemSpec.name} aktif untuk soal ini!`);
     } else if (itemId === 'FIFTY_FIFTY') {
       const correctIndices = Array.isArray(q.answer)
         ? q.answer
@@ -1453,10 +1481,10 @@ export default function App() {
         .filter((idx) => !correctIndices.includes(idx));
       wrongIndices.sort(() => Math.random() - 0.5);
       setEliminatedIndices(wrongIndices.slice(0, 2));
-      notify('2 opsi jawaban yang salah telah dihapus!');
+      notify(`${itemSpec.name}: 2 opsi jawaban yang salah telah dihapus!`);
     } else if (itemId === 'SHIELD') {
       setImmuneQuestionsRemaining((prev) => Math.max(prev, 2));
-      notify('Perisai aktif! Kamu kebal terhadap Debuff lawan.');
+      notify(`${itemSpec.name} aktif! Kamu kebal terhadap Debuff lawan.`);
     } else if (
       itemId === 'FREEZE_LEADER' ||
       itemId === 'GLITCH_SHUFFLE' ||
@@ -1475,13 +1503,7 @@ export default function App() {
           type: itemId,
           createdAt: Date.now(),
         });
-        const label =
-          itemId === 'FREEZE_LEADER'
-            ? 'Bekukan #1'
-            : itemId === 'TORNADO'
-              ? 'Puting Beliung'
-              : 'Acak Opsi';
-        notify(`Debuff ${label} dikirim ke ${target.name}!`);
+        notify(`Debuff ${itemSpec.name} dikirim ke ${target.name}!`);
       }
     }
   };
@@ -2112,6 +2134,7 @@ export default function App() {
               {dockedIslandModal && (
                 <IslandMinigameModal
                   island={dockedIslandModal}
+                  gameplayMode={settings.gameplayMode}
                   gamificationEnabled={gamificationActive}
                   enabledPowerups={enabledPowerups}
                   onComplete={handleIslandMinigameComplete}
@@ -2368,7 +2391,7 @@ export default function App() {
         {toastMessage && (
           <div
             role="status"
-            className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-[#131C31] text-white border border-amber-400/50 px-5 py-3 rounded-xl shadow-2xl text-xs sm:text-sm font-bold max-w-[calc(100vw-2rem)] text-center"
+            className="pointer-events-none fixed bottom-14 sm:bottom-5 left-1/2 -translate-x-1/2 z-50 bg-[#131C31] text-white border border-amber-400/50 px-5 py-3 rounded-xl shadow-2xl text-xs sm:text-sm font-bold max-w-[calc(100vw-2rem)] text-center"
           >
             {toastMessage}
           </div>

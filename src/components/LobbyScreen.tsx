@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
+  Anchor,
   Brain,
   Clock,
   Compass,
@@ -29,12 +30,12 @@ import {
   getDynamicCategoryStats,
   getEffectiveParticipationMode,
   getEnabledPowerups,
+  getPowerupDisplaySpec,
   isGamificationActive,
   isSessionTimeExpired,
   isTeamParticipationAvailable,
   STALE_ACTIVE_PLAYER_MS,
 } from '../quiz/engine';
-import { POWERUP_CATALOG } from '../quiz/questions';
 import { playPopClickFx } from '../quiz/soundFx';
 import type {
   ActivePlayer,
@@ -91,16 +92,24 @@ interface LobbyScreenProps {
   onSelectCompletedClassRoom: (roomCode: string) => void;
 }
 
-function renderPowerupGlyph(id: PowerupId) {
+function renderPowerupGlyph(id: PowerupId, isVoyage = false) {
   switch (id) {
     case 'DOUBLE_SCORE':
       return <Zap className="w-4 h-4 text-amber-300 shrink-0" />;
     case 'FIFTY_FIFTY':
-      return <Scissors className="w-4 h-4 text-sky-300 shrink-0" />;
+      return isVoyage ? (
+        <Compass className="w-4 h-4 text-sky-300 shrink-0" />
+      ) : (
+        <Scissors className="w-4 h-4 text-sky-300 shrink-0" />
+      );
     case 'SHIELD':
       return <Shield className="w-4 h-4 text-emerald-300 shrink-0" />;
     case 'FREEZE_LEADER':
-      return <Snowflake className="w-4 h-4 text-cyan-300 shrink-0" />;
+      return isVoyage ? (
+        <Anchor className="w-4 h-4 text-cyan-300 shrink-0" />
+      ) : (
+        <Snowflake className="w-4 h-4 text-cyan-300 shrink-0" />
+      );
     case 'GLITCH_SHUFFLE':
       return <Shuffle className="w-4 h-4 text-fuchsia-300 shrink-0" />;
     case 'TORNADO':
@@ -210,13 +219,13 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
       return 'Kuis interaktif real-time';
     }
     if (enabledPowerups.length === 1) {
-      return `Fitur ${POWERUP_CATALOG[enabledPowerups[0]].name} aktif`;
+      return `Fitur ${getPowerupDisplaySpec(enabledPowerups[0], settings.gameplayMode).name} aktif`;
     }
     const hasDebuff = enabledPowerups.some(
-      (id) => POWERUP_CATALOG[id]?.kind === 'debuff'
+      (id) => getPowerupDisplaySpec(id, settings.gameplayMode).kind === 'debuff'
     );
     return hasDebuff ? 'Buff & Debuff real-time' : 'Buff real-time aktif';
-  }, [enabledPowerups, gamificationActive]);
+  }, [enabledPowerups, gamificationActive, settings.gameplayMode]);
 
   const sessionExpired = isSessionTimeExpired(sessionState, settings);
   const sessionEnded = sessionMode === 'ended' || sessionExpired;
@@ -608,33 +617,47 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-6"
               >
                 {enabledPowerups.map((id) => {
-                  const item = POWERUP_CATALOG[id];
-                  if (!item) return null;
+                  const item = getPowerupDisplaySpec(id, settings.gameplayMode);
+                  const isBuff = item.kind === 'buff';
                   return (
                     <div
                       key={item.id}
-                      className="bg-[#0B1120] border border-[#23304C] rounded-xl p-3.5 flex items-start gap-3"
+                      className={`rounded-xl p-3.5 flex items-start gap-3 border ${
+                        isBuff
+                          ? 'bg-[#0B1120] border-emerald-400/35'
+                          : 'bg-[#0B1120] border-rose-400/35'
+                      }`}
                     >
-                      <div className="w-8 h-8 rounded-lg bg-[#131C31] border border-[#23304C] flex items-center justify-center shrink-0">
-                        {renderPowerupGlyph(item.id)}
+                      <div
+                        className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${
+                          isBuff
+                            ? 'bg-emerald-500/10 border-emerald-400/35'
+                            : 'bg-rose-500/10 border-rose-400/35'
+                        }`}
+                      >
+                        {renderPowerupGlyph(item.id, voyageMode)}
                       </div>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2 text-xs font-bold text-white">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-extrabold text-white">
                           <span>{item.name}</span>
                           <span className="text-slate-500" aria-hidden="true">
                             ·
                           </span>
                           <span
                             className={
-                              item.kind === 'buff'
-                                ? 'text-emerald-400'
-                                : 'text-sky-400'
+                              isBuff ? 'text-emerald-400' : 'text-rose-400'
                             }
                           >
-                            {item.kind === 'buff' ? 'Buff' : 'Debuff'}
+                            {isBuff
+                              ? voyageMode
+                                ? 'Buff Kapal'
+                                : 'Buff'
+                              : voyageMode
+                                ? 'Debuff Bajak Laut'
+                                : 'Debuff'}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-400 mt-0.5 leading-snug">
+                        <p className="text-xs text-slate-300 mt-1 leading-snug">
                           {item.desc}
                         </p>
                       </div>

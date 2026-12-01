@@ -362,35 +362,44 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
         <span id="tornado-countdown-badge" class="font-mono-num font-extrabold px-2 py-0.5 rounded bg-rose-400 text-slate-950 shrink-0">5d</span>
       </div>
 
-      <!-- Streak & Powerup Bar -->
-      <div id="quiz-gamification-bar" class="surface-card rounded-xl p-3 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div id="quiz-streak-box" class="space-y-1.5 min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400">
-            <span id="streak-counter-badge" class="inline-flex items-center gap-1 font-bold text-amber-300 shrink-0 font-mono-num">
-              <svg id="streak-flame-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="w-4 h-4 text-slate-500">
-                <path d="M12 2.5c2 3 4.8 5.4 4.8 9.2a4.8 4.8 0 1 1-9.6 0c0-1.9.7-3.4 1.6-4.7.3 1.1 1 1.8 1.9 2.1C10.5 6.8 11 4.5 12 2.5Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-                <path d="M12 11.2c1 1.3 1.7 2.4 1.7 3.7a1.7 1.7 0 1 1-3.4 0c0-.9.4-1.8 1.7-3.7Z" fill="currentColor"/>
-              </svg>
-              <span id="streak-counter-text">Streak 0/8</span>
-            </span>
-            <span id="streak-combo-label" class="hidden font-mono-num font-extrabold text-[11px] text-emerald-400"></span>
-            <span class="text-slate-600" aria-hidden="true">·</span>
-            <span id="streak-rule-label">Item tiap 8 benar · Debuff #10, #15, #20, #30</span>
+      <!-- Dek Arsenal Buff & Debuff (Menonjol & Bertema Pelayaran) -->
+      <div id="quiz-gamification-bar" class="rounded-2xl border-2 border-[#23304C] bg-[#131C31] p-3.5 sm:p-4 space-y-3 shadow-lg">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="space-y-1.5 min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span id="quiz-arsenal-title" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-white">Arsenal Buff &amp; Debuff</span>
+              <span id="quiz-streak-box" class="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400">
+                <span class="text-slate-600" aria-hidden="true">·</span>
+                <span id="streak-counter-badge" class="inline-flex items-center gap-1 font-extrabold text-amber-300 shrink-0 font-mono-num">
+                  <svg id="streak-flame-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="w-4 h-4 text-slate-500">
+                    <path d="M12 2.5c2 3 4.8 5.4 4.8 9.2a4.8 4.8 0 1 1-9.6 0c0-1.9.7-3.4 1.6-4.7.3 1.1 1 1.8 1.9 2.1C10.5 6.8 11 4.5 12 2.5Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                    <path d="M12 11.2c1 1.3 1.7 2.4 1.7 3.7a1.7 1.7 0 1 1-3.4 0c0-.9.4-1.8 1.7-3.7Z" fill="currentColor"/>
+                  </svg>
+                  <span id="streak-counter-text">Streak 0/8</span>
+                </span>
+                <span id="streak-combo-label" class="hidden font-mono-num font-extrabold text-xs text-emerald-400"></span>
+              </span>
+            </div>
+            <div id="quiz-streak-progress-wrap" class="flex flex-col sm:flex-row sm:items-center gap-2">
+              <div id="streak-segments" class="grid gap-1 w-full sm:w-44 shrink-0" aria-hidden="true"></div>
+              <span id="streak-rule-label" class="text-[11px] text-slate-300">Item tiap 8 benar · Drop Debuff di soal #10, #15, #20, #30</span>
+            </div>
+            <div id="quiz-streak-disabled-note" class="hidden text-[11px] text-slate-300 font-medium"></div>
           </div>
-          <div id="streak-segments" class="grid gap-1 max-w-xs" aria-hidden="true"></div>
+          <div id="quiz-arsenal-status" class="shrink-0 text-xs font-bold text-slate-400">0/2 Slot Terisi</div>
         </div>
-        <div id="quiz-streak-disabled-note" class="hidden min-w-0 flex-1 text-xs text-slate-300 font-medium"></div>
 
-        <div id="powerup-slots-container" class="grid grid-cols-2 gap-2 w-full sm:w-80 shrink-0"></div>
+        <div id="powerup-slots-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
       </div>
 
       <!-- Kartu Pertanyaan -->
       <div id="quiz-card" class="relative surface-card rounded-2xl p-5 sm:p-8 shadow-xl overflow-hidden">
+        <div id="quiz-card-active-buffs" class="hidden mb-4 flex flex-wrap items-center gap-2.5"></div>
         <div id="freeze-overlay" role="alert" class="hidden absolute inset-0 z-30 bg-sky-950/95 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 border border-sky-400/40 rounded-2xl">
           <div class="w-14 h-14 rounded-2xl bg-sky-400/20 text-sky-300 flex items-center justify-center mb-3 animate-bounce">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8" aria-hidden="true"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>
           </div>
-          <h3 class="text-xl sm:text-2xl font-extrabold text-sky-200 mb-1">Layarmu Dibekukan!</h3>
+          <h3 id="freeze-overlay-title" class="text-xl sm:text-2xl font-extrabold text-sky-200 mb-1">Layarmu Dibekukan!</h3>
           <p id="freeze-attacker-info" class="text-xs sm:text-sm text-sky-100/90 max-w-sm mb-3"></p>
           <div id="freeze-countdown-text" class="bg-sky-300 text-slate-950 font-extrabold px-4 py-1.5 rounded-lg text-xs sm:text-sm font-mono-num">Mencair dalam 4 detik...</div>
         </div>

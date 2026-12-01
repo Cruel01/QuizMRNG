@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Anchor, Compass, Gem, Navigation, Sparkles, Tornado, Waves } from 'lucide-react';
-import { rollIslandRewardPowerup } from '../quiz/engine';
-import { POWERUP_CATALOG } from '../quiz/questions';
+import { getPowerupDisplaySpec, rollIslandRewardPowerup } from '../quiz/engine';
 import { playChestRewardFx, playPopClickFx } from '../quiz/soundFx';
-import type { PowerupId, VoyageCheckpoint } from '../quiz/types';
+import type { GameplayMode, PowerupId, VoyageCheckpoint } from '../quiz/types';
 
 export interface IslandMinigameReward {
   powerupId: PowerupId | null;
@@ -13,6 +12,7 @@ export interface IslandMinigameReward {
 
 interface IslandMinigameModalProps {
   island: VoyageCheckpoint;
+  gameplayMode?: GameplayMode;
   gamificationEnabled?: boolean;
   enabledPowerups?: PowerupId[];
   onComplete: (reward: IslandMinigameReward) => void;
@@ -29,6 +29,7 @@ const COMPASS_DIRS = [
 
 export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
   island,
+  gameplayMode = 'voyage',
   gamificationEnabled = true,
   enabledPowerups,
   onComplete,
@@ -111,7 +112,9 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
   };
 
   const rewardSpec =
-    reward && reward.powerupId ? POWERUP_CATALOG[reward.powerupId] : null;
+    reward && reward.powerupId
+      ? getPowerupDisplaySpec(reward.powerupId, gameplayMode)
+      : null;
 
   return (
     <div
@@ -282,39 +285,47 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
           </div>
         ) : (
           <div className="mt-4 space-y-4">
-            <div className="bg-[#0B1120] border border-amber-400/40 rounded-xl p-4 text-left">
+            <div
+              className={`rounded-xl p-4 text-left border-2 ${
+                rewardSpec
+                  ? rewardSpec.kind === 'buff'
+                    ? 'bg-emerald-500/10 border-emerald-400/50'
+                    : 'bg-rose-500/10 border-rose-400/50'
+                  : 'bg-[#0B1120] border-amber-400/40'
+              }`}
+            >
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-300">
+                <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-white">
                   {reward.powerupId === 'TORNADO' ? (
-                    <Tornado className="w-4 h-4 text-fuchsia-400" />
+                    <Tornado className="w-4 h-4 text-rose-400 shrink-0" />
                   ) : (
-                    <Sparkles className="w-4 h-4 text-amber-300" />
+                    <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
                   )}
                   {rewardSpec
-                    ? `Hadiah Pulau: ${rewardSpec.name}`
-                    : 'Hadiah Pulau: Harta Karun Ekspedisi'}
+                    ? rewardSpec.name
+                    : 'Harta Karun Ekspedisi'}
                 </span>
-                <span className="font-mono-num text-xs font-extrabold text-emerald-400">
+                <span className="font-mono-num text-xs font-extrabold text-emerald-400 shrink-0">
                   +{reward.bonusPoints} Poin
                 </span>
               </div>
               {rewardSpec ? (
                 <>
-                  <p className="text-xs text-slate-300 leading-relaxed">
+                  <p className="text-xs text-slate-200 leading-relaxed">
                     {rewardSpec.desc}
                   </p>
-                  <div className="mt-2 text-[11px] font-semibold text-slate-400">
+                  <div className="mt-2.5 text-[11px] font-bold text-slate-300">
                     Kategori:{' '}
                     <span
                       className={
                         rewardSpec.kind === 'buff'
-                          ? 'text-emerald-400'
-                          : 'text-sky-400'
+                          ? 'text-emerald-300'
+                          : 'text-rose-300'
                       }
                     >
                       {rewardSpec.kind === 'buff'
-                        ? 'Buff (Keuntungan)'
-                        : 'Debuff (Ganggu Lawan)'}
+                        ? 'Buff Kapal (Keuntungan)'
+                        : 'Debuff Bajak Laut (Serang Lawan)'}
                     </span>
                   </div>
                 </>

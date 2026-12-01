@@ -16,6 +16,7 @@ import {
   getDebuffMilestones,
   getEffectiveParticipationMode,
   getEnabledPowerups,
+  getPowerupDisplaySpec,
   getSessionLockFlags,
   getSessionRemainingSeconds,
   getStreakRewardTarget,
@@ -507,6 +508,13 @@ test('generateGoogleSitesHtml embeds current questions, Voyage/Timer/Tornado par
   assert.ok(html.includes('Hanya Skor 2x'));
   assert.ok(html.includes('renderLobbyPowerups'));
   assert.ok(html.includes('quiz-gamification-bar'));
+  assert.ok(html.includes('quiz-arsenal-title'));
+  assert.ok(html.includes('Layar Emas 2x'));
+  assert.ok(html.includes('Teropong Bajak Laut'));
+  assert.ok(html.includes('Lambung Baja'));
+  assert.ok(html.includes('Jangkar Es #1'));
+  assert.ok(html.includes('Kabut Kompas'));
+  assert.ok(html.includes('Puting Beliung Samudra'));
   assert.ok(html.includes('Statistik &amp; Peserta'));
   assert.ok(html.includes('Bank Soal'));
   assert.ok(html.includes('Impor CSV / Excel'));
@@ -820,4 +828,29 @@ test('completed class gallery helpers build, merge, deduplicate, and filter summ
   assert.equal(filterCompletedClassSummaries(merged, 'tidakada').length, 0);
   assert.equal(filterCompletedClassSummaries(merged, '  ').length, 2);
 });
+
+test('getPowerupDisplaySpec adapts names, descriptions, and action labels between classic and voyage modes', () => {
+  for (const id of ALL_POWERUP_IDS) {
+    const classic = getPowerupDisplaySpec(id, 'classic');
+    const voyage = getPowerupDisplaySpec(id, 'voyage');
+
+    assert.equal(classic.id, id);
+    assert.equal(voyage.id, id);
+    assert.equal(classic.kind, voyage.kind);
+    assert.equal(classic.isVoyage, false);
+    assert.equal(voyage.isVoyage, true);
+    assert.ok(classic.name.length > 0 && classic.actionLabel.length > 0 && classic.shortEffect.length > 0);
+    assert.ok(voyage.name.length > 0 && voyage.actionLabel.length > 0 && voyage.shortEffect.length > 0);
+    assert.notEqual(voyage.name, classic.name);
+  }
+
+  assert.equal(getPowerupDisplaySpec('DOUBLE_SCORE', 'classic').name, 'Skor 2x');
+  assert.equal(getPowerupDisplaySpec('DOUBLE_SCORE', 'voyage').name, 'Layar Emas 2x');
+  assert.equal(getPowerupDisplaySpec('FIFTY_FIFTY', 'voyage').name, 'Teropong Bajak Laut');
+  assert.equal(getPowerupDisplaySpec('SHIELD', 'voyage').name, 'Lambung Baja');
+  assert.equal(getPowerupDisplaySpec('FREEZE_LEADER', 'voyage').name, 'Jangkar Es #1');
+  assert.equal(getPowerupDisplaySpec('GLITCH_SHUFFLE', 'voyage').name, 'Kabut Kompas');
+  assert.equal(getPowerupDisplaySpec('TORNADO', 'voyage').name, 'Puting Beliung Samudra');
+});
+
 

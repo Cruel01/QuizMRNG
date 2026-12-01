@@ -649,6 +649,112 @@ export function grantPowerupToSlots(
   };
 }
 
+export interface PowerupDisplaySpec {
+  id: PowerupId;
+  name: string;
+  classicName: string;
+  voyageName: string;
+  desc: string;
+  actionLabel: string;
+  shortEffect: string;
+  kind: PowerupKind;
+  isVoyage: boolean;
+}
+
+const CLASSIC_POWERUP_UI: Record<
+  PowerupId,
+  { actionLabel: string; shortEffect: string }
+> = {
+  DOUBLE_SCORE: {
+    actionLabel: 'Aktifkan 2x',
+    shortEffect: 'Poin soal ini x2',
+  },
+  FIFTY_FIFTY: {
+    actionLabel: 'Hapus 2 Opsi',
+    shortEffect: 'Buang 2 opsi salah',
+  },
+  SHIELD: {
+    actionLabel: 'Pasang Perisai',
+    shortEffect: 'Kebal Debuff lawan',
+  },
+  FREEZE_LEADER: {
+    actionLabel: 'Bekukan #1',
+    shortEffect: 'Bekukan #1 (4 detik)',
+  },
+  GLITCH_SHUFFLE: {
+    actionLabel: 'Acak Lawan',
+    shortEffect: 'Acak opsi lawan',
+  },
+  TORNADO: {
+    actionLabel: 'Kirim Badai',
+    shortEffect: 'Guncang & acak (5 detik)',
+  },
+};
+
+export const VOYAGE_POWERUP_OVERRIDES: Record<
+  PowerupId,
+  { name: string; desc: string; actionLabel: string; shortEffect: string }
+> = {
+  DOUBLE_SCORE: {
+    name: 'Layar Emas 2x',
+    desc: 'Angin buritan menggandakan poin pelayaran pada soal aktif ini!',
+    actionLabel: 'Pasang Layar',
+    shortEffect: 'Poin berlayar x2',
+  },
+  FIFTY_FIFTY: {
+    name: 'Teropong Bajak Laut',
+    desc: 'Teropong navigator menyingkirkan 2 opsi jawaban yang salah.',
+    actionLabel: 'Pakai Teropong',
+    shortEffect: 'Buang 2 opsi salah',
+  },
+  SHIELD: {
+    name: 'Lambung Baja',
+    desc: 'Melindungi kapal otomatis dari serangan Debuff bajak laut lawan.',
+    actionLabel: 'Lapisi Kapal',
+    shortEffect: 'Kebal badai & jangkar',
+  },
+  FREEZE_LEADER: {
+    name: 'Jangkar Es #1',
+    desc: 'Melempar jangkar es ke kapal pemimpin klasemen selama 4 detik!',
+    actionLabel: 'Lempar Jangkar',
+    shortEffect: 'Tahan kapal #1 (4d)',
+  },
+  GLITCH_SHUFFLE: {
+    name: 'Kabut Kompas',
+    desc: 'Mengirim kabut laut yang mengacak arah kompas & opsi lawan!',
+    actionLabel: 'Kirim Kabut',
+    shortEffect: 'Acak kompas lawan',
+  },
+  TORNADO: {
+    name: 'Puting Beliung Samudra',
+    desc: 'Badai pusaran 5 detik mengguncang dek kapal & mengacak opsi lawan!',
+    actionLabel: 'Kirim Badai',
+    shortEffect: 'Badai 5d + acak opsi',
+  },
+};
+
+export function getPowerupDisplaySpec(
+  id: PowerupId,
+  gameplayMode: 'classic' | 'voyage' = 'classic'
+): PowerupDisplaySpec {
+  const base = POWERUP_CATALOG[id];
+  const classicUi = CLASSIC_POWERUP_UI[id];
+  const voyageUi = VOYAGE_POWERUP_OVERRIDES[id];
+  const isVoyage = gameplayMode === 'voyage';
+
+  return {
+    id,
+    name: isVoyage ? voyageUi.name : base.name,
+    classicName: base.name,
+    voyageName: voyageUi.name,
+    desc: isVoyage ? voyageUi.desc : base.desc,
+    actionLabel: isVoyage ? voyageUi.actionLabel : classicUi.actionLabel,
+    shortEffect: isVoyage ? voyageUi.shortEffect : classicUi.shortEffect,
+    kind: base.kind,
+    isVoyage,
+  };
+}
+
 export function filterFreshActivePlayers(
   activePlayers: ActivePlayer[],
   now: number = Date.now()
