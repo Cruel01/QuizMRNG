@@ -1,6 +1,7 @@
 import { ALL_POWERUP_IDS, MAX_POWERUP_SLOTS, POWERUP_CATALOG } from './questions';
 import type {
   ActivePlayer,
+  CompletedClassSummary,
   MergedLeaderboardRow,
   PlayerRecord,
   PowerupId,
@@ -417,7 +418,8 @@ export function buildVoyageCheckpoints(totalQuestions: number): VoyageCheckpoint
 
 export function getVoyageProgressState(
   answeredCount: number,
-  totalQuestions: number
+  totalQuestions: number,
+  visitedIslands: number[] = []
 ): VoyageProgressState {
   const safeTotal = Math.max(1, Math.floor(Number(totalQuestions) || 1));
   const safeAnswered = Math.max(0, Math.min(safeTotal, Math.floor(answeredCount || 0)));
@@ -429,15 +431,22 @@ export function getVoyageProgressState(
     if (safeAnswered >= cp.questionNumber) completedIslands++;
   }
 
-  const dockedIsland =
+  const rawDockedIsland =
     safeAnswered > 0
       ? checkpoints.find((cp) => cp.questionNumber === safeAnswered) || null
       : null;
-
-  const currentLegIndex = Math.min(
-    totalIslands - 1,
-    completedIslands >= totalIslands ? totalIslands - 1 : completedIslands
+  const hasVisitedDocked = Boolean(
+    rawDockedIsland && visitedIslands.includes(rawDockedIsland.islandNumber)
   );
+  const dockedIsland =
+    hasVisitedDocked && safeAnswered < safeTotal ? null : rawDockedIsland;
+
+  const currentLegIndex = dockedIsland
+    ? dockedIsland.islandIndex
+    : Math.min(
+        totalIslands - 1,
+        completedIslands >= totalIslands ? totalIslands - 1 : completedIslands
+      );
   const targetIsland = checkpoints[currentLegIndex] || null;
   const legStart = targetIsland ? targetIsland.legStartQuestion - 1 : 0;
   const legEnd = targetIsland ? targetIsland.questionNumber : safeTotal;
@@ -1027,5 +1036,104 @@ export function parseClassGateInput(raw: string): {
     roomCode: clean,
     displayLabel: `#${clean}`,
   };
+}
+
+export function buildCompletedClassSummary(params: {
+  roomCode: string;
+  sessionState: Partial<SessionState>;
+  settings: Partial<QuizSettings>;
+  leaderboard: Array<
+    Pick<PlayerRecord, 'name' | 'teamName' | 'score' | 'correct' | 'totalQuestions'>
+  >;
+  totalQuestions: number;
+  finishedAt?: number;
+}): CompletedClassSummary {
+  const cleanRoom = sanitizeRoomCode(params.roomCode || '');
+  const isDefault = !cleanRoom || cleanRoom === 'UMUM' || cleanRoom === 'DEFAULT';
+  const normalizedRoom = isDefault ? '' : cleanRoom;
+  const scopeKey = normalizedRoom || 'UMUM';
+  const runId = (params.sessionState.runId || 'default').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'default';
+  const sorted = [...params.leaderboard].sort(
+    (a, b) => (b.score || 0) - (a.score || 0)
+  );
+  const participantCount = sorted.length;
+  const topScore = sorted[0]?.score ?? 0;
+  const sumScore = sorted.reduce((acc, row) => acc + (row.score || 0), 0);
+  const avgScore = participantCount > 0 ? Math.round(sumScore / participantCount) : 0;
+  const topPlayerName = sorted[0]?.name || '-';
+  const safeTotalQuestions = Math.max(1, Math.floor(Number(params.totalQuestions) || 1));
+  const durationMinutes = Math.max(
+    0,
+    Math.floor(
+      Number(
+        params.sessionState.durationMinutes !== undefined
+          ? params.sessionState.durationMinutes
+          : params.settings.quizDurationMinutes
+      ) || 0
+    )
+  );
+  const finishedAt =
+    params.finishedAt ??
+    params.sessionState.endedAt ??
+    params.sessionState.updatedAt ??
+    Date.now();
+
+  return {
+    id: `${scopeKey}__${runId}`,
+    roomCode: normalizedRoom,
+    displayRoom: normalizedRoom ? `#${normalizedRoom}` : 'UMUM',
+    runId,
+    gameplayMode: params.settings.gameplayMode === 'voyage' ? 'voyage' : 'classic',
+    durationMinutes,
+    totalQuestions: safeTotalQuestions,
+    participantCount,
+    topScore,
+    avgScore,
+    topPlayerName,
+    topPlayers: sorted.slice(0, 10).map((r) => ({
+      name: r.name,
+      teamName: r.teamName,
+      score: r.score || 0,
+      correct: r.correct || 0,
+      totalQuestions: r.totalQuestions || safeTotalQuestions,
+    })),
+    finishedAt,
+  };
+}
+
+export function mergeCompletedClassSummaries(
+  cloudItems: CompletedClassSummary[],
+  localItems: CompletedClassSummary[]
+): CompletedClassSummary[] {
+  const map = new Map<string, CompletedClassSummary>();
+  for (const item of [...localItems, ...cloudItems]) {
+    if (!item || !item.id) continue;
+    const prev = map.get(item.id);
+    if (
+      !prev ||
+      (item.participantCount || 0) > (prev.participantCount || 0) ||
+      ((item.participantCount || 0) === (prev.participantCount || 0) &&
+        (item.finishedAt || 0) >= (prev.finishedAt || 0))
+    ) {
+      map.set(item.id, item);
+    }
+  }
+  return Array.from(map.values()).sort(
+    (a, b) => (b.finishedAt || 0) - (a.finishedAt || 0)
+  );
+}
+
+export function filterCompletedClassSummaries(
+  items: CompletedClassSummary[],
+  query: string
+): CompletedClassSummary[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return items;
+  return items.filter((item) => {
+    const hay = `${item.displayRoom} ${item.roomCode} ${item.topPlayerName} ${
+      item.gameplayMode === 'voyage' ? 'berlayar' : 'klasik'
+    }`.toLowerCase();
+    return hay.includes(q);
+  });
 }
 

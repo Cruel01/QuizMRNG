@@ -194,10 +194,35 @@ export interface MergedLeaderboardRow {
   status: 'finished' | 'playing';
 }
 
+export interface CompletedClassPlayerPreview {
+  name: string;
+  teamName?: string;
+  score: number;
+  correct: number;
+  totalQuestions: number;
+}
+
+export interface CompletedClassSummary {
+  id: string;
+  roomCode: string;
+  displayRoom: string;
+  runId: string;
+  gameplayMode: GameplayMode;
+  durationMinutes: number;
+  totalQuestions: number;
+  participantCount: number;
+  topScore: number;
+  avgScore: number;
+  topPlayerName: string;
+  topPlayers: CompletedClassPlayerPreview[];
+  finishedAt: number;
+}
+
 export type CloudStatus = 'connecting' | 'connected' | 'error';
 
 export type ScreenName =
   | 'lobby'
+  | 'gallery'
   | 'waiting'
   | 'quiz'
   | 'leaderboard'

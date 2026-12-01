@@ -123,12 +123,50 @@ export const GOOGLE_SITES_HEAD_ASSETS = `  <meta charset="UTF-8">
       90% { transform: translate(3px, -1px) rotate(0.5deg); }
     }
     @keyframes shipBob {
-      0%, 100% { transform: translateY(0px) rotate(-3deg); }
-      50% { transform: translateY(-3px) rotate(4deg); }
+      0%, 100% { transform: translate3d(0, 0px, 0) rotate(-2.5deg); }
+      50% { transform: translate3d(0, -3px, 0) rotate(3deg); }
+    }
+    @keyframes oceanWaveSlide {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-50%, 0, 0); }
+    }
+    @keyframes oceanWaveSlideReverse {
+      0% { transform: translate3d(-50%, 0, 0); }
+      100% { transform: translate3d(0, 0, 0); }
+    }
+    @keyframes windDrift {
+      0% { transform: translate3d(-16px, 0, 0) scaleX(0.85); opacity: 0; }
+      25% { opacity: 0.65; }
+      75% { opacity: 0.45; }
+      100% { transform: translate3d(44px, -2px, 0) scaleX(1.08); opacity: 0; }
+    }
+    @keyframes sailBillow {
+      0%, 100% { transform: scaleX(0.96) skewY(0deg); }
+      50% { transform: scaleX(1.06) skewY(-2deg); }
+    }
+    @keyframes shipWakePulse {
+      0%, 100% { transform: scaleX(0.85); opacity: 0.35; }
+      50% { transform: scaleX(1.15); opacity: 0.85; }
+    }
+    @keyframes palmSway {
+      0%, 100% { transform: rotate(-4deg); }
+      50% { transform: rotate(5deg); }
+    }
+    @keyframes beaconRipple {
+      0% { transform: scale(0.75); opacity: 0.65; }
+      100% { transform: scale(1.65); opacity: 0; }
     }
     .glitch-active { animation: glitchShake 0.35s ease-in-out 2; }
     .tornado-storm-active { animation: tornadoStorm 0.45s ease-in-out infinite; }
-    .anim-ship-bob { transform-origin: center; animation: shipBob 2.2s ease-in-out infinite; }
+    .anim-ship-bob { will-change: transform; transform-origin: center; animation: shipBob 2.2s ease-in-out infinite; }
+    .anim-wave-slide { will-change: transform; animation: oceanWaveSlide 9s linear infinite; }
+    .anim-wave-slide-reverse { will-change: transform; animation: oceanWaveSlideReverse 6.5s linear infinite; }
+    .anim-wind-drift { will-change: transform, opacity; animation: windDrift 3.8s ease-in-out infinite; }
+    .anim-wind-drift-delayed { will-change: transform, opacity; animation: windDrift 4.6s ease-in-out 1.7s infinite; }
+    .anim-sail-billow { transform-origin: left center; animation: sailBillow 2.4s ease-in-out infinite; }
+    .anim-wake-pulse { transform-origin: right center; animation: shipWakePulse 1.4s ease-in-out infinite; }
+    .anim-palm-sway { transform-origin: bottom center; animation: palmSway 3.1s ease-in-out infinite; }
+    .anim-beacon-ripple { transform-origin: center; animation: beaconRipple 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
     .anim-hourglass-flip { transform-origin: center; animation: hourglassFlip 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
     .anim-hourglass-fast { transform-origin: center; animation: hourglassFlip 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
     .anim-sand-drop { animation: sandDrop 1.4s ease-in infinite; }
@@ -140,7 +178,9 @@ export const GOOGLE_SITES_HEAD_ASSETS = `  <meta charset="UTF-8">
     .anim-confetti { animation: confettiFall 1.9s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
     .anim-score-pop { animation: scorePop 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
     @media (prefers-reduced-motion: reduce) {
-      .glitch-active, .tornado-storm-active, .anim-ship-bob, .anim-hourglass-flip, .anim-hourglass-fast, .anim-sand-drop, .anim-radar-ping,
+      .glitch-active, .tornado-storm-active, .anim-ship-bob, .anim-wave-slide, .anim-wave-slide-reverse,
+      .anim-wind-drift, .anim-wind-drift-delayed, .anim-sail-billow, .anim-wake-pulse, .anim-palm-sway, .anim-beacon-ripple,
+      .anim-hourglass-flip, .anim-hourglass-fast, .anim-sand-drop, .anim-radar-ping,
       .anim-flame-dance, .anim-float-gentle, .anim-urgent-tick, .anim-countdown-pop, .anim-confetti, .anim-score-pop {
         animation: none;
       }

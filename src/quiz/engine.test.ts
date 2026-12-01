@@ -2,12 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   aggregateTeamLeaderboard,
+  buildCompletedClassSummary,
   buildCsvContent,
   buildVoyageCheckpoints,
   calculateEarnedPoints,
   computeAdminStats,
   createStartedSessionState,
   evaluateAnswer,
+  filterCompletedClassSummaries,
   formatCountdownClock,
   formatRemainingTimePhrase,
   generateDefaultRoomCode,
@@ -29,6 +31,7 @@ import {
   isSessionTimeExpired,
   isStreakRewardActive,
   isTeamParticipationAvailable,
+  mergeCompletedClassSummaries,
   mergeLiveAndFinishedLeaderboard,
   parseClassGateInput,
   pickSabotageTarget,
@@ -226,6 +229,12 @@ test('getVoyageProgressState advances through 3 steps per 5-question leg and doc
   assert.equal(s6.currentLegIndex, 1);
   assert.equal(s6.legStep, 1);
   assert.equal(s6.dockedIsland, null);
+
+  // Immediately after finishing Island 1 minigame (still at 5/30 answered), player departs toward Pulau 2
+  const s5Departed = getVoyageProgressState(5, 30, [1]);
+  assert.equal(s5Departed.dockedIsland, null);
+  assert.equal(s5Departed.legStep, 0);
+  assert.equal(s5Departed.nextIsland?.islandNumber, 2);
 });
 
 test('grantPowerupToSlots caps at 2 slots and converts overflow to +50 pts', () => {
@@ -521,6 +530,14 @@ test('generateGoogleSitesHtml embeds current questions, Voyage/Timer/Tornado par
   assert.ok(html.includes('adminEndSession'));
   assert.ok(html.includes('Akhiri Sesi Kuis'));
   assert.ok(html.includes('mergeLiveAndFinishedLeaderboard(cloudLeaderboard'));
+  assert.ok(html.includes('modal-confirm-reset-mode'));
+  assert.ok(html.includes('Anda yakin ingin mereset mode ini?'));
+  assert.ok(html.includes('Mereset mode dapat menyebabkan leaderboard ter-reset juga.'));
+  assert.ok(html.includes('screen-gallery'));
+  assert.ok(html.includes('setGalleryLayoutMode'));
+  assert.ok(html.includes('Kotak Memanjang'));
+  assert.ok(html.includes('Grid Galeri'));
+  assert.ok(html.includes('archiveCurrentClassToGallery'));
   assert.ok(!html.includes('className='));
   assert.ok(!html.includes('Publish &amp; Embed'));
   assert.ok(!html.includes('Publish & Embed'));
@@ -699,11 +716,16 @@ test('mergeLiveAndFinishedLeaderboard preserves live correct count in Mode Bebas
   assert.equal(merged[1].currentQuestion, 3);
 });
 
-test('Google Sites HTML renders answer feedback as centered popup modal', () => {
+test('Google Sites HTML renders answer feedback as centered popup modal and includes lightweight Voyage sea animations', () => {
   const html = generateGoogleSitesHtml(DEFAULT_QUESTIONS, undefined, 'POP01');
   assert.ok(html.includes('id="feedback-box" role="dialog" aria-modal="true"'));
   assert.ok(html.includes('id="feedback-card"'));
   assert.ok(html.includes('fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center'));
+  assert.ok(html.includes('@keyframes oceanWaveSlide'));
+  assert.ok(html.includes('@keyframes windDrift'));
+  assert.ok(html.includes('@keyframes palmSway'));
+  assert.ok(html.includes('anim-sail-billow'));
+  assert.ok(html.includes('anim-wake-pulse'));
 });
 
 test('Admin-anchored wall-clock session timer, expiry, and ended state behave consistently', () => {
@@ -745,3 +767,57 @@ test('Admin-anchored wall-clock session timer, expiry, and ended state behave co
   assert.equal(formatRemainingTimePhrase(42), 'Tinggal 42 detik lagi (00:42)');
   assert.equal(formatRemainingTimePhrase(0), 'Waktu Sesi Habis');
 });
+
+test('completed class gallery helpers build, merge, deduplicate, and filter summaries cleanly', () => {
+  const finishedAt = 1_750_000_000_000;
+  const summaryRoom = buildCompletedClassSummary({
+    roomCode: ' kelas 8a ',
+    sessionState: { runId: 'FREE-101', durationMinutes: 15, endedAt: finishedAt },
+    settings: { gameplayMode: 'voyage', quizDurationMinutes: 15 },
+    leaderboard: [
+      { name: 'Sinta', teamName: 'Garuda', score: 1200, correct: 2, totalQuestions: 10 },
+      { name: 'Budi', score: 2450, correct: 3, totalQuestions: 10 },
+    ],
+    totalQuestions: 10,
+  });
+
+  assert.equal(summaryRoom.id, 'KELAS8A__FREE-101');
+  assert.equal(summaryRoom.roomCode, 'KELAS8A');
+  assert.equal(summaryRoom.displayRoom, '#KELAS8A');
+  assert.equal(summaryRoom.gameplayMode, 'voyage');
+  assert.equal(summaryRoom.participantCount, 2);
+  assert.equal(summaryRoom.topScore, 2450);
+  assert.equal(summaryRoom.avgScore, 1825);
+  assert.equal(summaryRoom.topPlayerName, 'Budi');
+  assert.equal(summaryRoom.topPlayers[0].name, 'Budi');
+  assert.equal(summaryRoom.topPlayers[1].teamName, 'Garuda');
+
+  const summaryUmum = buildCompletedClassSummary({
+    roomCode: 'UMUM',
+    sessionState: { runId: 'LIVE-202', endedAt: finishedAt + 5000 },
+    settings: { gameplayMode: 'classic', quizDurationMinutes: 0 },
+    leaderboard: [{ name: 'Citra', score: 975, correct: 1, totalQuestions: 30 }],
+    totalQuestions: 30,
+  });
+
+  assert.equal(summaryUmum.id, 'UMUM__LIVE-202');
+  assert.equal(summaryUmum.roomCode, '');
+  assert.equal(summaryUmum.displayRoom, 'UMUM');
+
+  // Merge deduplicates by id, preferring higher participantCount / newer finishedAt, and sorts newest first
+  const olderStaleRoom = { ...summaryRoom, participantCount: 1, topScore: 1200, finishedAt: finishedAt - 1000 };
+  const merged = mergeCompletedClassSummaries([summaryRoom, summaryUmum], [olderStaleRoom]);
+  assert.equal(merged.length, 2);
+  assert.equal(merged[0].id, 'UMUM__LIVE-202');
+  assert.equal(merged[1].id, 'KELAS8A__FREE-101');
+  assert.equal(merged[1].participantCount, 2);
+
+  // Filter by room code, top player name, and gameplay mode keyword
+  assert.equal(filterCompletedClassSummaries(merged, 'kelas8a').length, 1);
+  assert.equal(filterCompletedClassSummaries(merged, 'citra').length, 1);
+  assert.equal(filterCompletedClassSummaries(merged, 'berlayar').length, 1);
+  assert.equal(filterCompletedClassSummaries(merged, 'klasik').length, 1);
+  assert.equal(filterCompletedClassSummaries(merged, 'tidakada').length, 0);
+  assert.equal(filterCompletedClassSummaries(merged, '  ').length, 2);
+});
+

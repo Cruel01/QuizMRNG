@@ -32,6 +32,10 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
           </div>
 
           <div class="flex items-center gap-1.5">
+            <button type="button" id="btn-open-gallery" onclick="playPopClickFx(); openGalleryScreen()" title="Lihat Galeri Kelas Selesai"
+              class="arcade-btn px-2.5 py-1.5 rounded-lg bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-xs font-bold text-amber-300 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+              <span>Galeri Kelas (<span id="lobby-gallery-count">0</span>)</span>
+            </button>
             <button type="button" id="btn-lobby-room" onclick="openRoomModal()" title="Ganti Kode Ruangan / Kelas"
               class="hidden arcade-btn px-2.5 py-1.5 rounded-lg bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-xs font-bold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-sky-400" aria-hidden="true">
@@ -71,6 +75,16 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
             Masuk Kelas
           </button>
         </div>
+      </div>
+
+      <div id="lobby-completed-classes-preview" class="hidden mt-6 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xs sm:text-sm font-bold text-slate-200">Kelas yang Sebelumnya Selesai</h3>
+          <button type="button" onclick="playPopClickFx(); openGalleryScreen()" class="text-xs font-bold text-amber-300 hover:text-amber-200 underline cursor-pointer">
+            Buka Mode Galeri &amp; Kotak Memanjang →
+          </button>
+        </div>
+        <div id="lobby-completed-classes-preview-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
       </div>
 
       <!-- KONTEN LOBBY SETELAH KODE KELAS DIMASUKKAN -->
@@ -205,6 +219,34 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
           </button>
         </div>
       </div>
+    </section>
+
+    <!-- 1B. GALERI KELAS SELESAI -->
+    <section id="screen-gallery" aria-label="Galeri Kelas Selesai" class="hidden surface-card rounded-2xl p-5 sm:p-8 shadow-xl space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#23304C] pb-5">
+        <div class="space-y-1">
+          <div class="text-xs font-semibold text-amber-300">Arsip &amp; Riwayat Sesi Kelas</div>
+          <h2 id="gallery-screen-title" class="text-xl sm:text-2xl font-extrabold text-white">Galeri Kelas Selesai (0)</h2>
+          <p class="text-xs sm:text-sm text-slate-400">Pilih mode tampilan Galeri (grid kartu) atau Kotak Memanjang untuk melihat hasil kelas yang sudah selesai.</p>
+        </div>
+        <button type="button" onclick="playPopClickFx(); showScreen('lobby'); updateLobbyUI();" class="arcade-btn bg-[#0B1120] hover:bg-slate-800 text-slate-100 border border-[#23304C] font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl cursor-pointer whitespace-nowrap self-start sm:self-auto">
+          ← Kembali ke Beranda
+        </button>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <input id="gallery-search-input" type="text" oninput="renderGalleryScreen()" placeholder="Cari kode kelas, mode, atau nama juara..." class="flex-1 max-w-md px-4 py-2.5 rounded-xl bg-[#0B1120] border border-[#23304C] text-white text-xs sm:text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400">
+        <div role="group" aria-label="Mode Tampilan Galeri" class="inline-flex items-center gap-1 p-1 bg-[#0B1120] border border-[#23304C] rounded-xl self-start sm:self-auto">
+          <button id="btn-gallery-mode-grid" type="button" onclick="playPopClickFx(); setGalleryLayoutMode('gallery')" class="px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer bg-amber-400 text-slate-950">Grid Galeri</button>
+          <button id="btn-gallery-mode-wide" type="button" onclick="playPopClickFx(); setGalleryLayoutMode('wide')" class="px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer text-slate-300 hover:text-white">Kotak Memanjang</button>
+        </div>
+      </div>
+
+      <div id="gallery-empty-state" class="hidden bg-[#0B1120] border border-[#23304C] rounded-2xl p-8 text-center space-y-2">
+        <h3 class="text-base font-bold text-white">Belum Ada Kelas yang Selesai</h3>
+        <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">Setiap sesi kuis yang diakhiri Admin akan otomatis tersimpan di galeri ini.</p>
+      </div>
+      <div id="gallery-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
     <!-- 2. WAITING ROOM -->
@@ -971,6 +1013,44 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
       <div class="flex gap-2">
         <button type="button" onclick="closeConfirmActionModal()" class="flex-1 bg-[#0B1120] text-white font-bold py-2.5 rounded-lg border border-[#23304C] cursor-pointer">Batal</button>
         <button id="confirm-action-submit" type="button" onclick="executeConfirmAction()" class="flex-1 bg-rose-500 hover:bg-rose-400 text-white font-extrabold py-2.5 rounded-lg cursor-pointer">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI RESET MODE -->
+  <div id="modal-confirm-reset-mode" role="dialog" aria-modal="true" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-[#131C31] border border-rose-500/35 rounded-2xl p-6 max-w-md w-full text-center shadow-2xl space-y-4">
+      <div>
+        <h3 class="text-lg font-extrabold text-white mb-1.5">Anda yakin ingin mereset mode ini?</h3>
+        <p class="text-xs sm:text-sm text-rose-200 font-semibold mb-1.5">Mereset mode dapat menyebabkan leaderboard ter-reset juga.</p>
+        <p class="text-xs text-slate-300 leading-relaxed">Status sesi, ruang tunggu, dan peserta aktif akan dikembalikan ke Menunggu Admin. Jika ada skor peserta, hasil kelas akan diarsipkan ke Galeri Kelas terlebih dahulu.</p>
+      </div>
+      <label class="flex items-start gap-2.5 text-left p-3 rounded-xl bg-[#0B1120] border border-[#23304C] cursor-pointer">
+        <input id="reset-mode-clear-lb-checkbox" type="checkbox" checked class="mt-0.5 rounded accent-rose-500 cursor-pointer">
+        <span class="text-xs text-slate-200 leading-snug"><strong>Ikut reset leaderboard &amp; kunci perangkat</strong> pada ruangan ini agar sesi baru dimulai dari nol.</span>
+      </label>
+      <div class="flex gap-2">
+        <button type="button" onclick="closeResetModeConfirmModal()" class="flex-1 bg-[#0B1120] hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl border border-[#23304C] cursor-pointer">Batal</button>
+        <button type="button" onclick="confirmResetModeAction()" class="flex-1 bg-rose-500 hover:bg-rose-400 text-white font-extrabold py-2.5 rounded-xl cursor-pointer">Ya, Reset Mode</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DETAIL GALERI KELAS -->
+  <div id="modal-gallery-detail" role="dialog" aria-modal="true" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="surface-card rounded-2xl p-5 sm:p-7 max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl">
+      <div class="flex items-start justify-between gap-3 border-b border-[#23304C] pb-4 mb-4">
+        <div>
+          <div class="text-xs font-semibold text-amber-300 mb-0.5">Arsip Hasil Kuis Kelas</div>
+          <h3 id="gallery-detail-title" class="text-lg sm:text-xl font-extrabold text-white font-mono-num"></h3>
+          <p id="gallery-detail-meta" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeGalleryDetailModal()" class="px-2.5 py-1 rounded-lg bg-[#0B1120] border border-[#23304C] text-slate-300 hover:text-white cursor-pointer text-xs font-bold">✕</button>
+      </div>
+      <div id="gallery-detail-list" class="flex-1 overflow-y-auto bg-[#0B1120] border border-[#23304C] rounded-xl divide-y divide-[#23304C]/70 mb-4"></div>
+      <div class="flex gap-2">
+        <button type="button" onclick="closeGalleryDetailModal()" class="flex-1 bg-[#0B1120] hover:bg-slate-800 text-white font-bold text-xs sm:text-sm py-2.5 rounded-xl border border-[#23304C] cursor-pointer">Tutup</button>
+        <button id="gallery-detail-enter-btn" type="button" class="flex-1 bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 rounded-xl cursor-pointer">Masuk Kelas Ini</button>
       </div>
     </div>
   </div>

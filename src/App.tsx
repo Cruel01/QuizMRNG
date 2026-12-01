@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { DoorOpen, ShieldCheck, X } from 'lucide-react';
 import { AdminDashboard } from './components/AdminDashboard';
+import { ClassGalleryScreen } from './components/ClassGalleryScreen';
 import { IslandMinigameModal, type IslandMinigameReward } from './components/IslandMinigameModal';
 import { LeaderboardScreen } from './components/LeaderboardScreen';
 import { LiveLeaderboardModal } from './components/LiveLeaderboardModal';
@@ -9,6 +10,7 @@ import { LobbyScreen } from './components/LobbyScreen';
 import { QuizScreen, type QuestionFeedbackState } from './components/QuizScreen';
 import { WaitingRoomScreen } from './components/WaitingRoomScreen';
 import {
+  buildCompletedClassSummary,
   calculateEarnedPoints,
   computeShuffledOrder,
   createStartedSessionState,
@@ -29,6 +31,7 @@ import {
   isPowerupEnabled,
   isSessionTimeExpired,
   isStreakRewardActive,
+  mergeCompletedClassSummaries,
   parseClassGateInput,
   pickSabotageTarget,
   prepareQuizDeck,
@@ -46,11 +49,13 @@ import {
   joinWaitingRoomCloud,
   leaveWaitingRoomCloud,
   resetCloudLeaderboard,
+  saveCompletedClassToCloud,
   saveQuestionsToCloud,
   saveQuizSettingsToCloud,
   saveScoreToCloud,
   saveSessionStateToCloud,
   sendSabotageToCloud,
+  subscribeCompletedClassesCloud,
   unregisterActivePlayerCloud,
   upsertActivePlayerCloud,
 } from './quiz/firebaseSync';
@@ -78,6 +83,7 @@ import {
 import type {
   ActivePlayer,
   CloudStatus,
+  CompletedClassSummary,
   InProgressState,
   PlayerRecord,
   PowerupId,
@@ -96,6 +102,7 @@ const CUSTOM_QUESTIONS_STORAGE_KEY_PREFIX = 'quiz_custom_questions_v2_';
 const SETTINGS_STORAGE_KEY_PREFIX = 'quiz_settings_v1_';
 const IN_PROGRESS_KEY_PREFIX = 'quiz_in_progress_v1_';
 const ROOM_CODE_STORAGE_KEY = 'quiz_active_room_code_v1';
+const CLASS_GALLERY_STORAGE_KEY = 'quiz_completed_classes_gallery_v1';
 
 function readInitialRoomCode(): string {
   try {
@@ -188,6 +195,31 @@ export default function App() {
   const [waitingPlayers, setWaitingPlayers] = useState<WaitingPlayer[]>([]);
   const [activePlayers, setActivePlayers] = useState<ActivePlayer[]>([]);
   const [leaderboard, setLeaderboard] = useState<PlayerRecord[]>([]);
+  const [localCompletedClasses, setLocalCompletedClasses] = useState<
+    CompletedClassSummary[]
+  >(() => {
+    const raw = safeGetStorage(CLASS_GALLERY_STORAGE_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed as CompletedClassSummary[];
+      } catch {
+        // ignore
+      }
+    }
+    return [];
+  });
+  const [cloudCompletedClasses, setCloudCompletedClasses] = useState<
+    CompletedClassSummary[]
+  >([]);
+  const completedClasses = useMemo(
+    () =>
+      mergeCompletedClassSummaries(
+        cloudCompletedClasses,
+        localCompletedClasses
+      ),
+    [cloudCompletedClasses, localCompletedClasses]
+  );
 
   // Device lock & saved record (scoped per room)
   const completedRecordKey = `quiz_completed_record_${storageScope}_${deviceId}`;
@@ -340,8 +372,17 @@ export default function App() {
 
   const voyageProgress = useMemo(() => {
     if (settings.gameplayMode !== 'voyage') return null;
-    return getVoyageProgressState(playerHistory.length, playDeck.length);
-  }, [settings.gameplayMode, playerHistory.length, playDeck.length]);
+    return getVoyageProgressState(
+      playerHistory.length,
+      playDeck.length,
+      visitedIslands
+    );
+  }, [
+    settings.gameplayMode,
+    playerHistory.length,
+    playDeck.length,
+    visitedIslands,
+  ]);
 
   const notify = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -746,6 +787,48 @@ export default function App() {
 
     return unsub;
   }, [completedRecordKey, deviceId, notify, roomCode, storageScope]);
+
+  // Global subscription for Galeri Kelas Selesai across all rooms
+  useEffect(() => {
+    return subscribeCompletedClassesCloud((items) => {
+      setCloudCompletedClasses(items);
+    });
+  }, []);
+
+  const archiveCurrentClassToGallery = useCallback(
+    (
+      sessionOverride?: SessionState,
+      recordsOverride?: PlayerRecord[]
+    ) => {
+      const targetSession = sessionOverride || sessionStateRef.current;
+      const targetRecords = recordsOverride || leaderboard;
+      const summary = buildCompletedClassSummary({
+        roomCode,
+        sessionState: targetSession,
+        settings,
+        leaderboard: targetRecords,
+        totalQuestions: playDeck.length || questions.length,
+      });
+      setLocalCompletedClasses((prev) => {
+        const next = mergeCompletedClassSummaries([summary], prev);
+        safeSetStorage(CLASS_GALLERY_STORAGE_KEY, JSON.stringify(next));
+        return next;
+      });
+      saveCompletedClassToCloud(summary);
+    },
+    [leaderboard, playDeck.length, questions.length, roomCode, settings]
+  );
+
+  // Auto-keep gallery summary synced whenever an ended/expired session receives finished participant scores
+  useEffect(() => {
+    if (isAutostartDemoRef.current) return;
+    if (
+      sessionMode === 'ended' ||
+      (isSessionTimeExpired(sessionState, settings) && leaderboard.length > 0)
+    ) {
+      archiveCurrentClassToGallery(sessionState, leaderboard);
+    }
+  }, [archiveCurrentClassToGallery, leaderboard, sessionMode, sessionState, settings]);
 
   // Auto-start when Admin presses Start (Mulai Live or Mulai Mode Bebas) while player is in Waiting Room
   useEffect(() => {
@@ -1639,8 +1722,9 @@ export default function App() {
     };
     setSessionState(endedState);
     saveSessionStateToCloud(endedState);
+    archiveCurrentClassToGallery(endedState, leaderboard);
     notify(
-      'Sesi kuis diakhiri Admin! Hasil peserta dikumpulkan dan leaderboard tetap tersimpan.'
+      'Sesi kuis diakhiri Admin! Hasil peserta dikumpulkan ke leaderboard & Galeri Kelas.'
     );
   };
 
@@ -1716,7 +1800,10 @@ export default function App() {
     notify(msgs[newMode]);
   };
 
-  const handleResetSessionMode = () => {
+  const handleResetSessionMode = (alsoResetLeaderboard: boolean = true) => {
+    if (leaderboard.length > 0) {
+      archiveCurrentClassToGallery(sessionState, leaderboard);
+    }
     const resetRunId = `reset-${Date.now()}`;
     const resetState: SessionState = {
       mode: 'unconfigured',
@@ -1728,7 +1815,17 @@ export default function App() {
     setSessionRemainingSeconds(null);
     saveSessionStateToCloud(resetState);
     clearActiveSessionPlayersCloud();
-    notify('Mode sesi dikembalikan ke Menunggu Admin.');
+
+    if (alsoResetLeaderboard) {
+      safeRemoveStorage(completedRecordKey);
+      if (!roomCode) safeRemoveStorage('quiz_completed_record_' + deviceId);
+      setSavedRecord(null);
+      setLeaderboard([]);
+      resetCloudLeaderboard();
+      notify('Mode sesi & leaderboard direset ke Menunggu Admin.');
+    } else {
+      notify('Mode sesi dikembalikan ke Menunggu Admin (leaderboard dipertahankan).');
+    }
   };
 
   const syncQuestions = (nextList: Question[]) => {
@@ -1877,6 +1974,35 @@ export default function App() {
               onOpenLeaderboard={() => {
                 setShowConfetti(false);
                 setScreen('leaderboard');
+              }}
+              completedClasses={completedClasses}
+              onOpenGallery={() => {
+                setShowConfetti(false);
+                setScreen('gallery');
+              }}
+              onSelectCompletedClassRoom={(targetRoom) => {
+                handleSwitchRoom(targetRoom);
+                setRoomGateUnlocked(true);
+                setScreen('lobby');
+                notify(
+                  `Masuk ke kelas ${targetRoom ? `#${targetRoom}` : 'Umum'}`
+                );
+              }}
+            />
+          )}
+
+          {screen === 'gallery' && (
+            <ClassGalleryScreen
+              completedClasses={completedClasses}
+              currentRoomCode={roomCode}
+              onBack={() => setScreen('lobby')}
+              onOpenRoom={(targetRoom) => {
+                handleSwitchRoom(targetRoom);
+                setRoomGateUnlocked(true);
+                setScreen('lobby');
+                notify(
+                  `Masuk ke kelas ${targetRoom ? `#${targetRoom}` : 'Umum'}`
+                );
               }}
             />
           )}

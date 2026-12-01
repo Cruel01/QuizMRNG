@@ -5,6 +5,7 @@ import {
   Clock,
   Compass,
   DoorOpen,
+  LayoutGrid,
   Lock,
   PawPrint,
   Play,
@@ -37,6 +38,7 @@ import { POWERUP_CATALOG } from '../quiz/questions';
 import { playPopClickFx } from '../quiz/soundFx';
 import type {
   ActivePlayer,
+  CompletedClassSummary,
   InProgressState,
   PlayerRecord,
   PowerupId,
@@ -84,6 +86,9 @@ interface LobbyScreenProps {
   onResumeProgress: () => void;
   onDiscardProgress: () => void;
   onOpenLeaderboard: () => void;
+  completedClasses: CompletedClassSummary[];
+  onOpenGallery: () => void;
+  onSelectCompletedClassRoom: (roomCode: string) => void;
 }
 
 function renderPowerupGlyph(id: PowerupId) {
@@ -135,6 +140,9 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   onResumeProgress,
   onDiscardProgress,
   onOpenLeaderboard,
+  completedClasses,
+  onOpenGallery,
+  onSelectCompletedClassRoom,
 }) => {
   const [lobbyTab, setLobbyTab] = useState<'categories' | 'powerups'>(
     'categories'
@@ -299,6 +307,20 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           )}
 
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              data-testid="btn-open-gallery"
+              onClick={() => {
+                playPopClickFx();
+                onOpenGallery();
+              }}
+              title="Lihat Galeri Kelas yang Telah Selesai"
+              className="arcade-btn px-2.5 py-1.5 rounded-lg bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-xs font-bold text-amber-300 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>Galeri Kelas ({completedClasses.length})</span>
+            </button>
+
             {roomGateUnlocked && (
               <button
                 type="button"
@@ -340,6 +362,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
 
       {/* GERBANG KODE KELAS: Wajib Memasukkan Kode Kelas Sebelum Mengakses Kuis */}
       {!roomGateUnlocked ? (
+        <>
         <div
           data-testid="room-code-gate"
           className="max-w-lg mx-auto bg-[#0B1120] border border-sky-400/35 rounded-2xl p-6 sm:p-7 text-center space-y-4"
@@ -404,6 +427,55 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
             </button>
           </form>
         </div>
+
+        {completedClasses.length > 0 && (
+          <div className="mt-6 space-y-3" data-testid="lobby-completed-classes-preview">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs sm:text-sm font-bold text-slate-200 inline-flex items-center gap-1.5">
+                <Trophy className="w-4 h-4 text-amber-400" />
+                <span>Kelas yang Sebelumnya Selesai ({completedClasses.length})</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  playPopClickFx();
+                  onOpenGallery();
+                }}
+                className="text-xs font-bold text-amber-300 hover:text-amber-200 underline cursor-pointer"
+              >
+                Buka Mode Galeri &amp; Kotak Memanjang →
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {completedClasses.slice(0, 4).map((cls) => (
+                <div
+                  key={cls.id}
+                  className="bg-[#0B1120] border border-[#23304C] rounded-xl p-3.5 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="font-mono-num font-extrabold text-xs text-sky-300 truncate">
+                      {cls.displayRoom}
+                    </div>
+                    <div className="text-[11px] text-slate-400 mt-0.5 truncate">
+                      {cls.participantCount} peserta · Juara: {cls.topPlayerName} ({cls.topScore})
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playPopClickFx();
+                      onSelectCompletedClassRoom(cls.roomCode);
+                    }}
+                    className="bg-[#131C31] hover:bg-slate-800 border border-[#23304C] text-slate-100 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer shrink-0"
+                  >
+                    Masuk
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        </>
       ) : (
         <>
           {/* Tab Interaktif: Kategori Soal vs Panduan Buff & Debuff */}
@@ -890,8 +962,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                       htmlFor="player-team-name"
                       className="block text-xs sm:text-sm font-semibold text-sky-300 mb-1.5"
                     >
-                      Nama Tim / Kapal{' '}
-                      {effectivePartMode === 'team' ? '(Wajib)' : '(Opsional)'}
+                      Nama Tim / Kapal (Wajib)
                     </label>
                     <input
                       id="player-team-name"

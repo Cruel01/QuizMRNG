@@ -99,7 +99,7 @@ interface AdminDashboardProps {
   activePlayers: ActivePlayer[];
   onSetSessionMode: (mode: SessionMode) => void;
   onEndSession: () => void;
-  onResetSessionMode: () => void;
+  onResetSessionMode: (alsoResetLeaderboard: boolean) => void;
   onUpdateSettings: (next: QuizSettings) => void;
   onSwitchRoom: (nextRoom: string) => void;
   onResetDefaultQuestions: () => void;
@@ -145,6 +145,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     number | null
   >(null);
   const [confirmResetAll, setConfirmResetAll] = useState(false);
+  const [confirmResetModeOpen, setConfirmResetModeOpen] = useState(false);
+  const [resetModeAlsoClearLb, setResetModeAlsoClearLb] = useState(true);
 
   // Settings & Room local draft inputs
   const [pinDraft, setPinDraft] = useState(settings.adminPin || '6767');
@@ -1048,7 +1050,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 disabled={!roomConfirmed}
                 onClick={() => {
                   playPopClickFx();
-                  onResetSessionMode();
+                  setResetModeAlsoClearLb(true);
+                  setConfirmResetModeOpen(true);
                 }}
                 className={`px-4 py-2.5 rounded-lg text-xs font-bold border inline-flex items-center gap-1.5 whitespace-nowrap ${
                   !roomConfirmed
@@ -3038,6 +3041,75 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 className="flex-1 bg-rose-500 hover:bg-rose-400 text-white font-extrabold py-2.5 rounded-lg cursor-pointer"
               >
                 Ya, Hapus Semua
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Konfirmasi Reset Mode (Mereset Mode & Opsional Leaderboard) */}
+      {confirmResetModeOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-reset-mode-title"
+          data-testid="modal-confirm-reset-mode"
+          className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+        >
+          <div className="bg-[#131C31] border border-rose-500/35 rounded-2xl p-6 max-w-md w-full text-center shadow-2xl space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-400/30 text-rose-300 flex items-center justify-center mx-auto">
+              <RotateCcw className="w-6 h-6" />
+            </div>
+            <div>
+              <h3
+                id="confirm-reset-mode-title"
+                className="text-lg font-extrabold text-white mb-1.5"
+              >
+                Anda yakin ingin mereset mode ini?
+              </h3>
+              <p className="text-xs sm:text-sm text-rose-200 font-semibold mb-1.5">
+                Mereset mode dapat menyebabkan leaderboard ter-reset juga.
+              </p>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Status sesi, ruang tunggu, dan peserta aktif akan dikembalikan ke{' '}
+                <strong>Menunggu Admin</strong>. Jika sudah ada peserta yang
+                selesai, hasil kelas akan diarsipkan ke{' '}
+                <strong className="text-amber-300">Galeri Kelas</strong> terlebih
+                dahulu.
+              </p>
+            </div>
+
+            <label className="flex items-start gap-2.5 text-left p-3 rounded-xl bg-[#0B1120] border border-[#23304C] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={resetModeAlsoClearLb}
+                onChange={(e) => setResetModeAlsoClearLb(e.target.checked)}
+                className="mt-0.5 rounded accent-rose-500 cursor-pointer"
+              />
+              <span className="text-xs text-slate-200 leading-snug">
+                <strong>Ikut reset leaderboard &amp; kunci perangkat</strong> pada
+                ruangan ini agar sesi baru dimulai dari nol.
+              </span>
+            </label>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmResetModeOpen(false)}
+                className="flex-1 bg-[#0B1120] hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl border border-[#23304C] cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const clearLb = resetModeAlsoClearLb;
+                  setConfirmResetModeOpen(false);
+                  onResetSessionMode(clearLb);
+                }}
+                className="flex-1 bg-rose-500 hover:bg-rose-400 text-white font-extrabold py-2.5 rounded-xl cursor-pointer"
+              >
+                Ya, Reset Mode
               </button>
             </div>
           </div>

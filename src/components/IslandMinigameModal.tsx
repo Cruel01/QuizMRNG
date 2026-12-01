@@ -120,20 +120,68 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
       aria-labelledby="island-minigame-title"
       className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4"
     >
-      <div className="bg-[#131C31] border border-amber-400/40 rounded-2xl p-6 sm:p-7 max-w-md w-full shadow-2xl text-center">
-        <div className="w-12 h-12 rounded-2xl bg-sky-400/15 border border-sky-400/35 text-sky-300 flex items-center justify-center mx-auto mb-3 anim-ship-bob">
-          <Anchor className="w-6 h-6" />
+      <div className="bg-[#131C31] border border-amber-400/40 rounded-2xl overflow-hidden max-w-md w-full shadow-2xl text-center">
+        {/* Lightweight coastal horizon strip */}
+        <div
+          aria-hidden="true"
+          className="relative h-20 bg-gradient-to-b from-[#081326] via-[#0B2542] to-[#0E3A5C] border-b border-sky-400/20 overflow-hidden flex items-center justify-center"
+        >
+          <svg
+            viewBox="0 0 320 64"
+            preserveAspectRatio="none"
+            className="absolute inset-0 w-full h-full pointer-events-none"
+          >
+            <g className="anim-wind-drift">
+              <path
+                d="M24 18 H 64 Q 70 18 68 14"
+                fill="none"
+                stroke="#7dd3fc"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+                opacity="0.55"
+              />
+            </g>
+            <g className="anim-wind-drift-delayed">
+              <path
+                d="M210 15 H 248 Q 254 15 252 11"
+                fill="none"
+                stroke="#bae6fd"
+                strokeWidth="1.1"
+                strokeLinecap="round"
+                opacity="0.45"
+              />
+            </g>
+          </svg>
+
+          <div className="absolute inset-x-0 bottom-0 h-5 overflow-hidden pointer-events-none">
+            <svg
+              viewBox="0 0 240 20"
+              preserveAspectRatio="none"
+              className="w-[200%] h-full anim-wave-slide"
+            >
+              <path
+                d="M0 8 Q 15 2 30 8 T 60 8 T 90 8 T 120 8 T 150 8 T 180 8 T 210 8 T 240 8 V 20 H 0 Z"
+                fill="#38bdf8"
+                fillOpacity="0.3"
+              />
+            </svg>
+          </div>
+
+          <div className="relative z-10 w-12 h-12 rounded-2xl bg-sky-400/15 border border-sky-300/40 text-sky-200 flex items-center justify-center shadow-lg anim-ship-bob">
+            <Anchor className="w-6 h-6" />
+          </div>
         </div>
 
-        <div className="text-[11px] font-mono-num font-extrabold uppercase tracking-wider text-amber-300 mb-1">
-          Berlabuh di Pulau {island.islandNumber} · Checkpoint #{island.questionNumber}
-        </div>
-        <h3
-          id="island-minigame-title"
-          className="text-xl font-extrabold text-white mb-1"
-        >
-          {island.name}
-        </h3>
+        <div className="p-6 sm:p-7">
+          <div className="text-[11px] font-mono-num font-extrabold uppercase tracking-wider text-amber-300 mb-1">
+            Berlabuh di Pulau {island.islandNumber} · Checkpoint #{island.questionNumber}
+          </div>
+          <h3
+            id="island-minigame-title"
+            className="text-xl font-extrabold text-white mb-1"
+          >
+            {island.name}
+          </h3>
 
         {!reward ? (
           <div className="mt-4">
@@ -290,6 +338,7 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
             </button>
           </div>
         )}
+        </div>
       </div>
     </div>
   );

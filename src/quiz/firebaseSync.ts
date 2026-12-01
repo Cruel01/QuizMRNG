@@ -14,6 +14,7 @@ import { DEFAULT_FIREBASE_APP_ID, getRoomFirebaseAppId } from './engine';
 import type {
   ActivePlayer,
   CloudStatus,
+  CompletedClassSummary,
   PlayerRecord,
   Question,
   QuizSettings,
@@ -475,6 +476,102 @@ export async function resetCloudLeaderboard(): Promise<void> {
     const dels: Promise<void>[] = [];
     snap.forEach((d) => dels.push(deleteDoc(d.ref)));
     await Promise.all(dels);
+  } catch {
+    // ignore
+  }
+}
+
+function getOrInitFirestore(): Firestore | null {
+  if (dbInstance) return dbInstance;
+  try {
+    const app =
+      getApps().length > 0 ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
+    dbInstance = getFirestore(app);
+    return dbInstance;
+  } catch {
+    return null;
+  }
+}
+
+export function subscribeCompletedClassesCloud(
+  onUpdate: (items: CompletedClassSummary[]) => void
+): () => void {
+  const db = getOrInitFirestore();
+  if (!db) return () => {};
+  let unsub: (() => void) | null = null;
+  try {
+    const colRef = collection(
+      db,
+      'artifacts',
+      DEFAULT_FIREBASE_APP_ID,
+      'public',
+      'data',
+      'class_gallery'
+    );
+    unsub = onSnapshot(
+      colRef,
+      (snap) => {
+        const items: CompletedClassSummary[] = [];
+        snap.forEach((d) => {
+          const data = d.data() as CompletedClassSummary;
+          if (data && data.id) items.push(data);
+        });
+        items.sort((a, b) => (b.finishedAt || 0) - (a.finishedAt || 0));
+        onUpdate(items);
+      },
+      () => {
+        // ignore gallery permission/network issue
+      }
+    );
+  } catch {
+    // ignore
+  }
+  return () => {
+    if (unsub) {
+      try {
+        unsub();
+      } catch {
+        // ignore
+      }
+    }
+  };
+}
+
+export async function saveCompletedClassToCloud(
+  summary: CompletedClassSummary
+): Promise<void> {
+  const db = getOrInitFirestore();
+  if (!db || !summary.id) return;
+  try {
+    const ref = doc(
+      db,
+      'artifacts',
+      DEFAULT_FIREBASE_APP_ID,
+      'public',
+      'data',
+      'class_gallery',
+      summary.id
+    );
+    await setDoc(ref, stripUndefined(summary));
+  } catch {
+    // ignore
+  }
+}
+
+export async function deleteCompletedClassFromCloud(id: string): Promise<void> {
+  const db = getOrInitFirestore();
+  if (!db || !id) return;
+  try {
+    const ref = doc(
+      db,
+      'artifacts',
+      DEFAULT_FIREBASE_APP_ID,
+      'public',
+      'data',
+      'class_gallery',
+      id
+    );
+    await deleteDoc(ref);
   } catch {
     // ignore
   }

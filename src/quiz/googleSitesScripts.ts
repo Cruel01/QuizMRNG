@@ -14,6 +14,7 @@ export function buildGoogleSitesScripts(
     var STALE_ACTIVE_PLAYER_MS = 30 * 60 * 1000;
     var MUTE_STORAGE_KEY = 'quiz_sfx_muted_v1';
     var ROOM_CODE_STORAGE_KEY = 'quiz_active_room_code_v1';
+    var CLASS_GALLERY_STORAGE_KEY = 'quiz_completed_classes_gallery_v1';
 
     var ALL_POWERUP_IDS = ['DOUBLE_SCORE', 'FIFTY_FIFTY', 'SHIELD', 'FREEZE_LEADER', 'GLITCH_SHUFFLE', 'TORNADO'];
     var POWERUPS = {
@@ -172,6 +173,10 @@ export function buildGoogleSitesScripts(
     var adminTab = 'session';
     var adminRoomConfirmed = false;
     var reviewFilter = 'all';
+    var cloudClassGallery = [];
+    var completedClassesGallery = [];
+    var galleryLayoutMode = 'gallery';
+    var activeGalleryDetailId = null;
 
     var playDeck = questions.slice();
     var playerName = '';
@@ -354,7 +359,7 @@ export function buildGoogleSitesScripts(
 
     function showScreen(name) {
       activeScreen = name;
-      var ids = ['lobby', 'waiting', 'quiz', 'leaderboard', 'admin'];
+      var ids = ['lobby', 'gallery', 'waiting', 'quiz', 'leaderboard', 'admin'];
       for (var i = 0; i < ids.length; i++) {
         var sec = document.getElementById(ids[i] === 'lobby' ? 'screen-start' : 'screen-' + ids[i]);
         if (sec) sec.classList.toggle('hidden', ids[i] !== name);
@@ -594,6 +599,7 @@ export function buildGoogleSitesScripts(
           updateLobbyUI();
           if (activeScreen === 'leaderboard') renderLeaderboardScreen();
         }
+        if (cloudLeaderboard.length > 0) archiveCurrentClassToGallery();
       }
     }
     function ensureSessionCountdownInterval() {
@@ -630,18 +636,21 @@ export function buildGoogleSitesScripts(
       }
       return cps;
     }
-    function getVoyageProgressState(answeredCnt, totalQ) {
+    function getVoyageProgressState(answeredCnt, totalQ, visitedList) {
       var safeTotal = Math.max(1, Math.floor(Number(totalQ) || 1));
       var safeAns = Math.max(0, Math.min(safeTotal, Math.floor(answeredCnt || 0)));
+      var visited = Array.isArray(visitedList) ? visitedList : [];
       var cps = buildVoyageCheckpoints(safeTotal);
       var totalIslands = cps.length;
       var completedIslands = 0;
-      var dockedIsland = null;
+      var rawDocked = null;
       for (var i = 0; i < cps.length; i++) {
         if (safeAns >= cps[i].questionNumber) completedIslands++;
-        if (safeAns > 0 && cps[i].questionNumber === safeAns) dockedIsland = cps[i];
+        if (safeAns > 0 && cps[i].questionNumber === safeAns) rawDocked = cps[i];
       }
-      var curLeg = Math.min(totalIslands - 1, completedIslands >= totalIslands ? totalIslands - 1 : completedIslands);
+      var hasVisitedDocked = Boolean(rawDocked && visited.indexOf(rawDocked.islandNumber) !== -1);
+      var dockedIsland = (hasVisitedDocked && safeAns < safeTotal) ? null : rawDocked;
+      var curLeg = dockedIsland ? dockedIsland.islandIndex : Math.min(totalIslands - 1, completedIslands >= totalIslands ? totalIslands - 1 : completedIslands);
       var target = cps[curLeg] || null;
       var legStart = target ? target.legStartQuestion - 1 : 0;
       var legEnd = target ? target.questionNumber : safeTotal;
@@ -828,10 +837,263 @@ export function buildGoogleSitesScripts(
       }).join('');
     }
 
+    function loadLocalClassGallery() {
+      var raw = safeGetStorage(CLASS_GALLERY_STORAGE_KEY);
+      if (!raw) return [];
+      try {
+        var parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) { return []; }
+    }
+    function saveLocalClassGallery(items) {
+      try { safeSetStorage(CLASS_GALLERY_STORAGE_KEY, JSON.stringify((items || []).slice(0, 60))); } catch (e) {}
+    }
+    function buildCompletedClassSummary(roomCode, sessionObj, cfg, lb, totalQ, finishedAt) {
+      var cleanRoom = sanitizeRoomCode(roomCode || '');
+      var isDef = !cleanRoom || cleanRoom === 'UMUM' || cleanRoom === 'DEFAULT';
+      var normRoom = isDef ? '' : cleanRoom;
+      var scopeKey = normRoom || 'UMUM';
+      var runId = String((sessionObj && sessionObj.runId) || 'default').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'default';
+      var sorted = (lb || []).slice().sort(function(a, b) { return (b.score || 0) - (a.score || 0); });
+      var cnt = sorted.length;
+      var topScore = cnt > 0 ? (sorted[0].score || 0) : 0;
+      var sumScore = sorted.reduce(function(acc, r) { return acc + (r.score || 0); }, 0);
+      var avgScore = cnt > 0 ? Math.round(sumScore / cnt) : 0;
+      var topPlayerName = cnt > 0 ? (sorted[0].name || '-') : '-';
+      var safeTotalQ = Math.max(1, Math.floor(Number(totalQ) || 1));
+      var rawDur = (sessionObj && sessionObj.durationMinutes !== undefined) ? sessionObj.durationMinutes : (cfg && cfg.quizDurationMinutes);
+      var durMins = Math.max(0, Math.floor(Number(rawDur) || 0));
+      var finTs = finishedAt || (sessionObj && sessionObj.endedAt) || (sessionObj && sessionObj.updatedAt) || Date.now();
+      return {
+        id: scopeKey + '__' + runId,
+        roomCode: normRoom,
+        displayRoom: normRoom ? ('#' + normRoom) : 'UMUM',
+        runId: runId,
+        gameplayMode: (cfg && cfg.gameplayMode === 'voyage') ? 'voyage' : 'classic',
+        durationMinutes: durMins,
+        totalQuestions: safeTotalQ,
+        participantCount: cnt,
+        topScore: topScore,
+        avgScore: avgScore,
+        topPlayerName: topPlayerName,
+        topPlayers: sorted.slice(0, 10).map(function(r) {
+          return {
+            name: r.name,
+            teamName: r.teamName || '',
+            score: r.score || 0,
+            correct: r.correct || 0,
+            totalQuestions: r.totalQuestions || safeTotalQ
+          };
+        }),
+        finishedAt: finTs
+      };
+    }
+    function mergeCompletedClassSummaries(cloudItems, localItems) {
+      var map = {};
+      var order = [];
+      var combined = (localItems || []).concat(cloudItems || []);
+      for (var i = 0; i < combined.length; i++) {
+        var item = combined[i];
+        if (!item || !item.id) continue;
+        var prev = map[item.id];
+        if (!prev || (item.participantCount || 0) > (prev.participantCount || 0) || ((item.participantCount || 0) === (prev.participantCount || 0) && (item.finishedAt || 0) >= (prev.finishedAt || 0))) {
+          if (!prev) order.push(item.id);
+          map[item.id] = item;
+        }
+      }
+      return order.map(function(id) { return map[id]; }).sort(function(a, b) { return (b.finishedAt || 0) - (a.finishedAt || 0); });
+    }
+    function archiveCurrentClassToGallery() {
+      if (isAutostartDemo) return;
+      var summary = buildCompletedClassSummary(activeRoomCode, currentSessionState, settings, cloudLeaderboard, questions.length, (currentSessionState && currentSessionState.endedAt) || Date.now());
+      completedClassesGallery = mergeCompletedClassSummaries(cloudClassGallery, [summary].concat(loadLocalClassGallery()));
+      saveLocalClassGallery(completedClassesGallery);
+      renderLobbyGalleryPreview();
+      if (activeScreen === 'gallery') renderGalleryScreen();
+      if (window.saveCompletedClassToCloud) window.saveCompletedClassToCloud(summary);
+    }
+    function formatGalleryDateTime(ts) {
+      try {
+        return new Date(ts).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      } catch (e) { return '-'; }
+    }
+    function renderLobbyGalleryPreview() {
+      var countEl = document.getElementById('lobby-gallery-count');
+      if (countEl) countEl.textContent = String(completedClassesGallery.length);
+      var wrap = document.getElementById('lobby-completed-classes-preview');
+      var grid = document.getElementById('lobby-completed-classes-preview-grid');
+      if (!wrap || !grid) return;
+      if (roomGateUnlocked || completedClassesGallery.length === 0) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      grid.innerHTML = completedClassesGallery.slice(0, 4).map(function(item) {
+        var isVoy = item.gameplayMode === 'voyage';
+        return '<div class="bg-[#0B1120] border border-[#23304C] hover:border-amber-400/50 rounded-xl p-4 flex flex-col justify-between gap-3 transition-colors">' +
+          '<div class="flex items-start justify-between gap-2">' +
+            '<div class="min-w-0">' +
+              '<div class="flex items-center gap-2">' +
+                '<span class="font-mono-num font-extrabold text-sm text-white">' + escapeHtml(item.displayRoom) + '</span>' +
+                '<span class="text-[11px] font-bold ' + (isVoy ? 'text-sky-300' : 'text-emerald-300') + '">' + (isVoy ? 'Berlayar' : 'Klasik') + '</span>' +
+              '</div>' +
+              '<div class="text-[11px] text-slate-400 mt-0.5">' + escapeHtml(formatGalleryDateTime(item.finishedAt)) + '</div>' +
+            '</div>' +
+            '<span class="font-mono-num text-xs font-extrabold text-amber-300">' + item.participantCount + ' Peserta</span>' +
+          '</div>' +
+          '<div class="flex items-center justify-between gap-2 pt-2 border-t border-[#23304C]/70 text-xs">' +
+            '<span class="text-slate-300 truncate">Juara: <strong class="text-white">' + escapeHtml(item.topPlayerName) + '</strong> (<span class="font-mono-num text-amber-300">' + item.topScore + '</span>)</span>' +
+            '<button type="button" onclick="playPopClickFx(); openGalleryDetailModal(\'' + escapeHtml(item.id) + '\')" class="text-sky-300 hover:text-sky-200 font-bold shrink-0 cursor-pointer">Detail</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+    function openGalleryScreen() {
+      showScreen('gallery');
+      renderGalleryScreen();
+    }
+    function setGalleryLayoutMode(mode) {
+      galleryLayoutMode = mode === 'wide' ? 'wide' : 'gallery';
+      renderGalleryScreen();
+    }
+    function openGalleryDetailModal(id) {
+      var item = completedClassesGallery.filter(function(c) { return c.id === id; })[0];
+      if (!item) return;
+      activeGalleryDetailId = id;
+      var modal = document.getElementById('modal-gallery-detail');
+      var titleEl = document.getElementById('gallery-detail-title');
+      var metaEl = document.getElementById('gallery-detail-meta');
+      var listEl = document.getElementById('gallery-detail-list');
+      var enterBtn = document.getElementById('gallery-detail-enter-btn');
+      if (titleEl) titleEl.textContent = item.displayRoom;
+      if (metaEl) metaEl.textContent = (item.gameplayMode === 'voyage' ? 'Berlayar Harta Karun' : 'Kuis Klasik') + ' · ' + item.participantCount + ' Peserta · ' + formatGalleryDateTime(item.finishedAt);
+      if (listEl) {
+        if (!item.topPlayers || item.topPlayers.length === 0) {
+          listEl.innerHTML = '<div class="py-6 text-center text-xs text-slate-400">Belum ada skor peserta yang tercatat pada sesi ini.</div>';
+        } else {
+          listEl.innerHTML = item.topPlayers.map(function(p, idx) {
+            return '<div class="flex items-center justify-between gap-3 px-4 py-2.5 text-xs sm:text-sm">' +
+              '<div class="flex items-center gap-2.5 min-w-0">' +
+                '<span class="font-mono-num font-bold w-6 text-slate-300">#' + (idx + 1) + '</span>' +
+                '<div class="min-w-0"><div class="font-bold text-white truncate">' + escapeHtml(p.name) + '</div>' +
+                (p.teamName ? ('<div class="text-[11px] text-sky-300 truncate">Tim ' + escapeHtml(p.teamName) + '</div>') : '') + '</div>' +
+              '</div>' +
+              '<div class="text-right shrink-0 font-mono-num"><div class="font-extrabold text-amber-400">' + p.score + '</div><div class="text-[10px] text-slate-400">' + p.correct + '/' + p.totalQuestions + ' benar</div></div>' +
+            '</div>';
+          }).join('');
+        }
+      }
+      if (enterBtn) {
+        enterBtn.onclick = function() {
+          playPopClickFx();
+          closeGalleryDetailModal();
+          enterRoomFromGallery(item.roomCode);
+        };
+      }
+      if (modal) modal.classList.remove('hidden');
+    }
+    function closeGalleryDetailModal() {
+      activeGalleryDetailId = null;
+      var modal = document.getElementById('modal-gallery-detail');
+      if (modal) modal.classList.add('hidden');
+    }
+    function enterRoomFromGallery(roomCode) {
+      switchRoomScope(roomCode || '');
+      roomGateUnlocked = true;
+      showScreen('lobby');
+      updateLobbyUI();
+      showToast('Masuk ke kelas ' + (roomCode ? ('#' + roomCode) : 'Umum') + '.');
+    }
+    function renderGalleryScreen() {
+      var titleEl = document.getElementById('gallery-screen-title');
+      var btnGrid = document.getElementById('btn-gallery-mode-grid');
+      var btnWide = document.getElementById('btn-gallery-mode-wide');
+      var emptyEl = document.getElementById('gallery-empty-state');
+      var gridEl = document.getElementById('gallery-cards-grid');
+      var qInp = document.getElementById('gallery-search-input');
+      var query = qInp ? String(qInp.value || '').trim().toLowerCase() : '';
+      var isWide = galleryLayoutMode === 'wide';
+
+      if (titleEl) titleEl.textContent = 'Galeri Kelas Selesai (' + completedClassesGallery.length + ')';
+      if (btnGrid && btnWide) {
+        btnGrid.className = 'px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ' + (!isWide ? 'bg-amber-400 text-slate-950' : 'text-slate-300 hover:text-white');
+        btnWide.className = 'px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ' + (isWide ? 'bg-amber-400 text-slate-950' : 'text-slate-300 hover:text-white');
+      }
+
+      var filtered = completedClassesGallery.filter(function(item) {
+        if (!query) return true;
+        var hay = (item.displayRoom + ' ' + item.roomCode + ' ' + item.topPlayerName + ' ' + (item.gameplayMode === 'voyage' ? 'berlayar' : 'klasik')).toLowerCase();
+        return hay.indexOf(query) !== -1;
+      });
+
+      if (!gridEl || !emptyEl) return;
+      if (filtered.length === 0) {
+        emptyEl.classList.remove('hidden');
+        gridEl.classList.add('hidden');
+        gridEl.innerHTML = '';
+        return;
+      }
+      emptyEl.classList.add('hidden');
+      gridEl.classList.remove('hidden');
+      gridEl.className = isWide ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4';
+
+      gridEl.innerHTML = filtered.map(function(item) {
+        var isVoy = item.gameplayMode === 'voyage';
+        if (isWide) {
+          return '<div class="bg-[#0B1120] border border-[#23304C] hover:border-amber-400/50 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors">' +
+            '<div class="flex items-start gap-3.5 min-w-0">' +
+              '<div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 font-mono-num font-extrabold text-xs ' + (isVoy ? 'bg-sky-400/15 border-sky-400/30 text-sky-300' : 'bg-emerald-400/15 border-emerald-400/30 text-emerald-300') + '">' + (isVoy ? 'VOY' : 'KLS') + '</div>' +
+              '<div class="min-w-0">' +
+                '<div class="flex flex-wrap items-center gap-2">' +
+                  '<span class="font-mono-num font-extrabold text-base sm:text-lg text-white">' + escapeHtml(item.displayRoom) + '</span>' +
+                  '<span class="text-xs font-bold ' + (isVoy ? 'text-sky-300' : 'text-emerald-300') + '">' + (isVoy ? 'Berlayar Harta Karun' : 'Kuis Klasik') + '</span>' +
+                '</div>' +
+                '<div class="text-xs text-slate-400 mt-0.5">' + escapeHtml(formatGalleryDateTime(item.finishedAt)) + ' · ' + item.totalQuestions + ' Soal' + (item.durationMinutes > 0 ? (' · ' + item.durationMinutes + ' Menit') : '') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex flex-wrap items-center gap-4 sm:gap-6 text-xs">' +
+              '<div><div class="text-slate-400">Peserta</div><div class="font-mono-num font-extrabold text-white text-sm">' + item.participantCount + '</div></div>' +
+              '<div><div class="text-slate-400">Juara #1</div><div class="font-bold text-amber-300 text-sm truncate max-w-[140px]">' + escapeHtml(item.topPlayerName) + '</div></div>' +
+              '<div><div class="text-slate-400">Skor Tertinggi</div><div class="font-mono-num font-extrabold text-emerald-400 text-sm">' + item.topScore + '</div></div>' +
+            '</div>' +
+            '<div class="flex items-center gap-2 shrink-0">' +
+              '<button type="button" onclick="playPopClickFx(); openGalleryDetailModal(\'' + escapeHtml(item.id) + '\')" class="arcade-btn bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-3.5 py-2 rounded-xl cursor-pointer">Lihat Hasil</button>' +
+              '<button type="button" onclick="playPopClickFx(); enterRoomFromGallery(\'' + escapeHtml(item.roomCode) + '\')" class="bg-[#131C31] hover:bg-slate-800 text-sky-300 border border-[#23304C] font-bold text-xs px-3.5 py-2 rounded-xl cursor-pointer">Masuk Kelas</button>' +
+            '</div>' +
+          '</div>';
+        }
+        return '<div class="bg-[#0B1120] border border-[#23304C] hover:border-amber-400/50 rounded-2xl p-5 flex flex-col justify-between gap-4 transition-colors">' +
+          '<div class="space-y-3">' +
+            '<div class="flex items-start justify-between gap-2">' +
+              '<div>' +
+                '<div class="font-mono-num font-extrabold text-lg text-white">' + escapeHtml(item.displayRoom) + '</div>' +
+                '<div class="text-xs font-bold mt-0.5 ' + (isVoy ? 'text-sky-300' : 'text-emerald-300') + '">' + (isVoy ? 'Berlayar Harta Karun' : 'Kuis Klasik') + '</div>' +
+              '</div>' +
+              '<span class="font-mono-num text-xs font-bold text-slate-300">' + item.participantCount + ' Peserta</span>' +
+            '</div>' +
+            '<div class="grid grid-cols-2 gap-2 bg-[#131C31] border border-[#23304C] rounded-xl p-3 text-xs">' +
+              '<div><div class="text-slate-400">Skor #1</div><div class="font-mono-num font-extrabold text-amber-400 text-sm mt-0.5">' + item.topScore + '</div></div>' +
+              '<div><div class="text-slate-400">Rata-rata</div><div class="font-mono-num font-extrabold text-emerald-400 text-sm mt-0.5">' + item.avgScore + '</div></div>' +
+            '</div>' +
+            '<div class="text-xs text-slate-300 space-y-1">' +
+              '<div class="truncate">Juara: <strong class="text-white">' + escapeHtml(item.topPlayerName) + '</strong></div>' +
+              '<div class="text-[11px] text-slate-400">' + escapeHtml(formatGalleryDateTime(item.finishedAt)) + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="flex gap-2 pt-2 border-t border-[#23304C]/70">' +
+            '<button type="button" onclick="playPopClickFx(); openGalleryDetailModal(\'' + escapeHtml(item.id) + '\')" class="flex-1 arcade-btn bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-2.5 py-2 rounded-xl cursor-pointer whitespace-nowrap">Lihat Hasil</button>' +
+            '<button type="button" onclick="playPopClickFx(); enterRoomFromGallery(\'' + escapeHtml(item.roomCode) + '\')" class="flex-1 bg-[#131C31] hover:bg-slate-800 text-sky-300 border border-[#23304C] font-bold text-xs px-2.5 py-2 rounded-xl cursor-pointer whitespace-nowrap">Masuk Kelas</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+    completedClassesGallery = loadLocalClassGallery();
+
     function updateLobbyUI() {
       applyCompactModeUI();
       renderLobbyCategories();
       renderLobbyPowerups();
+      renderLobbyGalleryPreview();
 
       var gateBox = document.getElementById('lobby-room-gate');
       var unlockedBox = document.getElementById('lobby-unlocked-content');
@@ -1617,9 +1879,22 @@ export function buildGoogleSitesScripts(
         return;
       }
       box.classList.remove('hidden');
-      var vp = getVoyageProgressState(playerHistory.length, playDeck.length);
+      var vp = getVoyageProgressState(playerHistory.length, playDeck.length, visitedIslands);
       var rTeam = getResolvedTeamName();
-      var shipLeft = Math.max(4, Math.min(94, vp.shipPercent));
+      var shipLeft = Math.max(7, Math.min(86, vp.shipPercent));
+      var totalQ = Math.max(1, playDeck.length);
+      var wavePath = 'M0 8 Q 15 2 30 8 T 60 8 T 90 8 T 120 8 T 150 8 T 180 8 T 210 8 T 240 8 V 20 H 0 Z';
+      var buoysHtml = vp.checkpoints.map(function(cp) {
+        var rawPct = (cp.questionNumber / totalQ) * 100;
+        var pct = Math.max(12, Math.min(85, Math.round(rawPct * 0.86 + 6)));
+        var reached = playerHistory.length >= cp.questionNumber;
+        var isTarget = !reached && vp.nextIsland && vp.nextIsland.islandIndex === cp.islandIndex;
+        return '<div class="absolute bottom-[15px] -translate-x-1/2 pointer-events-none" style="left:' + pct + '%">' +
+          (isTarget ? '<span class="absolute -inset-1.5 rounded-full border border-amber-300/70 anim-beacon-ripple"></span>' : '') +
+          '<span class="block w-2.5 h-2.5 rounded-full border ' +
+            (reached ? 'bg-emerald-400 border-emerald-200' : isTarget ? 'bg-amber-400 border-amber-100' : 'bg-[#0B1120] border-sky-400/50') +
+          '"></span></div>';
+      }).join('');
       var stepsHtml = [1, 2, 3].map(function(step) {
         var reached = vp.legStep >= step;
         return '<span class="px-2 py-0.5 rounded font-mono-num text-[10px] font-bold border ' +
@@ -1629,14 +1904,15 @@ export function buildGoogleSitesScripts(
       var islandsHtml = vp.checkpoints.map(function(cp) {
         var visited = playerHistory.length >= cp.questionNumber;
         var isNext = vp.nextIsland && vp.nextIsland.islandNumber === cp.islandNumber;
-        return '<div class="rounded-lg border px-2 py-1.5 text-center transition-colors ' +
+        return '<div class="rounded-lg border px-2 py-1.5 text-left transition-colors ' +
           (visited ? 'bg-emerald-500/15 border-emerald-400/45 text-emerald-300' :
-          isNext ? 'bg-amber-400/15 border-amber-400/50 text-amber-200' :
-          'bg-[#0B1120] border-[#23304C] text-slate-500') + '">' +
+          isNext ? 'bg-sky-500/15 border-sky-400/50 text-sky-200' :
+          'bg-[#0B1120] border-[#23304C] text-slate-400') + '">' +
           '<div class="font-mono-num text-[10px] font-extrabold">P' + cp.islandNumber + ' #' + cp.questionNumber + '</div>' +
-          '<div class="text-[10px] font-semibold truncate">' + escapeHtml(cp.name) + '</div>' +
+          '<div class="text-[10px] font-semibold truncate">' + escapeHtml(cp.name.replace(/^Pulau\s+/i, '')) + '</div>' +
         '</div>';
       }).join('');
+      var gridColsClass = vp.checkpoints.length <= 1 ? 'grid-cols-1' : vp.checkpoints.length === 2 ? 'grid-cols-2' : vp.checkpoints.length === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6';
       box.innerHTML =
         '<div class="flex flex-wrap items-center justify-between gap-2 text-xs">' +
           '<div class="flex items-center gap-2 font-bold text-cyan-300"><span>Peta Pelayaran Harta Karun</span>' +
@@ -1644,14 +1920,27 @@ export function buildGoogleSitesScripts(
           '</div>' +
           '<div class="font-mono-num text-[11px] text-slate-300 font-bold">Pulau ' + vp.completedIslands + '/' + vp.totalIslands + ' · Langkah ' + vp.legStep + '/3</div>' +
         '</div>' +
-        '<div class="relative pt-4 pb-1"><div class="h-2.5 w-full rounded-full bg-[#0B1120] border border-[#23304C] overflow-hidden"><div class="h-full bg-gradient-to-r from-sky-500 via-cyan-400 to-amber-400 transition-all duration-500" style="width:' + vp.shipPercent + '%"></div></div>' +
-          '<div class="absolute -top-0.5 -translate-x-1/2 transition-all duration-500 pointer-events-none" style="left:' + shipLeft + '%"><div class="w-7 h-7 rounded-full bg-amber-400 text-slate-950 border-2 border-[#0B1120] shadow-lg flex items-center justify-center font-black text-xs anim-ship-bob" title="Kapal Kamu">⛵</div></div>' +
+        '<div aria-hidden="true" class="relative h-14 sm:h-16 w-full rounded-xl overflow-hidden border border-sky-400/25 bg-gradient-to-b from-[#081326] via-[#0B223C] to-[#0A314E]">' +
+          '<svg viewBox="0 0 360 56" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none">' +
+            '<g class="anim-wind-drift"><path d="M28 15 H 66 Q 72 15 70 11" fill="none" stroke="#7dd3fc" stroke-width="1.2" stroke-linecap="round" opacity="0.55"/><path d="M36 20 H 58" fill="none" stroke="#bae6fd" stroke-width="1" stroke-linecap="round" opacity="0.35"/></g>' +
+            '<g class="anim-wind-drift-delayed"><path d="M175 13 H 214 Q 221 13 219 9" fill="none" stroke="#7dd3fc" stroke-width="1.2" stroke-linecap="round" opacity="0.5"/></g>' +
+          '</svg>' +
+          '<div class="absolute inset-x-0 bottom-2.5 h-5 overflow-hidden pointer-events-none opacity-65"><svg viewBox="0 0 240 20" preserveAspectRatio="none" class="w-[200%] h-full anim-wave-slide"><path d="' + wavePath + '" fill="#0284c7" fill-opacity="0.45"/></svg></div>' +
+          '<div class="absolute left-5 right-12 bottom-[19px] h-[2px] border-t border-dashed border-sky-300/25"></div>' +
+          '<div class="absolute left-5 bottom-[18px] h-[3px] rounded-full bg-gradient-to-r from-sky-400/30 via-cyan-300/60 to-amber-300/80 transition-all duration-500" style="width:max(0px,calc(' + shipLeft + '% - 1.25rem))"></div>' +
+          buoysHtml +
+          '<div class="absolute right-2 bottom-2.5 w-11 h-11 pointer-events-none flex items-end justify-center"><svg viewBox="0 0 44 40" class="w-full h-full overflow-visible"><g class="anim-palm-sway" style="transform-origin:26px 30px"><path d="M25 30 Q 27 21 24 14" fill="none" stroke="#92400e" stroke-width="2.2" stroke-linecap="round"/><path d="M24 14 Q 17 11 14 16 Q 19 15 24 14 Z" fill="#10b981"/><path d="M24 14 Q 29 9 35 14 Q 29 14 24 14 Z" fill="#34d399"/><path d="M24 14 Q 22 7 28 8 Q 26 11 24 14 Z" fill="#059669"/></g><path d="M7 33 Q 22 22 38 33 Z" fill="#f59e0b" fill-opacity="0.9"/><path d="M16 28 V 18" stroke="#fef3c7" stroke-width="1.4"/><path d="M16 18 L 22 20.5 L 16 23 Z" fill="#fbbf24"/></svg></div>' +
+          '<div class="absolute bottom-[13px] -translate-x-1/2 transition-all duration-500 ease-out pointer-events-none z-10 flex items-end" style="left:' + shipLeft + '%">' +
+            '<div class="anim-wake-pulse -mr-1.5 mb-1 flex items-center gap-0.5"><span class="block w-1.5 h-0.5 rounded-full bg-cyan-200/70"></span><span class="block w-3 h-0.5 rounded-full bg-sky-200/90"></span></div>' +
+            '<svg viewBox="0 0 36 32" class="w-8 h-7 sm:w-9 sm:h-8 anim-ship-bob"><line x1="18" y1="5" x2="18" y2="24" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"/><path d="M18 5 L 24 7 L 18 9 Z" fill="#38bdf8"/><g class="anim-sail-billow" style="transform-origin:18px 14px"><path d="M19 8 Q 29 13 27 21 L 19 21 Z" fill="#fbbf24" stroke="#fef3c7" stroke-width="0.7"/><path d="M17 10 Q 10 15 11 21 L 17 21 Z" fill="#f59e0b" fill-opacity="0.92"/></g><path d="M6 22 H 30 L 26 28 H 10 Z" fill="#b45309" stroke="#fef3c7" stroke-width="0.9" stroke-linejoin="round"/></svg>' +
+          '</div>' +
+          '<div class="absolute inset-x-0 bottom-0 h-4 overflow-hidden pointer-events-none z-20"><svg viewBox="0 0 240 20" preserveAspectRatio="none" class="w-[200%] h-full anim-wave-slide-reverse"><path d="' + wavePath + '" fill="#38bdf8" fill-opacity="0.32"/></svg></div>' +
         '</div>' +
         '<div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">' +
           '<div class="flex items-center gap-1.5">' + stepsHtml + '</div>' +
           (vp.nextIsland ? '<span class="text-slate-300 font-medium">Menuju: <strong class="text-amber-300">' + escapeHtml(vp.nextIsland.name) + '</strong> (Soal #' + vp.nextIsland.questionNumber + ')</span>' : '') +
         '</div>' +
-        '<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-1.5">' + islandsHtml + '</div>';
+        '<div class="grid ' + gridColsClass + ' gap-1.5">' + islandsHtml + '</div>';
     }
 
     function renderQuestionOptions() {
@@ -3198,9 +3487,10 @@ export function buildGoogleSitesScripts(
       currentSessionMode = 'ended';
       currentSessionState = endedState;
       clearInterval(sessionCountdownInterval);
+      archiveCurrentClassToGallery();
       if (window.saveSessionStateToCloud) window.saveSessionStateToCloud(endedState);
       updateLobbyUI();
-      showToast('Sesi kuis diakhiri Admin! Hasil peserta dikumpulkan dan leaderboard tetap tersimpan.');
+      showToast('Sesi kuis diakhiri Admin! Hasil peserta dikumpulkan dan diarsipkan ke Galeri Kelas.');
     }
     function adminSetSessionMode(newMode) {
       playPopClickFx();
@@ -3236,6 +3526,21 @@ export function buildGoogleSitesScripts(
     function adminResetSessionMode() {
       playPopClickFx();
       if (!adminRoomConfirmed) { showToast('Konfirmasi Kode Ruangan di Langkah 1 terlebih dahulu.'); return; }
+      var chk = document.getElementById('reset-mode-clear-lb-checkbox');
+      if (chk) chk.checked = true;
+      var modal = document.getElementById('modal-confirm-reset-mode');
+      if (modal) modal.classList.remove('hidden');
+    }
+    function closeResetModeConfirmModal() {
+      var modal = document.getElementById('modal-confirm-reset-mode');
+      if (modal) modal.classList.add('hidden');
+    }
+    function confirmResetModeAction() {
+      playPopClickFx();
+      var chk = document.getElementById('reset-mode-clear-lb-checkbox');
+      var alsoClearLb = chk ? Boolean(chk.checked) : true;
+      closeResetModeConfirmModal();
+      if (cloudLeaderboard.length > 0) archiveCurrentClassToGallery();
       currentSessionMode = 'unconfigured';
       currentLiveRunId = 'reset-' + Date.now();
       currentSessionState = { mode: 'unconfigured', runId: currentLiveRunId, updatedAt: Date.now() };
@@ -3243,8 +3548,17 @@ export function buildGoogleSitesScripts(
       clearInterval(sessionCountdownInterval);
       if (window.saveSessionStateToCloud) window.saveSessionStateToCloud(currentSessionState);
       if (window.clearActiveSessionPlayersCloud) window.clearActiveSessionPlayersCloud();
+      if (alsoClearLb) {
+        cloudLeaderboard = [];
+        mySavedRecord = null;
+        hasPlayedThisDevice = false;
+        safeRemoveStorage(getCompletedRecordKey());
+        if (window.resetCloudLeaderboard) window.resetCloudLeaderboard();
+        renderAdminStats();
+        renderAdminLiveLeaderboard();
+      }
       updateLobbyUI();
-      showToast('Mode sesi dikembalikan ke Menunggu Admin.');
+      showToast(alsoClearLb ? 'Mode sesi dan leaderboard berhasil direset ke Menunggu Admin.' : 'Mode sesi dikembalikan ke Menunggu Admin (leaderboard tetap dipertahankan).');
     }
 
     function openConfirmActionModal(title, desc, cb) {
@@ -3891,8 +4205,18 @@ export function buildGoogleSitesScripts(
       }
       updateLobbyUI();
       renderLiveLeaderboardModal();
+      if ((currentSessionMode === 'ended' || isSessionTimeExpired()) && cloudLeaderboard.length > 0) {
+        archiveCurrentClassToGallery();
+      }
       if (activeScreen === 'leaderboard') renderLeaderboardScreen();
       if (activeScreen === 'admin') { renderAdminStats(); renderAdminLiveLeaderboard(); }
+    };
+    window.onCloudClassGallery = function(items) {
+      cloudClassGallery = items || [];
+      completedClassesGallery = mergeCompletedClassSummaries(cloudClassGallery, loadLocalClassGallery());
+      saveLocalClassGallery(completedClassesGallery);
+      renderLobbyGalleryPreview();
+      if (activeScreen === 'gallery') renderGalleryScreen();
     };
     window.onCloudQuestions = function(items) {
       if (Array.isArray(items) && items.length > 0) {
@@ -4038,6 +4362,11 @@ export function buildGoogleSitesScripts(
         var auth = getAuth(app);
         db = getFirestore(app);
         try { await signInAnonymously(auth); } catch (e) {}
+        onSnapshot(collection(db, 'artifacts', ${JSON.stringify(defaultAppId)}, 'public', 'data', 'class_gallery'), function(snap) {
+          var gList = [];
+          snap.forEach(function(d) { gList.push(d.data()); });
+          if (window.onCloudClassGallery) window.onCloudClassGallery(gList);
+        });
         subscribeRoom(window.activeRoomCode || '');
       } catch (err) {
         if (window.onCloudStatus) window.onCloudStatus(false, 'Mode Offline / Lokal');
@@ -4093,6 +4422,10 @@ export function buildGoogleSitesScripts(
         var dels = []; snap.forEach(function(d) { dels.push(deleteDoc(d.ref)); });
         await Promise.all(dels);
       } catch (e) {}
+    };
+    window.saveCompletedClassToCloud = async function(summary) {
+      if (!db || !summary || !summary.id) return;
+      try { await setDoc(doc(db, 'artifacts', ${JSON.stringify(defaultAppId)}, 'public', 'data', 'class_gallery', summary.id), stripUndefined(summary)); } catch (e) {}
     };
   </script>
 </body>`;

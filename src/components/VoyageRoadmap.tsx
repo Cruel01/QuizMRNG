@@ -1,5 +1,5 @@
 import React from 'react';
-import { Anchor, Compass, Flag, MapPin, Ship, Users } from 'lucide-react';
+import { Anchor, Compass, Flag, MapPin, Users, Wind } from 'lucide-react';
 import type { ActivePlayer, VoyageProgressState } from '../quiz/types';
 
 interface VoyageRoadmapProps {
@@ -11,6 +11,9 @@ interface VoyageRoadmapProps {
   selfDeviceId: string;
 }
 
+const WAVE_PATH =
+  'M0 8 Q 15 2 30 8 T 60 8 T 90 8 T 120 8 T 150 8 T 180 8 T 210 8 T 240 8 V 20 H 0 Z';
+
 export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
   progress,
   answeredCount,
@@ -19,12 +22,28 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
   activePlayers,
   selfDeviceId,
 }) => {
-  const { checkpoints, completedIslands, legStep, nextIsland, dockedIsland, shipPercent } =
-    progress;
+  const {
+    checkpoints,
+    completedIslands,
+    legStep,
+    nextIsland,
+    dockedIsland,
+    shipPercent,
+  } = progress;
 
   const rivalShips = activePlayers
     .filter((p) => p.deviceId && p.deviceId !== selfDeviceId)
     .slice(0, 3);
+
+  const clampedShipLeft = Math.max(7, Math.min(86, shipPercent));
+  const checkpointGridClass =
+    checkpoints.length <= 1
+      ? 'grid-cols-1'
+      : checkpoints.length === 2
+        ? 'grid-cols-2'
+        : checkpoints.length === 3
+          ? 'grid-cols-3'
+          : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6';
 
   return (
     <div
@@ -33,7 +52,7 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 min-w-0">
-          <Compass className="w-4 h-4 text-sky-400 shrink-0" />
+          <Compass className="w-4 h-4 text-sky-400 shrink-0 anim-float-gentle" />
           <span className="font-bold text-white truncate">
             {dockedIsland
               ? `Berlabuh di Pulau ${dockedIsland.islandNumber}: ${dockedIsland.name}`
@@ -73,27 +92,220 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
         </div>
       </div>
 
-      {/* 3-Step Leg Progress Indicator + Sea Map Track */}
-      <div className="relative pt-3 pb-1 px-2">
-        <div className="relative h-2 rounded-full bg-[#0B1120] border border-[#23304C]">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-sky-500 via-cyan-400 to-amber-400 transition-all duration-300"
-            style={{ width: `${Math.max(4, shipPercent)}%` }}
-          />
-        </div>
-
-        {/* Moving Ship Marker */}
+      {/* Living Nautical Sea Lane Track (100% CSS compositor animations) */}
+      <div className="space-y-2.5">
         <div
-          className="absolute top-0 -translate-x-1/2 transition-all duration-300 pointer-events-none z-10"
-          style={{ left: `${Math.max(3, Math.min(97, shipPercent))}%` }}
+          aria-hidden="true"
+          className="relative h-14 sm:h-16 w-full rounded-xl overflow-hidden border border-sky-400/25 bg-gradient-to-b from-[#081326] via-[#0B223C] to-[#0A314E]"
         >
-          <div className="anim-ship-bob w-6 h-6 rounded-lg bg-amber-400 text-slate-950 flex items-center justify-center shadow-md border border-amber-200">
-            <Ship className="w-3.5 h-3.5" />
+          {/* Distant stars & gentle wind gusts */}
+          <svg
+            viewBox="0 0 360 56"
+            preserveAspectRatio="none"
+            className="absolute inset-0 w-full h-full pointer-events-none"
+          >
+            <circle cx="34" cy="11" r="1" fill="#bae6fd" opacity="0.4" />
+            <circle cx="118" cy="8" r="1.2" fill="#fde68a" opacity="0.35" />
+            <circle cx="226" cy="13" r="1" fill="#bae6fd" opacity="0.35" />
+            <circle cx="305" cy="9" r="1.2" fill="#bae68a" opacity="0.45" />
+            {/* Wind streak 1 */}
+            <g className="anim-wind-drift">
+              <path
+                d="M28 15 H 66 Q 72 15 70 11"
+                fill="none"
+                stroke="#7dd3fc"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+                opacity="0.55"
+              />
+              <path
+                d="M36 20 H 58"
+                fill="none"
+                stroke="#bae6fd"
+                strokeWidth="1"
+                strokeLinecap="round"
+                opacity="0.35"
+              />
+            </g>
+            {/* Wind streak 2 */}
+            <g className="anim-wind-drift-delayed">
+              <path
+                d="M175 13 H 214 Q 221 13 219 9"
+                fill="none"
+                stroke="#7dd3fc"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+                opacity="0.5"
+              />
+              <path
+                d="M188 18 H 208"
+                fill="none"
+                stroke="#bae68a"
+                strokeWidth="0.9"
+                strokeLinecap="round"
+                opacity="0.3"
+              />
+            </g>
+          </svg>
+
+          {/* Back ocean wave swell */}
+          <div className="absolute inset-x-0 bottom-2.5 h-5 overflow-hidden pointer-events-none opacity-65">
+            <svg
+              viewBox="0 0 240 20"
+              preserveAspectRatio="none"
+              className="w-[200%] h-full anim-wave-slide"
+            >
+              <path d={WAVE_PATH} fill="#0284c7" fillOpacity="0.45" />
+            </svg>
+          </div>
+
+          {/* Voyage sea route horizon line + traversed wake tint */}
+          <div className="absolute left-5 right-12 bottom-[19px] h-[2px] border-t border-dashed border-sky-300/25" />
+          <div
+            className="absolute left-5 bottom-[18px] h-[3px] rounded-full bg-gradient-to-r from-sky-400/30 via-cyan-300/60 to-amber-300/80 transition-all duration-500"
+            style={{ width: `max(0px, calc(${clampedShipLeft}% - 1.25rem))` }}
+          />
+
+          {/* Checkpoint buoys along route */}
+          {checkpoints.map((cp) => {
+            const rawPct = (cp.questionNumber / Math.max(1, totalQuestions)) * 100;
+            const pct = Math.max(12, Math.min(85, Math.round(rawPct * 0.86 + 6)));
+            const reached = answeredCount >= cp.questionNumber;
+            const isTarget = !reached && nextIsland?.islandIndex === cp.islandIndex;
+            return (
+              <div
+                key={`buoy-${cp.islandIndex}`}
+                className="absolute bottom-[15px] -translate-x-1/2 pointer-events-none"
+                style={{ left: `${pct}%` }}
+              >
+                {isTarget && (
+                  <span className="absolute -inset-1.5 rounded-full border border-amber-300/70 anim-beacon-ripple" />
+                )}
+                <span
+                  className={`block w-2.5 h-2.5 rounded-full border ${
+                    reached
+                      ? 'bg-emerald-400 border-emerald-200'
+                      : isTarget
+                        ? 'bg-amber-400 border-amber-100'
+                        : 'bg-[#0B1120] border-sky-400/50'
+                  }`}
+                />
+              </div>
+            );
+          })}
+
+          {/* Destination Treasure Island Silhouette with Swaying Palm */}
+          <div className="absolute right-2 bottom-2.5 w-11 h-11 pointer-events-none flex items-end justify-center">
+            <svg viewBox="0 0 44 40" className="w-full h-full overflow-visible">
+              {/* Swaying palm canopy */}
+              <g className="anim-palm-sway" style={{ transformOrigin: '26px 30px' }}>
+                <path
+                  d="M25 30 Q 27 21 24 14"
+                  fill="none"
+                  stroke="#92400e"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M24 14 Q 17 11 14 16 Q 19 15 24 14 Z"
+                  fill="#10b981"
+                />
+                <path
+                  d="M24 14 Q 29 9 35 14 Q 29 14 24 14 Z"
+                  fill="#34d399"
+                />
+                <path
+                  d="M24 14 Q 22 7 28 8 Q 26 11 24 14 Z"
+                  fill="#059669"
+                />
+              </g>
+              {/* Island sand mound */}
+              <path
+                d="M7 33 Q 22 22 38 33 Z"
+                fill="#f59e0b"
+                fillOpacity="0.9"
+              />
+              {/* Treasure flag */}
+              <path d="M16 28 V 18" stroke="#fef3c7" strokeWidth="1.4" />
+              <path d="M16 18 L 22 20.5 L 16 23 Z" fill="#fbbf24" />
+            </svg>
+          </div>
+
+          {/* Player Sailing Ship + Wake */}
+          <div
+            className="absolute bottom-[13px] -translate-x-1/2 transition-all duration-500 ease-out pointer-events-none z-10 flex items-end"
+            style={{ left: `${clampedShipLeft}%` }}
+          >
+            {/* Animated water wake trailing behind ship */}
+            <div className="anim-wake-pulse -mr-1.5 mb-1 flex items-center gap-0.5">
+              <span className="block w-1.5 h-0.5 rounded-full bg-cyan-200/70" />
+              <span className="block w-3 h-0.5 rounded-full bg-sky-200/90" />
+            </div>
+            {/* Rocking Sailboat SVG */}
+            <svg
+              viewBox="0 0 36 32"
+              className="w-8 h-7 sm:w-9 sm:h-8 anim-ship-bob drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)]"
+            >
+              {/* Mast */}
+              <line
+                x1="18"
+                y1="5"
+                x2="18"
+                y2="24"
+                stroke="#fde68a"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+              {/* Pennant */}
+              <path d="M18 5 L 24 7 L 18 9 Z" fill="#38bdf8" />
+              {/* Billowing main sail */}
+              <g className="anim-sail-billow" style={{ transformOrigin: '18px 14px' }}>
+                <path
+                  d="M19 8 Q 29 13 27 21 L 19 21 Z"
+                  fill="#fbbf24"
+                  stroke="#fef3c7"
+                  strokeWidth="0.7"
+                />
+                <path
+                  d="M17 10 Q 10 15 11 21 L 17 21 Z"
+                  fill="#f59e0b"
+                  fillOpacity="0.92"
+                />
+              </g>
+              {/* Wooden hull */}
+              <path
+                d="M6 22 H 30 L 26 28 H 10 Z"
+                fill="#b45309"
+                stroke="#fef3c7"
+                strokeWidth="0.9"
+                strokeLinejoin="round"
+              />
+              {/* Hull stripe */}
+              <line
+                x1="8.5"
+                y1="24.5"
+                x2="27.5"
+                y2="24.5"
+                stroke="#fcd34d"
+                strokeWidth="1"
+              />
+            </svg>
+          </div>
+
+          {/* Front crest wave overlapping waterline */}
+          <div className="absolute inset-x-0 bottom-0 h-4 overflow-hidden pointer-events-none z-20">
+            <svg
+              viewBox="0 0 240 20"
+              preserveAspectRatio="none"
+              className="w-[200%] h-full anim-wave-slide-reverse"
+            >
+              <path d={WAVE_PATH} fill="#38bdf8" fillOpacity="0.32" />
+            </svg>
           </div>
         </div>
 
         {/* Island Checkpoints Row */}
-        <div className="mt-3 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${checkpoints.length}, minmax(0, 1fr))` }}>
+        <div className={`grid gap-1.5 ${checkpointGridClass}`}>
           {checkpoints.map((cp) => {
             const reached = answeredCount >= cp.questionNumber;
             const isCurrentTarget =
@@ -133,9 +345,12 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
       </div>
 
       {/* 3-Step Leg Bar & Rival Ships */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-400">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] text-slate-400">
         <div className="flex items-center gap-1.5">
-          <span>Tahap layar:</span>
+          <span className="inline-flex items-center gap-1">
+            <Wind className="w-3 h-3 text-sky-400" />
+            Tahap layar:
+          </span>
           {[1, 2, 3].map((step) => (
             <span
               key={step}
