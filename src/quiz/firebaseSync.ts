@@ -328,8 +328,15 @@ export function mapAuthErrorMessage(error: unknown): string {
       return 'Jendela login Google ditutup sebelum selesai.';
     case 'auth/popup-blocked':
       return 'Popup login diblokir oleh browser. Izinkan popup untuk melanjutkan login Gmail.';
-    case 'auth/unauthorized-domain':
-      return 'Domain aplikasi belum terdaftar di Firebase Authorized Domains.';
+    case 'auth/unauthorized-domain': {
+      const host =
+        typeof window !== 'undefined' && window.location?.hostname
+          ? window.location.hostname
+          : '';
+      return host
+        ? `Domain "${host}" belum terdaftar di Firebase Authorized Domains (project ${FIREBASE_CONFIG.projectId} → Authentication → Settings → Authorized domains). Tambahkan domain ini di Firebase Console atau gunakan "Masuk sebagai Tamu (Cloud)".`
+        : `Domain aplikasi belum terdaftar di Firebase Authorized Domains (project ${FIREBASE_CONFIG.projectId}).`;
+    }
     case 'auth/email-not-verified':
       return 'Gunakan akun Gmail yang sudah terverifikasi untuk masuk ke Cloud.';
     case 'auth/operation-not-allowed':

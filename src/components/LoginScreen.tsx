@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowLeft,
+  Check,
+  Copy,
   Loader2,
   UserRound,
   Volume2,
@@ -252,6 +254,23 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   onBackToLobby,
 }) => {
   const anySigningIn = isSigningIn || isSigningInAnonymous;
+  const [copiedDomain, setCopiedDomain] = useState(false);
+  const currentHost =
+    typeof window !== 'undefined' && window.location?.hostname
+      ? window.location.hostname
+      : '';
+  const isUnauthorizedDomainError = authError.includes('Authorized Domains');
+
+  const handleCopyDomain = () => {
+    if (!currentHost || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    navigator.clipboard
+      .writeText(currentHost)
+      .then(() => {
+        setCopiedDomain(true);
+        window.setTimeout(() => setCopiedDomain(false), 2000);
+      })
+      .catch(() => {});
+  };
   return (
     <motion.section
       initial={{ opacity: 0, y: 10 }}
@@ -332,9 +351,36 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <div
                 role="alert"
                 data-testid="login-error-alert"
-                className="rounded-xl bg-rose-500/10 border border-rose-500/40 px-3.5 py-2.5 text-xs text-rose-200 leading-relaxed"
+                className="rounded-xl bg-rose-500/10 border border-rose-500/40 px-3.5 py-2.5 text-xs text-rose-200 leading-relaxed space-y-2"
               >
-                {authError}
+                <p>{authError}</p>
+                {isUnauthorizedDomainError && currentHost && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-rose-500/25">
+                    <code className="text-[11px] font-mono-num text-amber-200 break-all">
+                      {currentHost}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playPopClickFx();
+                        handleCopyDomain();
+                      }}
+                      className="arcade-btn px-2.5 py-1 rounded-lg bg-[#0B1120] hover:bg-slate-800 border border-rose-400/40 text-[11px] font-bold text-white inline-flex items-center gap-1 cursor-pointer shrink-0"
+                    >
+                      {copiedDomain ? (
+                        <>
+                          <Check className="w-3 h-3 text-emerald-400" />
+                          <span>Tersalin!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3 text-amber-300" />
+                          <span>Salin Domain</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 

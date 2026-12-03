@@ -6416,7 +6416,12 @@ export function buildGoogleSitesScripts(
       if (code === 'auth/popup-closed-by-user') return 'Jendela login Google ditutup sebelum selesai.';
       if (code === 'auth/popup-blocked') return 'Popup login diblokir browser. Izinkan popup untuk situs ini lalu coba lagi.';
       if (code === 'auth/cancelled-popup-request') return 'Permintaan login sebelumnya masih berjalan.';
-      if (code === 'auth/unauthorized-domain') return 'Domain belum diotorisasi di Firebase Console. Anda dapat masuk sebagai Tamu atau menambahkan domain ini.';
+      if (code === 'auth/unauthorized-domain') {
+        var h = (typeof window !== 'undefined' && window.location && window.location.hostname) ? window.location.hostname : '';
+        return h
+          ? ('Domain "' + h + '" belum diotorisasi di Firebase Console (Authentication → Settings → Authorized domains). Tambahkan domain ini atau masuk sebagai Tamu (Cloud).')
+          : 'Domain belum diotorisasi di Firebase Console. Anda dapat masuk sebagai Tamu atau menambahkan domain ini.';
+      }
       if (code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation') return 'Login Tamu Cloud (Anonymous) belum diaktifkan di Firebase Console. Aktifkan di Authentication → Sign-in method atau pilih Mode Lokal.';
       if (code === 'auth/network-request-failed') return 'Koneksi jaringan bermasalah. Periksa internet Anda.';
       return (err && err.message) ? String(err.message) : 'Gagal masuk ke Cloud.';
