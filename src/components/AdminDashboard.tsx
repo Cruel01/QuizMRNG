@@ -6,20 +6,26 @@ import {
   CheckCircle2,
   Clock,
   Code2,
+  Coins,
+  Compass,
   Copy,
   DoorOpen,
   Download,
+  Eye,
   FileSpreadsheet,
   Flame,
   Gamepad2,
+  Heart,
   Hourglass,
   KeyRound,
+  Lightbulb,
   Lock,
   Maximize2,
   Pencil,
   Play,
   Plus,
   QrCode,
+  Radio,
   RotateCcw,
   Scissors,
   Search,
@@ -30,6 +36,7 @@ import {
   Snowflake,
   Sparkles,
   Square,
+  StepForward,
   Tornado,
   Trash2,
   Trophy,
@@ -53,6 +60,7 @@ import {
   getDebuffMilestones,
   getDynamicCategoryStats,
   getEnabledPowerups,
+  getGameplayModeLabel,
   getPowerupDisplaySpec,
   getSessionLockFlags,
   getStreakRewardTarget,
@@ -64,9 +72,15 @@ import {
   sanitizeRoomCode,
   togglePowerupInList,
 } from '../quiz/engine';
+import { BossRaidHud } from './BossRaidHud';
 import { PlayerAvatarBadge } from './PlayerAvatarBadge';
 import { QrCodeSvg } from './QrCodeSvg';
-import { ALL_POWERUP_IDS, POWERUP_CATALOG } from '../quiz/questions';
+import {
+  ALL_POWERUP_IDS,
+  BONUS_INTERACTIVE_QUESTIONS,
+  BOSS_PRESETS,
+  POWERUP_CATALOG,
+} from '../quiz/questions';
 import {
   buildQuestionCsvTemplate,
   exportQuestionsToCsv,
@@ -76,9 +90,13 @@ import { generateGoogleSitesHtml } from '../quiz/googleSitesExport';
 import { playPopClickFx } from '../quiz/soundFx';
 import type {
   ActivePlayer,
+  BossPresetId,
+  BossRaidState,
+  LiveReactionEvent,
   PlayerRecord,
   PowerupId,
   Question,
+  QuestionMatchPair,
   QuestionType,
   QuizSettings,
   SessionMode,
@@ -104,6 +122,10 @@ interface AdminDashboardProps {
   roomCode: string;
   waitingPlayers: WaitingPlayer[];
   activePlayers: ActivePlayer[];
+  bossState?: BossRaidState | null;
+  liveReactions?: LiveReactionEvent[];
+  onHostRevealAnswer?: () => void;
+  onHostNextQuestion?: () => void;
   onSetSessionMode: (mode: SessionMode) => void;
   onEndSession: () => void;
   onResetSessionMode: (alsoResetLeaderboard: boolean) => void;
@@ -129,6 +151,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   roomCode,
   waitingPlayers,
   activePlayers,
+  bossState = null,
+  liveReactions = [],
+  onHostRevealAnswer,
+  onHostNextQuestion,
   onSetSessionMode,
   onEndSession,
   onResetSessionMode,
@@ -202,6 +228,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [crudAnswerTf, setCrudAnswerTf] = useState(0);
   const [crudAnswerMs, setCrudAnswerMs] = useState<number[]>([]);
   const [crudAnswerText, setCrudAnswerText] = useState('');
+  const [crudOrderText, setCrudOrderText] = useState('');
+  const [crudMatchText, setCrudMatchText] = useState('');
+  const [crudHint, setCrudHint] = useState('');
+  const [crudIsWager, setCrudIsWager] = useState(false);
+  const [crudIsBlitz, setCrudIsBlitz] = useState(false);
   const [crudExplanation, setCrudExplanation] = useState('');
   const [crudError, setCrudError] = useState('');
 
@@ -548,6 +579,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setCrudAnswerText(
         q.type === 'TEXT' ? (q.acceptedAnswers || []).join(', ') : ''
       );
+      setCrudOrderText(
+        q.type === 'ORDER' && Array.isArray(q.orderItems)
+          ? q.orderItems.join('\n')
+          : ''
+      );
+      setCrudMatchText(
+        q.type === 'MATCH' && Array.isArray(q.matchPairs)
+          ? q.matchPairs.map((p) => `${p.left} => ${p.right}`).join('\n')
+          : ''
+      );
+      setCrudHint(q.hint || '');
+      setCrudIsWager(Boolean(q.isWagerRound));
+      setCrudIsBlitz(Boolean(q.isBlitz));
     } else {
       setCrudCategory(dynamicCategories[0]?.key || 'Manusia & Hewan');
       setCrudCustomCategory('');
@@ -560,6 +604,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setCrudAnswerTf(0);
       setCrudAnswerMs([]);
       setCrudAnswerText('');
+      setCrudOrderText('');
+      setCrudMatchText('');
+      setCrudHint('');
+      setCrudIsWager(false);
+      setCrudIsBlitz(false);
       setCrudExplanation('');
     }
     setCrudOpen(true);
@@ -601,6 +650,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       explanation: expText,
     };
     if (cleanImg) base.imageUrl = cleanImg;
+    if (crudHint.trim()) base.hint = crudHint.trim();
+    if (crudIsWager) base.isWagerRound = true;
+    if (crudIsBlitz) base.isBlitz = true;
 
     if (crudType === 'MC') {
       const cleanOpts = crudOpts.map((o) => o.trim());
@@ -621,6 +673,36 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       }
       base.options = cleanOpts;
       base.answer = [...crudAnswerMs].sort((a, b) => a - b);
+    } else if (crudType === 'ORDER') {
+      const items = crudOrderText
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (items.length < 3 || items.length > 6) {
+        setCrudError('Masukkan 3 hingga 6 item urutan (1 baris per item).');
+        return;
+      }
+      base.orderItems = items;
+    } else if (crudType === 'MATCH') {
+      const pairs: QuestionMatchPair[] = crudMatchText
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const parts = line.split(/=>|\|/);
+          return {
+            left: (parts[0] || '').trim(),
+            right: (parts.slice(1).join(' ') || '').trim(),
+          };
+        })
+        .filter((p) => p.left && p.right);
+      if (pairs.length < 3 || pairs.length > 5) {
+        setCrudError(
+          'Masukkan 3 hingga 5 pasangan "Kiri => Kanan" (1 baris per pasang).'
+        );
+        return;
+      }
+      base.matchPairs = pairs;
     } else {
       const accepted = crudAnswerText
         .split(',')
@@ -1204,6 +1286,102 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </span>
               )}
             </div>
+
+            {/* Kontrol Host-Paced Live & Monitor Boss/Reaksi */}
+            {settings.hostPaced && sessionMode === 'live_started' && (
+              <div
+                data-testid="host-paced-control-panel"
+                className="mt-4 bg-sky-500/10 border border-sky-400/40 rounded-xl p-4 space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-sky-200">
+                    <Radio className="w-4 h-4 text-sky-400" />
+                    <span>
+                      Kontrol Live Serentak (Soal #
+                      {(sessionState?.syncQuestionIndex ?? 0) + 1} /{' '}
+                      {effectiveDeckSize})
+                    </span>
+                  </div>
+                  <span className="font-mono-num text-[11px] font-bold text-amber-300">
+                    Menjawab:{' '}
+                    {
+                      freshActivePlayers.filter(
+                        (ap) =>
+                          (ap.syncAnsweredIndex ?? -1) >=
+                          (sessionState?.syncQuestionIndex ?? 0)
+                      ).length
+                    }
+                    /{freshActivePlayers.length}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-300 leading-relaxed">
+                  {questions[sessionState?.syncQuestionIndex ?? 0]?.question}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    data-testid="host-reveal-answer-btn"
+                    disabled={sessionState?.syncPhase === 'reveal'}
+                    onClick={() => {
+                      playPopClickFx();
+                      onHostRevealAnswer?.();
+                    }}
+                    className={`px-3.5 py-2 rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 ${
+                      sessionState?.syncPhase === 'reveal'
+                        ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                        : 'bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer'
+                    }`}
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>
+                      {sessionState?.syncPhase === 'reveal'
+                        ? 'Pembahasan Dibuka'
+                        : 'Buka Pembahasan'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="host-next-question-btn"
+                    onClick={() => {
+                      playPopClickFx();
+                      onHostNextQuestion?.();
+                    }}
+                    className="px-3.5 py-2 rounded-lg text-xs font-extrabold bg-emerald-400 hover:bg-emerald-300 text-slate-950 inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <StepForward className="w-3.5 h-3.5" />
+                    <span>
+                      {(sessionState?.syncQuestionIndex ?? 0) + 1 >=
+                      effectiveDeckSize
+                        ? 'Akhiri & Tampilkan Podium'
+                        : 'Lanjut Soal Berikutnya'}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {settings.gameplayMode === 'boss_raid' && bossState && (
+              <div className="mt-4">
+                <BossRaidHud bossState={bossState} compact />
+              </div>
+            )}
+
+            {liveReactions.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-center gap-1.5 bg-[#131C31] border border-[#23304C] rounded-lg px-3 py-2">
+                <span className="text-[11px] font-bold text-amber-300 mr-1">
+                  Sorakan Live:
+                </span>
+                {liveReactions.slice(0, 8).map((rx) => (
+                  <span
+                    key={rx.id}
+                    className="text-[11px] px-2 py-0.5 rounded bg-[#0B1120] border border-[#23304C] text-slate-200"
+                  >
+                    <strong className="text-sky-300">{rx.senderName}:</strong>{' '}
+                    {rx.label}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Ruang Tunggu Live & Monitor Live (2 Kolom Seimbang) */}
@@ -1486,7 +1664,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <span>Mode Gameplay</span>
                 </div>
                 <span className="text-[11px] font-mono-num text-sky-300">
-                  {previewIslandCount} Pulau ({effectiveDeckSize} soal ÷ 5)
+                  {settings.gameplayMode === 'voyage'
+                    ? `${previewIslandCount} Pulau (${effectiveDeckSize} soal ÷ 5)`
+                    : getGameplayModeLabel(settings.gameplayMode)}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
@@ -1497,13 +1677,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     onUpdateSettings({ ...settings, gameplayMode: 'classic' });
                     onNotify('Mode gameplay diatur ke Kuis Klasik.');
                   }}
-                  className={`px-3.5 py-2.5 rounded-lg text-xs font-bold border cursor-pointer ${
-                    settings.gameplayMode !== 'voyage'
-                      ? 'bg-amber-400 text-slate-950 border-amber-300'
+                  className={`px-3 py-2.5 rounded-lg text-xs font-bold border inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                    settings.gameplayMode === 'classic'
+                      ? 'bg-emerald-400 text-slate-950 border-emerald-300'
                       : 'bg-[#131C31] text-slate-300 border-[#23304C] hover:text-white'
                   }`}
                 >
-                  Kuis Klasik
+                  <Compass className="w-3.5 h-3.5" />
+                  <span>Kuis Klasik</span>
                 </button>
                 <button
                   type="button"
@@ -1512,20 +1693,116 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     onUpdateSettings({ ...settings, gameplayMode: 'voyage' });
                     onNotify('Mode gameplay diatur ke Berlayar Harta Karun.');
                   }}
-                  className={`px-3.5 py-2.5 rounded-lg text-xs font-bold border cursor-pointer ${
+                  className={`px-3 py-2.5 rounded-lg text-xs font-bold border inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                     settings.gameplayMode === 'voyage'
                       ? 'bg-sky-400 text-slate-950 border-sky-300'
                       : 'bg-[#131C31] text-slate-300 border-[#23304C] hover:text-white'
                   }`}
                 >
-                  Berlayar Harta Karun
+                  <Ship className="w-3.5 h-3.5" />
+                  <span>Berlayar Pulau</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="admin-mode-survival-btn"
+                  onClick={() => {
+                    playPopClickFx();
+                    onUpdateSettings({ ...settings, gameplayMode: 'survival' });
+                    onNotify('Mode Survival Battle Royale (Nyawa Hati) diaktifkan.');
+                  }}
+                  className={`px-3 py-2.5 rounded-lg text-xs font-bold border inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                    settings.gameplayMode === 'survival'
+                      ? 'bg-rose-400 text-slate-950 border-rose-300'
+                      : 'bg-[#131C31] text-slate-300 border-[#23304C] hover:text-white'
+                  }`}
+                >
+                  <Heart className="w-3.5 h-3.5" />
+                  <span>Survival 3 Nyawa</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="admin-mode-boss-btn"
+                  onClick={() => {
+                    playPopClickFx();
+                    onUpdateSettings({ ...settings, gameplayMode: 'boss_raid' });
+                    onNotify('Mode Co-op Boss Raid Nusantara diaktifkan.');
+                  }}
+                  className={`px-3 py-2.5 rounded-lg text-xs font-bold border inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                    settings.gameplayMode === 'boss_raid'
+                      ? 'bg-amber-400 text-slate-950 border-amber-300'
+                      : 'bg-[#131C31] text-slate-300 border-[#23304C] hover:text-white'
+                  }`}
+                >
+                  <Flame className="w-3.5 h-3.5" />
+                  <span>Boss Raid Co-op</span>
                 </button>
               </div>
               <p className="text-xs text-slate-400 leading-relaxed">
-                {gamificationActive
-                  ? 'Pada mode Berlayar Harta Karun, setiap 5 soal kapal berlayar 3 langkah dan berlabuh di pulau minigame untuk meraih Buff atau Debuff.'
-                  : 'Mode Berlayar Harta Karun tetap menampilkan peta pelayaran & pulau minigame, namun hadiah hanya berupa bonus poin tanpa Buff/Debuff.'}
+                {settings.gameplayMode === 'voyage'
+                  ? 'Setiap 5 soal kapal berlayar menuju 12 tema pulau Nusantara & hadiah peti pulau.'
+                  : settings.gameplayMode === 'survival'
+                    ? 'Peserta memulai dengan nyawa hati. Jawaban salah mengurangi hati hingga jadi Penonton.'
+                    : settings.gameplayMode === 'boss_raid'
+                      ? 'Seluruh peserta bekerja sama mengurangi HP Bos Nusantara dalam 3 fase serangan.'
+                      : 'Kuis klasik cepat dengan kombo Fever, Petunjuk, dan papan peringkat.'}
               </p>
+
+              {/* Pengaturan Khusus Survival / Boss Raid */}
+              {settings.gameplayMode === 'survival' && (
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#23304C]">
+                  <label
+                    htmlFor="admin-starting-lives"
+                    className="text-xs font-bold text-rose-300"
+                  >
+                    Nyawa Hati Awal
+                  </label>
+                  <select
+                    id="admin-starting-lives"
+                    value={settings.startingLives ?? 3}
+                    onChange={(e) =>
+                      onUpdateSettings({
+                        ...settings,
+                        startingLives: Number(e.target.value),
+                      })
+                    }
+                    className="px-3 py-1.5 rounded-lg bg-[#131C31] border border-[#23304C] text-xs font-mono-num font-bold text-white"
+                  >
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <option key={n} value={n}>
+                        {n} Hati
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {settings.gameplayMode === 'boss_raid' && (
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#23304C]">
+                  <label
+                    htmlFor="admin-boss-preset"
+                    className="text-xs font-bold text-amber-300"
+                  >
+                    Pilih Bos Nusantara
+                  </label>
+                  <select
+                    id="admin-boss-preset"
+                    value={settings.bossPresetId || 'naga_basuki'}
+                    onChange={(e) =>
+                      onUpdateSettings({
+                        ...settings,
+                        bossPresetId: e.target.value as BossPresetId,
+                      })
+                    }
+                    className="px-3 py-1.5 rounded-lg bg-[#131C31] border border-[#23304C] text-xs font-bold text-white"
+                  >
+                    {Object.values(BOSS_PRESETS).map((bp) => (
+                      <option key={bp.id} value={bp.id}>
+                        {bp.name} (HP {bp.baseHp})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
 
             <div
@@ -1578,8 +1855,103 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <p className="text-xs text-slate-400 leading-relaxed">
                 {settings.gameplayMode === 'voyage'
                   ? 'Atur apakah pelaut boleh memilih bermain Solo atau Tim / Kru di halaman beranda.'
-                  : 'Saat memakai Kuis Klasik, seluruh peserta otomatis bermain individu dan pilihan Solo / Tim disembunyikan dari beranda.'}
+                  : 'Saat memakai Mode Klasik, Survival, atau Boss Raid, peserta bermain individu atau bersama satu tim serentak.'}
               </p>
+            </div>
+          </div>
+
+          {/* Mekanik Tempo, Taruhan, Blitz, Fever & Petunjuk */}
+          <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-bold text-white">
+                <Coins className="w-4 h-4 text-amber-400" />
+                <span>Mekanik Tempo, Taruhan, Blitz, Fever &amp; Petunjuk</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="admin-hints-per-game"
+                  className="text-xs font-semibold text-slate-300 inline-flex items-center gap-1"
+                >
+                  <Lightbulb className="w-3.5 h-3.5 text-amber-300" />
+                  <span>Kuota Petunjuk:</span>
+                </label>
+                <select
+                  id="admin-hints-per-game"
+                  value={settings.hintsPerGame ?? 2}
+                  onChange={(e) =>
+                    onUpdateSettings({
+                      ...settings,
+                      hintsPerGame: Number(e.target.value),
+                    })
+                  }
+                  className="px-2.5 py-1 rounded-lg bg-[#131C31] border border-[#23304C] text-xs font-mono-num font-bold text-white"
+                >
+                  {[0, 1, 2, 3, 5].map((n) => (
+                    <option key={n} value={n}>
+                      {n === 0 ? 'Nonaktif (0)' : `${n}x / Sesi`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              {[
+                {
+                  key: 'hostPaced',
+                  label: 'Serentak Host (Kahoot)',
+                  desc: 'Host pimpin perpindahan tiap soal di Mode Live.',
+                  checked: Boolean(settings.hostPaced),
+                },
+                {
+                  key: 'wagerEnabled',
+                  label: 'Ronde Taruhan Poin',
+                  desc: 'Peserta bisa pertaruhkan 25%–100% poin pada soal khusus.',
+                  checked: Boolean(settings.wagerEnabled),
+                },
+                {
+                  key: 'blitzEnabled',
+                  label: 'Ronde Blitz Cepat 2x',
+                  desc: 'Soal kilat poin ganda dengan timer 60% lebih singkat.',
+                  checked: Boolean(settings.blitzEnabled),
+                },
+                {
+                  key: 'feverEnabled',
+                  label: 'Mode Fever Kombo',
+                  desc: '3x benar beruntun = 1.5x poin, 5x+ = Super Fever 2x.',
+                  checked: settings.feverEnabled !== false,
+                },
+              ].map((tog) => (
+                <label
+                  key={tog.key}
+                  className={`p-3 rounded-xl border text-left flex items-start justify-between gap-2.5 cursor-pointer transition-colors ${
+                    tog.checked
+                      ? 'bg-sky-500/10 border-sky-400/45'
+                      : 'bg-[#131C31] border-[#23304C]'
+                  }`}
+                >
+                  <div>
+                    <div className="text-xs font-bold text-white">
+                      {tog.label}
+                    </div>
+                    <div className="text-[11px] text-slate-400 mt-0.5 leading-snug">
+                      {tog.desc}
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={tog.checked}
+                    onChange={(e) => {
+                      playPopClickFx();
+                      onUpdateSettings({
+                        ...settings,
+                        [tog.key]: e.target.checked,
+                      });
+                    }}
+                    className="mt-1 accent-amber-400 w-4 h-4 shrink-0 cursor-pointer"
+                  />
+                </label>
+              ))}
             </div>
           </div>
 
@@ -2185,7 +2557,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <dd className="font-mono-num font-bold text-white">
                     {settings.gameplayMode === 'voyage'
                       ? `Berlayar (${previewIslandCount} Pulau)`
-                      : 'Kuis Klasik'}
+                      : getGameplayModeLabel(settings.gameplayMode)}
                   </dd>
                 </div>
                 <div className="py-2 flex items-center justify-between gap-2">
@@ -2453,6 +2825,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </button>
               <button
                 type="button"
+                data-testid="add-bonus-interactive-btn"
+                onClick={() => {
+                  playPopClickFx();
+                  const existingIds = new Set(questions.map((x) => x.id));
+                  const fresh = BONUS_INTERACTIVE_QUESTIONS.filter(
+                    (b) => !b.id || !existingIds.has(b.id)
+                  );
+                  if (fresh.length === 0) {
+                    onNotify('4 soal Urutan & Pasangan sudah ada di Bank Soal.');
+                    return;
+                  }
+                  onImportQuestions(fresh, 'append');
+                }}
+                className="arcade-btn bg-[#0B1120] hover:bg-slate-800 text-fuchsia-300 border border-fuchsia-400/35 font-bold text-xs sm:text-sm py-2.5 px-3.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <Sparkles className="w-4 h-4" /> +4 Soal Urutan/Pasangan
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   playPopClickFx();
                   openCrudModal(-1);
@@ -2504,6 +2895,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <option value="TF">Benar/Salah (TF)</option>
                 <option value="MS">Pilih Beberapa (MS)</option>
                 <option value="TEXT">Isian Singkat (TEXT)</option>
+                <option value="ORDER">Susun Urutan (ORDER)</option>
+                <option value="MATCH">Pasangkan Kartu (MATCH)</option>
               </select>
             </div>
           </div>
@@ -2842,6 +3235,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <option value="TF">True or False</option>
                     <option value="MS">Multiple Select</option>
                     <option value="TEXT">Isian Singkat</option>
+                    <option value="ORDER">Susun Urutan (ORDER)</option>
+                    <option value="MATCH">Pasangkan Kartu (MATCH)</option>
                   </select>
                 </div>
 
@@ -3040,6 +3435,83 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   />
                 </div>
               )}
+
+              {crudType === 'ORDER' && (
+                <div>
+                  <label
+                    htmlFor="crud-order-items"
+                    className="block text-xs font-semibold text-slate-300 mb-1"
+                  >
+                    Urutan Item Benar (1 baris per item, 3–6 baris)
+                  </label>
+                  <textarea
+                    id="crud-order-items"
+                    rows={4}
+                    value={crudOrderText}
+                    onChange={(e) => setCrudOrderText(e.target.value)}
+                    placeholder={'Sumatera\nJawa\nKalimantan\nPapua'}
+                    className="w-full px-3.5 py-2 rounded-lg bg-white text-slate-950 text-xs font-semibold font-mono-num"
+                  />
+                </div>
+              )}
+
+              {crudType === 'MATCH' && (
+                <div>
+                  <label
+                    htmlFor="crud-match-pairs"
+                    className="block text-xs font-semibold text-slate-300 mb-1"
+                  >
+                    Pasangan Kiri =&gt; Kanan (1 baris per pasangan, 3–5 baris)
+                  </label>
+                  <textarea
+                    id="crud-match-pairs"
+                    rows={4}
+                    value={crudMatchText}
+                    onChange={(e) => setCrudMatchText(e.target.value)}
+                    placeholder={'Rumah Gadang => Sumatera Barat\nJoglo => Jawa Tengah & DIY\nHonai => Papua Pegunungan'}
+                    className="w-full px-3.5 py-2 rounded-lg bg-white text-slate-950 text-xs font-semibold font-mono-num"
+                  />
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="crud-hint"
+                    className="block text-xs font-semibold text-slate-300 mb-1"
+                  >
+                    Petunjuk / Hint (Opsional)
+                  </label>
+                  <input
+                    id="crud-hint"
+                    type="text"
+                    value={crudHint}
+                    onChange={(e) => setCrudHint(e.target.value)}
+                    placeholder="Clue singkat tombol Petunjuk..."
+                    className="w-full px-3 py-2 rounded-lg bg-[#0B1120] border border-[#23304C] text-white text-xs"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-4 pt-5 text-xs text-slate-200">
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={crudIsWager}
+                      onChange={(e) => setCrudIsWager(e.target.checked)}
+                      className="accent-amber-400"
+                    />
+                    <span>Taruhan Poin</span>
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={crudIsBlitz}
+                      onChange={(e) => setCrudIsBlitz(e.target.checked)}
+                      className="accent-sky-400"
+                    />
+                    <span>Blitz 2x</span>
+                  </label>
+                </div>
+              </div>
 
               <div>
                 <label
@@ -3627,64 +4099,121 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <h3 className="text-base font-extrabold text-white inline-flex items-center gap-2">
                       <Trophy className="w-4 h-4 text-amber-400" />
-                      <span>Klasemen Langsung (Top 8)</span>
+                      <span>
+                        {sessionMode === 'ended' && projectorStandings.length > 0
+                          ? 'Podium Juara Akhir'
+                          : 'Klasemen Langsung (Top 8)'}
+                      </span>
                     </h3>
                     <span className="text-xs font-mono-num text-slate-400">
                       {questions.length} Soal ·{' '}
-                      {settings.gameplayMode === 'voyage'
-                        ? 'Mode Berlayar'
-                        : 'Mode Klasik'}
+                      {getGameplayModeLabel(settings.gameplayMode)}
                     </span>
                   </div>
+
+                  {settings.gameplayMode === 'boss_raid' && bossState && (
+                    <div className="mb-4">
+                      <BossRaidHud bossState={bossState} compact />
+                    </div>
+                  )}
+
+                  {liveReactions.length > 0 && (
+                    <div className="mb-3 flex flex-wrap gap-1.5">
+                      {liveReactions.slice(0, 6).map((rx) => (
+                        <span
+                          key={rx.id}
+                          className="anim-reaction-float px-2.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/35 text-xs text-amber-200 font-bold"
+                        >
+                          {rx.senderName}: {rx.label}
+                        </span>
+                      ))}
+                    </div>
+                  )}
 
                   {projectorStandings.length === 0 ? (
                     <p className="text-xs text-slate-400 py-4 text-center">
                       Klasemen akan otomatis muncul begitu peserta mulai menjawab soal.
                     </p>
                   ) : (
-                    <div className="divide-y divide-[#23304C]/70">
-                      {projectorStandings.slice(0, 8).map((row, idx) => (
-                        <div
-                          key={row.deviceId || idx}
-                          className="py-2.5 flex items-center justify-between gap-3"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <span
-                              className={`w-7 text-center font-mono-num font-extrabold text-sm ${
-                                idx === 0
-                                  ? 'text-amber-300'
-                                  : idx === 1
-                                    ? 'text-slate-200'
-                                    : idx === 2
-                                      ? 'text-amber-500'
-                                      : 'text-slate-400'
-                              }`}
-                            >
-                              #{idx + 1}
-                            </span>
-                            <PlayerAvatarBadge
-                              avatarId={row.avatarId}
-                              gameplayMode={settings.gameplayMode}
-                              size="sm"
-                            />
-                            <div className="min-w-0">
-                              <div className="font-bold text-sm sm:text-base text-white truncate">
-                                {row.name}
-                                {row.teamName ? ` · Tim ${row.teamName}` : ''}
+                    <>
+                      {sessionMode === 'ended' && projectorStandings.length > 0 && (
+                        <div className="grid grid-cols-3 gap-2.5 items-end mb-4 pt-2 border-b border-[#23304C] pb-4">
+                          {[1, 0, 2].map((rankIdx) => {
+                            const p = projectorStandings[rankIdx];
+                            if (!p) {
+                              return <div key={`empty-pod-${rankIdx}`} />;
+                            }
+                            const isFirst = rankIdx === 0;
+                            return (
+                              <div
+                                key={p.deviceId || rankIdx}
+                                className={`anim-podium-rise rounded-xl border p-3 text-center ${
+                                  isFirst
+                                    ? 'bg-amber-400/15 border-amber-400/60 pb-5'
+                                    : rankIdx === 1
+                                      ? 'bg-slate-400/10 border-slate-400/40 pb-3'
+                                      : 'bg-orange-400/10 border-orange-400/40 pb-2'
+                                }`}
+                              >
+                                <div className="text-xs font-mono-num font-extrabold text-amber-300">
+                                  #{rankIdx + 1}
+                                </div>
+                                <div className="text-sm font-extrabold text-white truncate mt-1">
+                                  {p.name}
+                                </div>
+                                <div className="font-mono-num font-extrabold text-base text-amber-400 mt-0.5">
+                                  {p.score}
+                                </div>
                               </div>
-                              <div className="text-[11px] font-mono-num text-slate-400">
-                                {row.status === 'finished'
-                                  ? `Selesai · ${row.correct}/${row.totalQuestions} benar`
-                                  : `Soal ${row.currentQuestion}/${row.totalQuestions}`}
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      <div className="divide-y divide-[#23304C]/70">
+                        {projectorStandings.slice(0, 8).map((row, idx) => (
+                          <div
+                            key={row.deviceId || idx}
+                            className="py-2.5 flex items-center justify-between gap-3"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <span
+                                className={`w-7 text-center font-mono-num font-extrabold text-sm ${
+                                  idx === 0
+                                    ? 'text-amber-300'
+                                    : idx === 1
+                                      ? 'text-slate-200'
+                                      : idx === 2
+                                        ? 'text-amber-500'
+                                        : 'text-slate-400'
+                                }`}
+                              >
+                                #{idx + 1}
+                              </span>
+                              <PlayerAvatarBadge
+                                avatarId={row.avatarId}
+                                gameplayMode={settings.gameplayMode}
+                                size="sm"
+                              />
+                              <div className="min-w-0">
+                                <div className="font-bold text-sm sm:text-base text-white truncate">
+                                  {row.name}
+                                  {row.teamName ? ` · Tim ${row.teamName}` : ''}
+                                </div>
+                                <div className="text-[11px] font-mono-num text-slate-400">
+                                  {row.status === 'finished'
+                                    ? `Selesai · ${row.correct}/${row.totalQuestions} benar`
+                                    : `Soal ${row.currentQuestion}/${row.totalQuestions}`}
+                                </div>
                               </div>
                             </div>
+                            <div className="font-mono-num font-extrabold text-base sm:text-lg text-amber-400 shrink-0">
+                              {row.score}
+                            </div>
                           </div>
-                          <div className="font-mono-num font-extrabold text-base sm:text-lg text-amber-400 shrink-0">
-                            {row.score}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    </>
                   )}
                 </div>
               </div>

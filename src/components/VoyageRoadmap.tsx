@@ -1,7 +1,20 @@
 import React from 'react';
 import { Anchor, Compass, Flag, MapPin, Users, Wind } from 'lucide-react';
 import { getAvatarPreset } from '../quiz/avatars';
-import type { ActivePlayer, VoyageProgressState } from '../quiz/types';
+import type {
+  ActivePlayer,
+  VoyageIslandBiome,
+  VoyageProgressState,
+} from '../quiz/types';
+
+const BIOME_RING_CLASSES: Record<VoyageIslandBiome, string> = {
+  spice: 'border-amber-500/45',
+  coral: 'border-cyan-400/45',
+  volcanic: 'border-rose-400/45',
+  highland: 'border-indigo-400/45',
+  emerald: 'border-emerald-400/45',
+  treasure: 'border-amber-400/75',
+};
 
 interface VoyageRoadmapProps {
   progress: VoyageProgressState;
@@ -314,6 +327,7 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
             const reached = answeredCount >= cp.questionNumber;
             const isCurrentTarget =
               !reached && nextIsland?.islandIndex === cp.islandIndex;
+            const biomeRing = cp.biome ? BIOME_RING_CLASSES[cp.biome] : 'border-[#23304C]';
             return (
               <div
                 key={cp.islandIndex}
@@ -323,7 +337,7 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
                     ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
                     : isCurrentTarget
                       ? 'bg-sky-500/15 border-sky-400/45 text-sky-200'
-                      : 'bg-[#0B1120] border-[#23304C] text-slate-400'
+                      : `bg-[#0B1120] ${biomeRing} text-slate-400`
                 }`}
               >
                 <div className="flex items-center justify-between gap-1 text-[10px] font-mono-num font-bold">

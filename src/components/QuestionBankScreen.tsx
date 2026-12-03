@@ -34,12 +34,13 @@ import {
   exportQuestionsToCsv,
   parseQuestionsImport,
 } from '../quiz/questionImport';
-import { DEFAULT_QUESTIONS } from '../quiz/questions';
+import { BONUS_INTERACTIVE_QUESTIONS, DEFAULT_QUESTIONS } from '../quiz/questions';
 import { playPopClickFx } from '../quiz/soundFx';
 import type {
   AuthUserProfile,
   OwnedRoom,
   Question,
+  QuestionMatchPair,
   QuestionPack,
   QuestionType,
   SharedQuestionPack,
@@ -136,6 +137,11 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
   const [qAnswerTf, setQAnswerTf] = useState(0);
   const [qAnswerMs, setQAnswerMs] = useState<number[]>([]);
   const [qAnswerText, setQAnswerText] = useState('');
+  const [qOrderText, setQOrderText] = useState('');
+  const [qMatchText, setQMatchText] = useState('');
+  const [qHint, setQHint] = useState('');
+  const [qIsWager, setQIsWager] = useState(false);
+  const [qIsBlitz, setQIsBlitz] = useState(false);
   const [qExplanation, setQExplanation] = useState('');
   const [qError, setQError] = useState('');
 
@@ -282,6 +288,17 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
       setQAnswerText(
         Array.isArray(q.acceptedAnswers) ? q.acceptedAnswers.join('; ') : ''
       );
+      setQOrderText(
+        Array.isArray(q.orderItems) ? q.orderItems.join('\n') : ''
+      );
+      setQMatchText(
+        Array.isArray(q.matchPairs)
+          ? q.matchPairs.map((p) => `${p.left} => ${p.right}`).join('\n')
+          : ''
+      );
+      setQHint(q.hint || '');
+      setQIsWager(Boolean(q.isWagerRound));
+      setQIsBlitz(Boolean(q.isBlitz));
     } else {
       setQCategory(activePack?.categoryTag || 'Wawasan Nusantara');
       setQType('MC');
@@ -293,6 +310,11 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
       setQAnswerTf(0);
       setQAnswerMs([]);
       setQAnswerText('');
+      setQOrderText('');
+      setQMatchText('');
+      setQHint('');
+      setQIsWager(false);
+      setQIsBlitz(false);
       setQExplanation('');
     }
     setQuestionModalOpen(true);
@@ -322,6 +344,9 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
       time: Math.max(10, Math.min(120, Number(qTime) || 25)),
       question: questionText,
       imageUrl: cleanImg || undefined,
+      hint: qHint.trim() || undefined,
+      isWagerRound: qIsWager || undefined,
+      isBlitz: qIsBlitz || undefined,
       explanation: qExplanation.trim() || 'Pembahasan belum diisi.',
     };
 
@@ -344,6 +369,34 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
     } else if (qType === 'TF') {
       base.options = ['Benar (True)', 'Salah (False)'];
       base.answer = qAnswerTf;
+    } else if (qType === 'ORDER') {
+      const items = qOrderText
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (items.length < 3 || items.length > 6) {
+        setQError('Masukkan 3 hingga 6 item urutan (1 baris per item).');
+        return;
+      }
+      base.orderItems = items;
+    } else if (qType === 'MATCH') {
+      const pairs: QuestionMatchPair[] = qMatchText
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const parts = line.split(/=>|\|/);
+          return {
+            left: (parts[0] || '').trim(),
+            right: (parts.slice(1).join(' ') || '').trim(),
+          };
+        })
+        .filter((p) => p.left && p.right);
+      if (pairs.length < 3 || pairs.length > 5) {
+        setQError('Masukkan 3 hingga 5 pasangan "Kiri => Kanan" (1 baris per pasang).');
+        return;
+      }
+      base.matchPairs = pairs;
     } else {
       const accepted = qAnswerText
         .split(/[;,]/)
@@ -543,6 +596,33 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
               >
                 <Download className="w-3.5 h-3.5 text-amber-400" />
                 <span>Ekspor CSV</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!authUser || !activePack) return;
+                  playPopClickFx();
+                  const existingIds = new Set(activePack.items.map((x) => x.id));
+                  const toAdd = BONUS_INTERACTIVE_QUESTIONS.filter(
+                    (b) => !b.id || !existingIds.has(b.id)
+                  );
+                  if (toAdd.length === 0) {
+                    onNotify('4 soal Urutan & Pasangan sudah ada di paket ini.');
+                    return;
+                  }
+                  const saved = await onSavePack(
+                    { ...activePack, items: [...activePack.items, ...toAdd] },
+                    authUser.displayName
+                  );
+                  if (saved) {
+                    onNotify(`${toAdd.length} soal Urutan & Pasangan ditambahkan!`);
+                  }
+                }}
+                className="bg-[#0B1120] hover:bg-slate-800 border border-fuchsia-400/35 text-fuchsia-300 font-bold text-xs px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>+4 Soal Urutan/Pasangan</span>
               </button>
 
               <button
@@ -1317,6 +1397,8 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                   <option value="TF">Benar / Salah (TF)</option>
                   <option value="MS">Banyak Jawaban (MS)</option>
                   <option value="TEXT">Isian Singkat (TEXT)</option>
+                  <option value="ORDER">Susun Urutan (ORDER)</option>
+                  <option value="MATCH">Pasangkan Kartu (MATCH)</option>
                 </select>
               </div>
               <div>
@@ -1453,6 +1535,71 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 />
               </div>
             )}
+
+            {qType === 'ORDER' && (
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                  Daftar Item Urutan Benar (1 baris = 1 item, dari atas ke bawah)
+                </label>
+                <textarea
+                  rows={4}
+                  value={qOrderText}
+                  onChange={(e) => setQOrderText(e.target.value)}
+                  placeholder={'Langkah Pertama\nLangkah Kedua\nLangkah Ketiga'}
+                  className="w-full px-3 py-2 rounded-lg bg-[#0B1120] border border-[#23304C] text-xs text-white font-mono-num"
+                />
+              </div>
+            )}
+
+            {qType === 'MATCH' && (
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                  Pasangan Kiri =&gt; Kanan (1 baris per pasangan, min 3 baris)
+                </label>
+                <textarea
+                  rows={4}
+                  value={qMatchText}
+                  onChange={(e) => setQMatchText(e.target.value)}
+                  placeholder={'Rumah Gadang => Sumatera Barat\nJoglo => Jawa Tengah & DIY\nHonai => Papua'}
+                  className="w-full px-3 py-2 rounded-lg bg-[#0B1120] border border-[#23304C] text-xs text-white font-mono-num"
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                  Petunjuk Soal (Opsional)
+                </label>
+                <input
+                  type="text"
+                  value={qHint}
+                  onChange={(e) => setQHint(e.target.value)}
+                  placeholder="Clue untuk tombol Petunjuk..."
+                  className="w-full px-3 py-2 rounded-lg bg-[#0B1120] border border-[#23304C] text-xs text-white"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-4 pt-4">
+                <label className="inline-flex items-center gap-1.5 text-xs text-slate-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={qIsWager}
+                    onChange={(e) => setQIsWager(e.target.checked)}
+                    className="accent-amber-400"
+                  />
+                  <span>Ronde Taruhan</span>
+                </label>
+                <label className="inline-flex items-center gap-1.5 text-xs text-slate-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={qIsBlitz}
+                    onChange={(e) => setQIsBlitz(e.target.checked)}
+                    className="accent-sky-400"
+                  />
+                  <span>Ronde Blitz 2x</span>
+                </label>
+              </div>
+            </div>
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-300 mb-1">

@@ -17,11 +17,13 @@ import { downloadResultCertificatePng } from '../quiz/certificateCanvas';
 import {
   aggregateTeamLeaderboard,
   computePlayerPerformanceStats,
+  getGameplayModeLabel,
   mergeLiveAndFinishedLeaderboard,
 } from '../quiz/engine';
 import { playPopClickFx } from '../quiz/soundFx';
 import type {
   ActivePlayer,
+  BossRaidState,
   GameplayMode,
   PlayerRecord,
 } from '../quiz/types';
@@ -37,6 +39,7 @@ interface LeaderboardScreenProps {
   playerResult: PlayerRecord | null;
   roomCode?: string;
   gameplayMode?: GameplayMode;
+  bossState?: BossRaidState | null;
   allowReplay: boolean;
   showConfetti: boolean;
   isMuted: boolean;
@@ -54,6 +57,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
   playerResult,
   roomCode,
   gameplayMode = 'classic',
+  bossState = null,
   allowReplay,
   showConfetti,
   isMuted,
@@ -151,7 +155,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
               Papan Peringkat
             </h2>
             <p className="text-xs sm:text-sm text-slate-400">
-              Klasemen skor tertinggi seluruh peserta secara real-time
+              {getGameplayModeLabel(gameplayMode)} · Klasemen skor tertinggi peserta secara real-time
             </p>
           </div>
         </div>
@@ -232,6 +236,18 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                   <div className="text-xs font-bold text-amber-300 mt-0.5 font-mono-num">
                     Peringkatmu saat ini: #{rankInfo.rank} dari {rankInfo.total}{' '}
                     peserta
+                  </div>
+                )}
+                {gameplayMode === 'survival' && typeof playerResult.livesLeft === 'number' && (
+                  <div className="text-xs font-bold mt-1 text-rose-300 font-mono-num">
+                    {playerResult.eliminated
+                      ? 'Status Survival: Tereliminasi (Masuk Mode Penonton)'
+                      : `Penyintas Survival · Sisa ${playerResult.livesLeft}/${playerResult.maxLives || 3} Nyawa`}
+                  </div>
+                )}
+                {gameplayMode === 'boss_raid' && typeof playerResult.damageDealt === 'number' && (
+                  <div className="text-xs font-bold mt-1 text-rose-300 font-mono-num">
+                    Total Damage ke Bos: -{playerResult.damageDealt} HP
                   </div>
                 )}
               </div>
@@ -357,29 +373,70 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
         </div>
       )}
 
-      {/* Podium Top 3 Juara */}
+      {/* Banner Status Akhir Co-op Boss Raid */}
+      {gameplayMode === 'boss_raid' && bossState && (
+        <div
+          data-testid="leaderboard-boss-banner"
+          className={`relative z-10 rounded-xl border p-4 mb-5 flex flex-wrap items-center justify-between gap-3 ${
+            bossState.currentHp <= 0
+              ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-100'
+              : 'bg-rose-500/10 border-rose-400/40 text-rose-100'
+          }`}
+        >
+          <div>
+            <div className="text-xs font-extrabold uppercase tracking-wider">
+              {bossState.currentHp <= 0
+                ? 'Bos Nusantara Berhasil Dikalahkan!'
+                : `Co-op Boss Raid · ${bossState.bossName}`}
+            </div>
+            <div className="text-xs text-slate-300 mt-0.5">
+              {bossState.currentHp <= 0
+                ? `${bossState.bossName} tumbang setelah ${bossState.totalHits} serangan tim.`
+                : `HP Tersisa: ${bossState.currentHp}/${bossState.maxHp} · Total ${bossState.totalHits} serangan masuk.`}
+            </div>
+          </div>
+          <div className="font-mono-num text-sm font-extrabold text-amber-300">
+            HP {bossState.currentHp} / {bossState.maxHp}
+          </div>
+        </div>
+      )}
+
+      {/* Podium Top 3 Juara Animasi */}
       {(standingsTab === 'individual' || !hasAnyTeams) &&
-        topThreePodium.length >= 2 && (
+        topThreePodium.length >= 1 && (
           <div
             data-testid="champions-podium"
-            className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5 items-end"
+            className={`relative z-10 grid gap-3 mb-6 items-end ${
+              topThreePodium.length === 1
+                ? 'grid-cols-1 max-w-xs mx-auto'
+                : topThreePodium.length === 2
+                  ? 'grid-cols-1 sm:grid-cols-2'
+                  : 'grid-cols-1 sm:grid-cols-3'
+            }`}
           >
-            {[1, 0, 2].map((posIdx) => {
+            {(topThreePodium.length >= 3
+              ? [1, 0, 2]
+              : topThreePodium.length === 2
+                ? [1, 0]
+                : [0]
+            ).map((posIdx) => {
               const entry = topThreePodium[posIdx];
               if (!entry) return null;
               const rank = posIdx + 1;
               const isMe = entry.deviceId === deviceId;
+              const delayMs = rank === 2 ? '120ms' : rank === 1 ? '260ms' : '380ms';
               const orderCls =
                 rank === 1
-                  ? 'order-1 sm:order-2 border-amber-400/60 bg-gradient-to-b from-amber-400/15 to-[#0B1120] sm:pb-5'
+                  ? 'order-1 sm:order-2 border-amber-400/70 bg-gradient-to-b from-amber-400/20 via-[#121D36] to-[#0B1120] sm:pb-7 shadow-[0_12px_32px_rgba(245,158,11,0.16)]'
                   : rank === 2
-                    ? 'order-2 sm:order-1 border-slate-300/40 bg-[#0B1120]'
-                    : 'order-3 sm:order-3 border-amber-700/45 bg-[#0B1120]';
+                    ? 'order-2 sm:order-1 border-slate-300/45 bg-gradient-to-b from-slate-300/10 to-[#0B1120] sm:pb-4'
+                    : 'order-3 sm:order-3 border-amber-700/50 bg-gradient-to-b from-amber-700/15 to-[#0B1120]';
 
               return (
                 <div
                   key={entry.deviceId || `podium-${rank}`}
-                  className={`rounded-xl border p-3.5 flex flex-col items-center text-center gap-1.5 ${orderCls}`}
+                  style={{ animationDelay: delayMs }}
+                  className={`anim-podium-rise rounded-2xl border-2 p-4 flex flex-col items-center text-center gap-2 ${orderCls}`}
                 >
                   <div className="flex items-center gap-1.5 text-xs font-extrabold">
                     {rank === 1 ? (
@@ -413,8 +470,11 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                       </div>
                     )}
                   </div>
-                  <div className="font-mono-num font-extrabold text-base sm:text-lg text-amber-400">
+                  <div className="font-mono-num font-extrabold text-lg sm:text-xl text-amber-400">
                     {entry.score}
+                  </div>
+                  <div className="text-[11px] font-mono-num font-bold text-slate-300 bg-[#131C31] border border-[#23304C] rounded-lg px-2.5 py-0.5">
+                    Peringkat #{rank} · {entry.correct}/{entry.totalQuestions || totalQuestions} benar
                   </div>
                 </div>
               );
@@ -489,15 +549,29 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                         )}
                         <span
                           className={`font-mono-num ${
-                            player.status === 'finished'
-                              ? 'text-emerald-400'
-                              : 'text-sky-300'
+                            player.eliminated
+                              ? 'text-rose-400'
+                              : player.status === 'finished'
+                                ? 'text-emerald-400'
+                                : 'text-sky-300'
                           }`}
                         >
-                          {player.status === 'finished'
-                            ? 'Selesai'
-                            : `Bermain · Soal ${player.currentQuestion}/${player.totalQuestions}`}
+                          {player.eliminated
+                            ? 'Tereliminasi'
+                            : player.status === 'finished'
+                              ? 'Selesai'
+                              : `Bermain · Soal ${player.currentQuestion}/${player.totalQuestions}`}
                         </span>
+                        {gameplayMode === 'survival' && typeof player.livesLeft === 'number' && !player.eliminated && (
+                          <span className="text-rose-300 font-mono-num">
+                            · {player.livesLeft} hati
+                          </span>
+                        )}
+                        {gameplayMode === 'boss_raid' && typeof player.damageDealt === 'number' && player.damageDealt > 0 && (
+                          <span className="text-rose-300 font-mono-num">
+                            · -{player.damageDealt} DMG
+                          </span>
+                        )}
                       </div>
                     </div>
                     <div className="col-span-2 text-center font-mono-num text-emerald-400 font-semibold">

@@ -1,7 +1,16 @@
-import { ALL_POWERUP_IDS, MAX_POWERUP_SLOTS, POWERUP_CATALOG } from './questions';
+import {
+  ALL_POWERUP_IDS,
+  BADGE_CATALOG,
+  BOSS_PRESETS,
+  MAX_POWERUP_SLOTS,
+  POWERUP_CATALOG,
+} from './questions';
 import type {
   ActivePlayer,
   AuthUserProfile,
+  BadgeId,
+  BossPresetId,
+  BossRaidState,
   CompletedClassSummary,
   GameplayMode,
   MergedLeaderboardRow,
@@ -17,8 +26,11 @@ import type {
   SessionState,
   SharedQuestionPack,
   TeamLeaderboardEntry,
+  UserBadgeRecord,
+  UserLifetimeStats,
   UserQuizHistoryEntry,
   VoyageCheckpoint,
+  VoyageIslandBiome,
   VoyageProgressState,
   WaitingPlayer,
 } from './types';
@@ -260,8 +272,80 @@ export function evaluateAnswer(
       selectedArr.every((v, i) => v === correctArr[i]);
     return {
       isCorrect,
-      userAnswerText: selectedArr.map((i) => opts[i]).filter(Boolean).join(', '),
+      userAnswerText:
+        selectedArr.length > 0
+          ? selectedArr.map((i) => opts[i]).filter(Boolean).join(', ')
+          : 'Tidak dijawab',
       correctAnswerText: correctArr.map((i) => opts[i]).filter(Boolean).join(', '),
+    };
+  }
+
+  if (question.type === 'ORDER') {
+    const items = question.orderItems || [];
+    const correctText = items.join(' → ');
+    if (!Array.isArray(selection) || selection.length !== items.length) {
+      return {
+        isCorrect: false,
+        userAnswerText: 'Tidak dijawab',
+        correctAnswerText: correctText,
+      };
+    }
+    const isCorrect = items.every(
+      (expected, idx) =>
+        normalizeTextAnswer(items[selection[idx]] || '') ===
+        normalizeTextAnswer(expected)
+    );
+    const userAnswerText = selection
+      .map((idx) => items[idx])
+      .filter(Boolean)
+      .join(' → ');
+    return {
+      isCorrect,
+      userAnswerText: userAnswerText || 'Tidak dijawab',
+      correctAnswerText: correctText,
+    };
+  }
+
+  if (question.type === 'MATCH') {
+    const pairs = question.matchPairs || [];
+    const correctText = pairs.map((p) => `${p.left} = ${p.right}`).join('; ');
+    if (
+      !Array.isArray(selection) ||
+      selection.length !== pairs.length ||
+      pairs.length === 0
+    ) {
+      return {
+        isCorrect: false,
+        userAnswerText: 'Tidak dijawab',
+        correctAnswerText: correctText,
+      };
+    }
+    const isCorrect = pairs.every((pair, idx) => {
+      const targetIdx = selection[idx];
+      const chosenRight =
+        typeof targetIdx === 'number' && targetIdx >= 0
+          ? pairs[targetIdx]?.right
+          : undefined;
+      return (
+        Boolean(chosenRight) &&
+        normalizeTextAnswer(chosenRight || '') ===
+          normalizeTextAnswer(pair.right)
+      );
+    });
+    const userAnswerText = pairs
+      .map((pair, idx) => {
+        const targetIdx = selection[idx];
+        const chosenRight =
+          typeof targetIdx === 'number' && targetIdx >= 0
+            ? pairs[targetIdx]?.right
+            : '?';
+        return `${pair.left} = ${chosenRight || '?'}`;
+      })
+      .join('; ');
+    return {
+      isCorrect,
+      userAnswerText: userAnswerText || 'Tidak dijawab',
+      correctAnswerText: correctText,
     };
   }
 
@@ -274,7 +358,7 @@ export function evaluateAnswer(
     accepted.some((ans) => normalizeTextAnswer(ans) === normalized);
   return {
     isCorrect,
-    userAnswerText: raw.trim(),
+    userAnswerText: raw.trim() || 'Tidak dijawab',
     correctAnswerText: (accepted[0] || '').toUpperCase(),
   };
 }
@@ -288,6 +372,14 @@ export function getCorrectAnswerDisplay(question: Question): string {
   if (question.type === 'MS') {
     const arr = Array.isArray(question.answer) ? question.answer : [];
     return arr.map((i) => opts[i]).filter(Boolean).join(', ');
+  }
+  if (question.type === 'ORDER') {
+    return (question.orderItems || []).join(' → ');
+  }
+  if (question.type === 'MATCH') {
+    return (question.matchPairs || [])
+      .map((p) => `${p.left} = ${p.right}`)
+      .join('; ');
   }
   return ((question.acceptedAnswers || [])[0] || '').toUpperCase();
 }
@@ -388,14 +480,89 @@ export function formatRemainingTimePhrase(remainingSeconds: number): string {
   return `Tinggal ${mins} menit lagi (${formatCountdownClock(safe)})`;
 }
 
-export const VOYAGE_ISLAND_NAMES = [
-  'Pulau Rempah Maluku',
-  'Teluk Karang Raja Ampat',
-  'Tanjung Komodo',
-  'Selat Keris Jawa',
-  'Pantai Zamrud Sumatera',
-  'Pulau Harta Karun Nusantara',
+export interface VoyageIslandTheme {
+  name: string;
+  biome: VoyageIslandBiome;
+  desc: string;
+  bonusLabel: string;
+}
+
+export const VOYAGE_ISLAND_THEMES: VoyageIslandTheme[] = [
+  {
+    name: 'Pulau Rempah Maluku',
+    biome: 'spice',
+    desc: 'Sentra cengkeh dan pala beraroma hangat Nusantara.',
+    bonusLabel: 'Peti Rempah Emas',
+  },
+  {
+    name: 'Teluk Karang Raja Ampat',
+    biome: 'coral',
+    desc: 'Perairan jernih dengan gugusan terumbu karang terbaik dunia.',
+    bonusLabel: 'Mutiara Karang Timur',
+  },
+  {
+    name: 'Tanjung Komodo',
+    biome: 'volcanic',
+    desc: 'Sabana eksotis habitat naga purba Indonesia.',
+    bonusLabel: 'Kompas Penjelajah',
+  },
+  {
+    name: 'Selat Keris Jawa',
+    biome: 'highland',
+    desc: 'Jalur niaga pusaka kuno dan angin selat yang kencang.',
+    bonusLabel: 'Layar Pusaka',
+  },
+  {
+    name: 'Pantai Zamrud Sumatera',
+    biome: 'emerald',
+    desc: 'Garis pantai zamrud di kaki Bukit Barisan.',
+    bonusLabel: 'Kristal Zamrud',
+  },
+  {
+    name: 'Kawah Biru Ijen',
+    biome: 'volcanic',
+    desc: 'Api biru abadi di kaldera pegunungan Jawa Timur.',
+    bonusLabel: 'Batu Belerang Emas',
+  },
+  {
+    name: 'Danau Toba Sakti',
+    biome: 'highland',
+    desc: 'Danau vulkanik raksasa dengan Pulau Samosir di tengahnya.',
+    bonusLabel: 'Perisai Batak',
+  },
+  {
+    name: 'Taman Laut Bunaken',
+    biome: 'coral',
+    desc: 'Dinding karang megah Sulawesi Utara yang penuh biota laut.',
+    bonusLabel: 'Teropong Samudra',
+  },
+  {
+    name: 'Benteng Keraton Buton',
+    biome: 'spice',
+    desc: 'Benteng batu kapur terbesar peninggalan Kesultanan Buton.',
+    bonusLabel: 'Gulungan Lontar',
+  },
+  {
+    name: 'Lembah Baliem Papua',
+    biome: 'emerald',
+    desc: 'Lembah hijau berkabut di jantung pegunungan tengah Papua.',
+    bonusLabel: 'Noken Keberuntungan',
+  },
+  {
+    name: 'Kepulauan Derawan',
+    biome: 'coral',
+    desc: 'Habitat penyu hijau dan danau ubur-ubur tanpa sengat.',
+    bonusLabel: 'Pundi Penyu Emas',
+  },
+  {
+    name: 'Pulau Harta Karun Nusantara',
+    biome: 'treasure',
+    desc: 'Dermaga akhir ekspedisi tempat peti mahkota Nusantara berada.',
+    bonusLabel: 'Mahkota Harta Karun',
+  },
 ];
+
+export const VOYAGE_ISLAND_NAMES = VOYAGE_ISLAND_THEMES.map((t) => t.name);
 
 export function buildVoyageCheckpoints(totalQuestions: number): VoyageCheckpoint[] {
   const safeTotal = Math.max(1, Math.floor(Number(totalQuestions) || 1));
@@ -404,17 +571,18 @@ export function buildVoyageCheckpoints(totalQuestions: number): VoyageCheckpoint
   for (let i = 0; i < totalIslands; i++) {
     const qNum = safeTotal < 5 ? safeTotal : Math.min(safeTotal, (i + 1) * 5);
     const prevQ = i === 0 ? 0 : checkpoints[i - 1].questionNumber;
-    const baseName =
+    const theme =
       i === totalIslands - 1
-        ? VOYAGE_ISLAND_NAMES[VOYAGE_ISLAND_NAMES.length - 1]
-        : VOYAGE_ISLAND_NAMES[i % (VOYAGE_ISLAND_NAMES.length - 1)];
+        ? VOYAGE_ISLAND_THEMES[VOYAGE_ISLAND_THEMES.length - 1]
+        : VOYAGE_ISLAND_THEMES[i % (VOYAGE_ISLAND_THEMES.length - 1)];
     checkpoints.push({
       islandIndex: i,
       islandNumber: i + 1,
       name:
-        totalIslands > VOYAGE_ISLAND_NAMES.length && i < totalIslands - 1
-          ? `${baseName} ${Math.floor(i / (VOYAGE_ISLAND_NAMES.length - 1)) + 1}`
-          : baseName,
+        totalIslands > VOYAGE_ISLAND_THEMES.length && i < totalIslands - 1
+          ? `${theme.name} ${Math.floor(i / (VOYAGE_ISLAND_THEMES.length - 1)) + 1}`
+          : theme.name,
+      biome: theme.biome,
       questionNumber: qNum,
       legStartQuestion: prevQ + 1,
       positionPercent: Math.round((qNum / safeTotal) * 100),
@@ -537,6 +705,10 @@ export function mergeLiveAndFinishedLeaderboard(
       correct: p.correct || 0,
       currentQuestion: p.totalQuestions || defaultTotalQuestions,
       totalQuestions: p.totalQuestions || defaultTotalQuestions,
+      livesLeft: p.livesLeft,
+      maxLives: p.maxLives,
+      eliminated: p.eliminated,
+      damageDealt: p.damageDealt,
       status: 'finished',
     });
   }
@@ -552,11 +724,15 @@ export function mergeLiveAndFinishedLeaderboard(
       correct: ap.correct ?? 0,
       currentQuestion: ap.currentQuestion || 1,
       totalQuestions: ap.totalQuestions || defaultTotalQuestions,
+      livesLeft: ap.livesLeft,
+      maxLives: ap.maxLives,
+      eliminated: ap.eliminated,
+      damageDealt: ap.damageDealt,
       status: 'playing',
     });
   }
 
-  return Array.from(map.values()).sort((a, b) => b.score - a.score);
+  return Array.from(map.values()).sort((a, b) => (b.score || 0) - (a.score || 0));
 }
 
 export function calculateEarnedPoints(
@@ -564,7 +740,9 @@ export function calculateEarnedPoints(
   timeLeft: number,
   totalTime: number,
   doubleScoreActive: boolean,
-  isGlobalTimer: boolean = false
+  isGlobalTimer: boolean = false,
+  feverMultiplier: number = 1,
+  isBlitz: boolean = false
 ): number {
   if (!isCorrect) return 0;
   const safeTotal = Math.max(1, totalTime);
@@ -572,7 +750,11 @@ export function calculateEarnedPoints(
   const base = isGlobalTimer
     ? 850 + Math.round((clampedLeft / safeTotal) * 150)
     : 600 + Math.round((clampedLeft / safeTotal) * 400);
-  return doubleScoreActive ? base * 2 : base;
+  const totalMultiplier =
+    (doubleScoreActive ? 2 : 1) *
+    (isBlitz ? 2 : 1) *
+    Math.max(1, feverMultiplier || 1);
+  return Math.round(base * totalMultiplier);
 }
 
 export function rollWeightedPowerup(
@@ -744,7 +926,7 @@ export const VOYAGE_POWERUP_OVERRIDES: Record<
 
 export function getPowerupDisplaySpec(
   id: PowerupId,
-  gameplayMode: 'classic' | 'voyage' = 'classic'
+  gameplayMode: GameplayMode = 'classic'
 ): PowerupDisplaySpec {
   const base = POWERUP_CATALOG[id];
   const classicUi = CLASSIC_POWERUP_UI[id];
@@ -1198,7 +1380,7 @@ export function buildCompletedClassSummary(params: {
     roomCode: normalizedRoom,
     displayRoom: normalizedRoom ? `#${normalizedRoom}` : 'UMUM',
     runId,
-    gameplayMode: params.settings.gameplayMode === 'voyage' ? 'voyage' : 'classic',
+    gameplayMode: normalizeGameplayMode(params.settings.gameplayMode),
     durationMinutes,
     totalQuestions: safeTotalQuestions,
     participantCount,
@@ -1246,21 +1428,29 @@ export function filterCompletedClassSummaries(
   const q = query.trim().toLowerCase();
   if (!q) return items;
   return items.filter((item) => {
-    const hay = `${item.displayRoom} ${item.roomCode} ${item.topPlayerName} ${
-      item.gameplayMode === 'voyage' ? 'berlayar' : 'klasik'
-    }`.toLowerCase();
+    const modeKeyword = getGameplayModeLabel(item.gameplayMode).toLowerCase();
+    const hay = `${item.displayRoom} ${item.roomCode} ${item.topPlayerName} ${modeKeyword}`.toLowerCase();
     return hay.includes(q);
   });
 }
 
 export const WAITING_REACTIONS_CLASSIC = ['Siap!', 'Semangat!', 'Gas!', 'Hadir!'] as const;
 export const WAITING_REACTIONS_VOYAGE = ['Siap Berlayar!', 'Angkat Sauh!', 'Gas Kru!', 'Ayo!'] as const;
+export const WAITING_REACTIONS_SURVIVAL = ['Siap Bertahan!', '3 Nyawa!', 'Ayo Duel!', 'Gas!'] as const;
+export const WAITING_REACTIONS_BOSS = ['Serang Bos!', 'Kombo Tim!', 'Siap Raid!', 'Gas!'] as const;
 export const WAITING_REACTION_TTL_MS = 12_000;
 
 export function getWaitingReactions(gameplayMode: GameplayMode = 'classic'): readonly string[] {
-  return gameplayMode === 'voyage'
-    ? WAITING_REACTIONS_VOYAGE
-    : WAITING_REACTIONS_CLASSIC;
+  switch (gameplayMode) {
+    case 'voyage':
+      return WAITING_REACTIONS_VOYAGE;
+    case 'survival':
+      return WAITING_REACTIONS_SURVIVAL;
+    case 'boss_raid':
+      return WAITING_REACTIONS_BOSS;
+    default:
+      return WAITING_REACTIONS_CLASSIC;
+  }
 }
 
 export function isFreshWaitingReaction(
@@ -1563,7 +1753,7 @@ export function buildUserQuizHistoryEntry(params: {
       ? params.record.teamName.slice(0, 40)
       : undefined,
     avatarId: params.record.avatarId,
-    gameplayMode: params.gameplayMode === 'voyage' ? 'voyage' : 'classic',
+    gameplayMode: normalizeGameplayMode(params.gameplayMode),
     score: params.record.score || 0,
     correct: params.record.correct || 0,
     totalQuestions,
@@ -1573,6 +1763,8 @@ export function buildUserQuizHistoryEntry(params: {
     rank: params.rank ?? undefined,
     totalParticipants:
       params.totalParticipants > 0 ? params.totalParticipants : undefined,
+    damageDealt: params.record.damageDealt,
+    survived: params.record.eliminated === undefined ? undefined : !params.record.eliminated,
     history: Array.isArray(params.record.history)
       ? params.record.history.slice(0, 250)
       : [],
@@ -1593,6 +1785,10 @@ export function cloneSharedPackToPersonalPack(
     answer: Array.isArray(q.answer) ? [...q.answer] : q.answer,
     acceptedAnswers: Array.isArray(q.acceptedAnswers)
       ? [...q.acceptedAnswers]
+      : undefined,
+    orderItems: Array.isArray(q.orderItems) ? [...q.orderItems] : undefined,
+    matchPairs: Array.isArray(q.matchPairs)
+      ? q.matchPairs.map((pair) => ({ ...pair }))
       : undefined,
   }));
 
@@ -1619,9 +1815,8 @@ export function filterOwnedRooms(
   const q = query.trim().toLowerCase();
   if (!q) return rooms;
   return rooms.filter((r) => {
-    const hay = `${r.roomCode} ${r.title} ${r.description || ''} ${
-      r.gameplayMode === 'voyage' ? 'berlayar' : 'klasik'
-    }`.toLowerCase();
+    const modeLabel = getGameplayModeLabel(r.gameplayMode).toLowerCase();
+    const hay = `${r.roomCode} ${r.title} ${r.description || ''} ${modeLabel}`.toLowerCase();
     return hay.includes(q);
   });
 }
@@ -1696,7 +1891,7 @@ export function extractJoinedRoomsFromHistory(
       map.set(key, {
         roomCode: normalizedRoom,
         displayRoom: normalizedRoom ? `#${normalizedRoom}` : 'UMUM',
-        gameplayMode: item.gameplayMode === 'voyage' ? 'voyage' : 'classic',
+        gameplayMode: normalizeGameplayMode(item.gameplayMode),
         lastScore: item.score || 0,
         correct: item.correct || 0,
         totalQuestions: item.totalQuestions || 1,
@@ -1710,8 +1905,7 @@ export function extractJoinedRoomsFromHistory(
         existing.lastScore = item.score || 0;
         existing.correct = item.correct || 0;
         existing.totalQuestions = item.totalQuestions || 1;
-        existing.gameplayMode =
-          item.gameplayMode === 'voyage' ? 'voyage' : 'classic';
+        existing.gameplayMode = normalizeGameplayMode(item.gameplayMode);
       }
     }
   }
@@ -1734,6 +1928,10 @@ export function duplicateQuestionPack(
     acceptedAnswers: Array.isArray(q.acceptedAnswers)
       ? [...q.acceptedAnswers]
       : undefined,
+    orderItems: Array.isArray(q.orderItems) ? [...q.orderItems] : undefined,
+    matchPairs: Array.isArray(q.matchPairs)
+      ? q.matchPairs.map((pair) => ({ ...pair }))
+      : undefined,
   }));
 
   return {
@@ -1749,3 +1947,441 @@ export function duplicateQuestionPack(
     updatedAt: now,
   };
 }
+
+// ---------------------------------------------------------------------------
+// New Gameplay Mechanics: Modes, ORDER/MATCH Shufflers, Fever, Blitz, Wager,
+// Smart Hints, Survival Battle Royale, Co-op Boss Raid, Voyage Chests & Badges
+// ---------------------------------------------------------------------------
+
+export function normalizeGameplayMode(raw?: string | null): GameplayMode {
+  if (raw === 'voyage' || raw === 'survival' || raw === 'boss_raid') {
+    return raw;
+  }
+  return 'classic';
+}
+
+export function getGameplayModeLabel(mode?: GameplayMode | string | null): string {
+  switch (normalizeGameplayMode(mode)) {
+    case 'voyage':
+      return 'Berlayar Harta Karun';
+    case 'survival':
+      return 'Survival 3 Nyawa';
+    case 'boss_raid':
+      return 'Boss Raid Nusantara';
+    default:
+      return 'Mode Klasik';
+  }
+}
+
+export function getShuffledOrderQuestionIndices(
+  itemCount: number,
+  rng: () => number = Math.random
+): number[] {
+  const arr = computeShuffledOrder(itemCount, itemCount > 1, rng);
+  // Ensure shuffled order differs from sorted order when possible (>1 items)
+  if (itemCount > 1 && arr.every((v, i) => v === i)) {
+    [arr[0], arr[1]] = [arr[1], arr[0]];
+  }
+  return arr;
+}
+
+export function getShuffledMatchRightIndices(
+  pairCount: number,
+  rng: () => number = Math.random
+): number[] {
+  return getShuffledOrderQuestionIndices(pairCount, rng);
+}
+
+export function generateSmartHint(question: Question): string {
+  if (question.hint && question.hint.trim().length > 0) {
+    return question.hint.trim();
+  }
+  if (question.type === 'MC') {
+    const idx = typeof question.answer === 'number' ? question.answer : 0;
+    const correct = (question.options || [])[idx] || '';
+    const words = correct.trim().split(/\s+/).filter(Boolean).length;
+    const firstChar = correct.trim().charAt(0).toUpperCase() || '?';
+    return `Petunjuk: Jawaban tepat berawalan huruf "${firstChar}" (${words} kata).`;
+  }
+  if (question.type === 'TF') {
+    const exp = (question.explanation || '').trim();
+    const snippet = exp.length > 72 ? `${exp.slice(0, 69)}...` : exp;
+    return snippet ? `Konteks: ${snippet}` : 'Perhatikan kata kunci fakta mutlak dalam pernyataan.';
+  }
+  if (question.type === 'MS') {
+    const arr = Array.isArray(question.answer) ? question.answer : [];
+    const first = (question.options || [])[arr[0] ?? 0] || '';
+    return `Terdapat ${arr.length} pilihan benar; salah satunya diawali huruf "${first.trim().charAt(0).toUpperCase() || '?'}".`;
+  }
+  if (question.type === 'ORDER') {
+    const items = question.orderItems || [];
+    if (items.length >= 2) {
+      return `Langkah paling awal adalah "${items[0]}" dan paling akhir adalah "${items[items.length - 1]}".`;
+    }
+    return 'Cermati kronologi atau urutan besar ke kecil pada daftar.';
+  }
+  if (question.type === 'MATCH') {
+    const pairs = question.matchPairs || [];
+    if (pairs.length >= 1) {
+      return `Pasangan pembuka: "${pairs[0].left}" cocok dengan "${pairs[0].right}".`;
+    }
+    return 'Cocokkan ciri khas utama item di sebelah kiri dengan pasangan di sebelah kanan.';
+  }
+  const firstAns = ((question.acceptedAnswers || [])[0] || '').trim();
+  if (!firstAns) {
+    return 'Jawab singkat menggunakan istilah baku bahasa Indonesia.';
+  }
+  const lettersOnly = firstAns.replace(/\s+/g, '');
+  return `Kata kunci diawali huruf "${firstAns.charAt(0).toUpperCase()}" (${lettersOnly.length} huruf, ${firstAns.split(/\s+/).length} kata).`;
+}
+
+export interface FeverState {
+  multiplier: 1 | 1.5 | 2;
+  tierLabel: string;
+  tier: 'none' | 'hot' | 'inferno';
+}
+
+export function getFeverMultiplier(
+  streak: number,
+  feverEnabled: boolean = true
+): FeverState {
+  if (!feverEnabled || streak < 3) {
+    return { multiplier: 1, tierLabel: '', tier: 'none' };
+  }
+  if (streak < 5) {
+    return { multiplier: 1.5, tierLabel: 'FEVER 1.5x', tier: 'hot' };
+  }
+  return { multiplier: 2, tierLabel: 'SUPER FEVER 2x', tier: 'inferno' };
+}
+
+export function isBlitzQuestion(
+  questionIndex: number,
+  totalQuestions: number,
+  question?: Pick<Question, 'isBlitz'> | null,
+  settings?: Partial<QuizSettings> | null
+): boolean {
+  if (question?.isBlitz) return true;
+  if (settings?.blitzEnabled !== true) return false;
+  const qNum = questionIndex + 1;
+  return qNum % 5 === 0 || (totalQuestions >= 4 && questionIndex === totalQuestions - 1);
+}
+
+export function getEffectiveQuestionTime(
+  question: Pick<Question, 'time'>,
+  isBlitz: boolean
+): number {
+  const base = Math.max(10, Number(question.time) || 25);
+  if (!isBlitz) return base;
+  return Math.max(8, Math.round(base * 0.6));
+}
+
+export function isWagerQuestion(
+  questionIndex: number,
+  totalQuestions: number,
+  question?: Pick<Question, 'isWagerRound'> | null,
+  settings?: Partial<QuizSettings> | null
+): boolean {
+  if (question?.isWagerRound) return true;
+  if (settings?.wagerEnabled !== true || totalQuestions < 4) return false;
+  const midIdx = Math.floor(totalQuestions / 2);
+  return questionIndex === midIdx || questionIndex === totalQuestions - 1;
+}
+
+export interface WagerOption {
+  label: string;
+  pct: number;
+  amount: number;
+}
+
+export function computeWagerOptions(currentScore: number): WagerOption[] {
+  const safeScore = Math.max(0, Math.floor(currentScore || 0));
+  const roundStake = (pct: number) => {
+    if (pct <= 0 || safeScore <= 0) return 0;
+    const raw = Math.round((safeScore * pct) / 10) * 10;
+    return Math.min(safeScore, Math.max(10, raw));
+  };
+  return [
+    { label: 'Main Aman (0%)', pct: 0, amount: 0 },
+    { label: 'Santai (25%)', pct: 25, amount: roundStake(0.25) },
+    { label: 'Berani (50%)', pct: 50, amount: roundStake(0.5) },
+    { label: 'All-In (100%)', pct: 100, amount: safeScore },
+  ];
+}
+
+export function applyWagerOutcome(
+  currentScore: number,
+  earnedPoints: number,
+  wagerAmount: number,
+  isCorrect: boolean
+): { nextScore: number; delta: number } {
+  const safeCurrent = Math.max(0, Math.floor(currentScore || 0));
+  const safeWager = Math.min(safeCurrent, Math.max(0, Math.floor(wagerAmount || 0)));
+  if (isCorrect) {
+    const delta = Math.max(0, Math.floor(earnedPoints || 0)) + safeWager;
+    return { nextScore: safeCurrent + delta, delta };
+  }
+  return {
+    nextScore: Math.max(0, safeCurrent - safeWager),
+    delta: -safeWager,
+  };
+}
+
+export function createInitialBossState(
+  runId: string,
+  bossPresetId: BossPresetId = 'naga_basuki',
+  participantCount: number = 1,
+  questionCount: number = 10,
+  now: number = Date.now()
+): BossRaidState {
+  const preset = BOSS_PRESETS[bossPresetId] || BOSS_PRESETS.naga_basuki;
+  const extraPlayers = Math.max(0, Math.floor(participantCount) - 1);
+  const extraQuestions = Math.max(0, Math.floor(questionCount) - 10);
+  const maxHp = preset.baseHp + extraPlayers * 950 + extraQuestions * 90;
+  return {
+    runId,
+    bossId: preset.id,
+    bossName: preset.name,
+    maxHp,
+    currentHp: maxHp,
+    phase: 1,
+    totalHits: 0,
+    updatedAt: now,
+  };
+}
+
+export function computeBossDamage(
+  pointsEarned: number,
+  streak: number,
+  isBlitz: boolean = false
+): { damage: number; isCrit: boolean } {
+  if (pointsEarned <= 0) return { damage: 0, isCrit: false };
+  const isCrit = streak >= 3 || isBlitz || pointsEarned >= 1600;
+  const baseDmg = Math.max(120, Math.round(pointsEarned * 0.3));
+  return {
+    damage: isCrit ? Math.round(baseDmg * 1.45) : baseDmg,
+    isCrit,
+  };
+}
+
+export function applyBossDamageToState(
+  state: BossRaidState,
+  attackerName: string,
+  damage: number,
+  isCrit: boolean,
+  now: number = Date.now()
+): BossRaidState {
+  const cleanDamage = Math.max(0, Math.round(damage || 0));
+  const nextHp = Math.max(0, state.currentHp - cleanDamage);
+  const ratio = state.maxHp > 0 ? nextHp / state.maxHp : 0;
+  const nextPhase: 1 | 2 | 3 = ratio <= 0.3 ? 3 : ratio <= 0.65 ? 2 : 1;
+  const phaseEscalated = nextPhase > state.phase && nextHp > 0;
+  return {
+    ...state,
+    currentHp: nextHp,
+    phase: nextPhase,
+    totalHits: (state.totalHits || 0) + (cleanDamage > 0 ? 1 : 0),
+    lastAttackerName: attackerName.slice(0, 40),
+    lastDamage: cleanDamage,
+    lastIsCrit: isCrit,
+    bossCounterAttackAt: phaseEscalated ? now : state.bossCounterAttackAt,
+    defeatedAt: nextHp === 0 ? state.defeatedAt || now : state.defeatedAt,
+    updatedAt: now,
+  };
+}
+
+export interface SurvivalOutcome {
+  nextLives: number;
+  lostLife: boolean;
+  healedLife: boolean;
+  eliminated: boolean;
+  shielded: boolean;
+}
+
+export function applySurvivalOutcome(
+  livesLeft: number,
+  maxLives: number,
+  isCorrect: boolean,
+  isImmune: boolean,
+  nextStreak: number
+): SurvivalOutcome {
+  const safeMax = Math.max(1, Math.min(5, Math.floor(maxLives || 3)));
+  const safeLives = Math.max(0, Math.min(safeMax, Math.floor(livesLeft)));
+  if (!isCorrect) {
+    if (isImmune) {
+      return {
+        nextLives: safeLives,
+        lostLife: false,
+        healedLife: false,
+        eliminated: safeLives <= 0,
+        shielded: true,
+      };
+    }
+    const nextLives = Math.max(0, safeLives - 1);
+    return {
+      nextLives,
+      lostLife: true,
+      healedLife: false,
+      eliminated: nextLives === 0,
+      shielded: false,
+    };
+  }
+  const canHeal = nextStreak > 0 && nextStreak % 4 === 0 && safeLives < safeMax;
+  return {
+    nextLives: canHeal ? safeLives + 1 : safeLives,
+    lostLife: false,
+    healedLife: canHeal,
+    eliminated: false,
+    shielded: false,
+  };
+}
+
+export interface IslandPackageReward {
+  title: string;
+  bonusPoints: number;
+  extraHint: number;
+  healHeart: boolean;
+}
+
+export function rollIslandPackageReward(
+  biome: VoyageIslandBiome | undefined,
+  rng: () => number = Math.random
+): IslandPackageReward {
+  const r = rng();
+  if (biome === 'treasure') {
+    return {
+      title: 'Paket Mahkota Nusantara',
+      bonusPoints: 300,
+      extraHint: 1,
+      healHeart: true,
+    };
+  }
+  if (r < 0.35) {
+    return {
+      title: 'Bekal Navigator (+1 Petunjuk)',
+      bonusPoints: 120,
+      extraHint: 1,
+      healHeart: false,
+    };
+  }
+  if (r < 0.7) {
+    return {
+      title: 'Peti Rempah Emas (+200 Poin)',
+      bonusPoints: 200,
+      extraHint: 0,
+      healHeart: false,
+    };
+  }
+  return {
+    title: 'Jimat Bahari (+150 Poin & Pemulihan)',
+    bonusPoints: 150,
+    extraHint: 0,
+    healHeart: true,
+  };
+}
+
+export function evaluateEarnedBadges(params: {
+  existingBadges?: UserBadgeRecord[];
+  record: PlayerRecord;
+  gameplayMode: GameplayMode;
+  rank: number | null;
+  totalParticipants: number;
+  bossDefeated?: boolean;
+  visitedIslandsCount?: number;
+  maxWagerWon?: number;
+  totalPacksCreated?: number;
+  roomCode?: string;
+  now?: number;
+}): {
+  allBadges: UserBadgeRecord[];
+  newlyUnlocked: BadgeId[];
+} {
+  const now = params.now ?? Date.now();
+  const existingMap = new Map<BadgeId, UserBadgeRecord>();
+  for (const b of params.existingBadges || []) {
+    if (b?.id && b.id in BADGE_CATALOG && !existingMap.has(b.id)) {
+      existingMap.set(b.id, b);
+    }
+  }
+
+  const newlyUnlocked: BadgeId[] = [];
+  const tryUnlock = (id: BadgeId, condition: boolean) => {
+    if (!condition || existingMap.has(id)) return;
+    existingMap.set(id, {
+      id,
+      unlockedAt: now,
+      roomCode: params.roomCode ? sanitizeRoomCode(params.roomCode) : undefined,
+    });
+    newlyUnlocked.push(id);
+  };
+
+  const history = Array.isArray(params.record.history) ? params.record.history : [];
+  const perf = computePlayerPerformanceStats(history, params.record.totalQuestions);
+  const bestStreak = Math.max(perf.bestStreak, params.record.bestStreak || 0);
+  const hasLightning = history.some(
+    (h) => h.isCorrect && typeof h.timeTaken === 'number' && h.timeTaken <= 4
+  );
+
+  tryUnlock('first_voyage', history.length > 0 || (params.record.score || 0) > 0);
+  tryUnlock('speed_lightning', hasLightning);
+  tryUnlock('dragon_combo', bestStreak >= 5);
+  tryUnlock(
+    'perfect_accuracy',
+    params.record.totalQuestions >= 3 &&
+      params.record.correct >= params.record.totalQuestions
+  );
+  tryUnlock('champion_rank1', params.rank === 1 && params.totalParticipants >= 1);
+  tryUnlock(
+    'island_explorer',
+    params.gameplayMode === 'voyage' && (params.visitedIslandsCount || 0) >= 3
+  );
+  tryUnlock(
+    'boss_slayer',
+    params.gameplayMode === 'boss_raid' && Boolean(params.bossDefeated)
+  );
+  tryUnlock(
+    'last_survivor',
+    params.gameplayMode === 'survival' && !params.record.eliminated && (params.record.livesLeft ?? 1) > 0
+  );
+  tryUnlock('high_roller', (params.maxWagerWon || 0) >= 300);
+  tryUnlock('question_architect', (params.totalPacksCreated || 0) >= 1);
+
+  return {
+    allBadges: Array.from(existingMap.values()).sort(
+      (a, b) => (a.unlockedAt || 0) - (b.unlockedAt || 0)
+    ),
+    newlyUnlocked,
+  };
+}
+
+export function mergeUserLifetimeStats(
+  prev: UserLifetimeStats | undefined,
+  params: {
+    record: PlayerRecord;
+    gameplayMode: GameplayMode;
+    rank: number | null;
+    bossDefeated?: boolean;
+  }
+): UserLifetimeStats {
+  const perf = computePlayerPerformanceStats(
+    params.record.history,
+    params.record.totalQuestions
+  );
+  const runStreak = Math.max(perf.bestStreak, params.record.bestStreak || 0);
+  const survived =
+    params.gameplayMode === 'survival' &&
+    !params.record.eliminated &&
+    (params.record.livesLeft ?? 1) > 0;
+
+  return {
+    totalRuns: (prev?.totalRuns || 0) + 1,
+    totalWins: (prev?.totalWins || 0) + (params.rank === 1 ? 1 : 0),
+    bossesDefeated:
+      (prev?.bossesDefeated || 0) +
+      (params.gameplayMode === 'boss_raid' && params.bossDefeated ? 1 : 0),
+    survivalWins: (prev?.survivalWins || 0) + (survived ? 1 : 0),
+    bestStreak: Math.max(prev?.bestStreak || 0, runStreak),
+    totalDamageDealt:
+      (prev?.totalDamageDealt || 0) + Math.max(0, params.record.damageDealt || 0),
+  };
+}
+

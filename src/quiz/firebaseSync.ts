@@ -20,15 +20,19 @@ import {
   getDocs,
   onSnapshot,
   query,
+  runTransaction,
   where,
   type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 import {
+  applyBossDamageToState,
+  createInitialBossState,
   DEFAULT_FIREBASE_APP_ID,
   generateQuestionPackShareCode,
   generateSafeDocId,
   getRoomFirebaseAppId,
+  normalizeGameplayMode,
   sanitizeRoomCode,
   sanitizeShareCode,
 } from './engine';
@@ -36,9 +40,13 @@ import { DEFAULT_QUESTIONS, DEFAULT_QUIZ_SETTINGS } from './questions';
 import type {
   ActivePlayer,
   AuthUserProfile,
+  BossPresetId,
+  BossRaidState,
   CloudStatus,
   CompletedClassSummary,
   GameplayMode,
+  LiveReactionEvent,
+  LiveReactionKind,
   OwnedRoom,
   PlayerRecord,
   Question,
@@ -47,6 +55,8 @@ import type {
   SabotageEvent,
   SessionState,
   SharedQuestionPack,
+  UserBadgeRecord,
+  UserLifetimeStats,
   UserQuizHistoryEntry,
   WaitingPlayer,
 } from './types';
@@ -161,6 +171,8 @@ function toAuthProfile(
     institution: string;
     defaultAvatarId: string;
     lastRoomCode: string;
+    badges: UserBadgeRecord[];
+    lifetimeStats: UserLifetimeStats;
   }> | null
 ): AuthUserProfile {
   if (user.isAnonymous) {
@@ -184,6 +196,8 @@ function toAuthProfile(
     institution: stored?.institution ? String(stored.institution).slice(0, 80) : undefined,
     defaultAvatarId: stored?.defaultAvatarId ? String(stored.defaultAvatarId).slice(0, 32) : undefined,
     lastRoomCode: stored?.lastRoomCode ? String(stored.lastRoomCode).slice(0, 20) : undefined,
+    badges: Array.isArray(stored?.badges) ? stored.badges.slice(0, 32) : undefined,
+    lifetimeStats: stored?.lifetimeStats ? stored.lifetimeStats : undefined,
     emailVerified: Boolean(user.emailVerified),
     isAnonymous: false,
     isAdmin,
@@ -240,6 +254,8 @@ export async function upsertUserProfileToCloud(
     institution: profile.institution !== undefined ? profile.institution.slice(0, 80) : undefined,
     defaultAvatarId: profile.defaultAvatarId ? profile.defaultAvatarId.slice(0, 32) : undefined,
     role: profile.isAdmin ? 'admin' : 'player',
+    badges: Array.isArray(profile.badges) ? profile.badges.slice(0, 32) : undefined,
+    lifetimeStats: profile.lifetimeStats ? profile.lifetimeStats : undefined,
     lastRoomCode:
       lastRoomCode !== undefined
         ? lastRoomCode.slice(0, 20)
@@ -259,6 +275,18 @@ export async function upsertUserProfileToCloud(
     }
     return false;
   }
+}
+
+export async function saveUserProgressionToCloud(
+  profile: AuthUserProfile,
+  badges: UserBadgeRecord[],
+  lifetimeStats: UserLifetimeStats
+): Promise<boolean> {
+  return upsertUserProfileToCloud({
+    ...profile,
+    badges,
+    lifetimeStats,
+  });
 }
 
 export function subscribeAuthState(
@@ -354,6 +382,8 @@ export interface FirebaseCallbacks {
   onWaitingPlayersUpdate: (players: WaitingPlayer[]) => void;
   onActivePlayersUpdate: (players: ActivePlayer[]) => void;
   onIncomingSabotage: (event: SabotageEvent) => void;
+  onBossStateUpdate?: (boss: BossRaidState | null) => void;
+  onLiveReactionsUpdate?: (events: LiveReactionEvent[]) => void;
 }
 
 export function initFirebaseSync(callbacks: FirebaseCallbacks): () => void {
@@ -530,6 +560,49 @@ export function initFirebaseSync(callbacks: FirebaseCallbacks): () => void {
       }
     )
   );
+
+  // 8. Boss Raid Shared HP State
+  if (callbacks.onBossStateUpdate) {
+    const bossDocRef = doc(db, ...baseSegments, 'config', 'boss_state');
+    unsubscribers.push(
+      onSnapshot(
+        bossDocRef,
+        (docSnap) => {
+          callbacks.onBossStateUpdate?.(
+            docSnap.exists() ? (docSnap.data() as BossRaidState) : null
+          );
+        },
+        (error) => {
+          logListenerError(error, OperationType.GET, `${basePath}/config/boss_state`);
+        }
+      )
+    );
+  }
+
+  // 9. Live Cheers & Reactions Feed
+  if (callbacks.onLiveReactionsUpdate) {
+    const reactCol = collection(db, ...baseSegments, 'live_reactions');
+    unsubscribers.push(
+      onSnapshot(
+        reactCol,
+        (snapshot) => {
+          const cutoff = Date.now() - 16_000;
+          const items: LiveReactionEvent[] = [];
+          snapshot.forEach((d) => {
+            const ev = d.data() as LiveReactionEvent;
+            if (ev && ev.createdAt && ev.createdAt >= cutoff) {
+              items.push(ev);
+            }
+          });
+          items.sort((a, b) => a.createdAt - b.createdAt);
+          callbacks.onLiveReactionsUpdate?.(items.slice(-18));
+        },
+        (error) => {
+          logListenerError(error, OperationType.LIST, `${basePath}/live_reactions`);
+        }
+      )
+    );
+  }
 
   return () => {
     unsubscribers.forEach((unsub) => {
@@ -1219,7 +1292,7 @@ export async function createOwnedRoomCloud(
     description: params.description?.trim()
       ? params.description.trim().slice(0, 240)
       : undefined,
-    gameplayMode: params.gameplayMode === 'voyage' ? 'voyage' : 'classic',
+    gameplayMode: normalizeGameplayMode(params.gameplayMode),
     questionCount: initialItems.length,
     createdAt: now,
     updatedAt: now,
@@ -1286,7 +1359,7 @@ export async function updateOwnedRoomCloud(
     description: updates.description?.trim()
       ? updates.description.trim().slice(0, 240)
       : undefined,
-    gameplayMode: updates.gameplayMode === 'voyage' ? 'voyage' : 'classic',
+    gameplayMode: normalizeGameplayMode(updates.gameplayMode),
     updatedAt: now,
   });
 
@@ -1687,4 +1760,128 @@ export async function deleteUserQuizHistoryCloud(recordId: string): Promise<bool
     return false;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Co-op Boss Raid & Live Reactions Sync
+// ---------------------------------------------------------------------------
+
+export async function initBossRaidStateToCloud(
+  boss: BossRaidState
+): Promise<boolean> {
+  const uid = getAuthenticatedUid();
+  if (!uid) return false;
+  const path = `artifacts/${currentAppId}/public/data/config/boss_state`;
+  try {
+    const ref = doc(db, 'artifacts', currentAppId, 'public', 'data', 'config', 'boss_state');
+    await setDoc(
+      ref,
+      stripUndefined({
+        ...boss,
+        runId: (boss.runId || 'default').slice(0, 64),
+        bossName: (boss.bossName || 'Boss Nusantara').slice(0, 60),
+      })
+    );
+    return true;
+  } catch (error) {
+    try {
+      handleFirestoreError(error, OperationType.WRITE, path);
+    } catch {
+      // ignore
+    }
+    return false;
+  }
+}
+
+export async function applyBossDamageTransactionCloud(params: {
+  runId: string;
+  attackerName: string;
+  damage: number;
+  isCrit: boolean;
+  bossPresetId?: BossPresetId;
+  participantCount?: number;
+  questionCount?: number;
+}): Promise<BossRaidState | null> {
+  const uid = getCloudParticipantUid();
+  if (!uid || params.damage <= 0) return null;
+  const path = `artifacts/${currentAppId}/public/data/config/boss_state`;
+  const ref = doc(db, 'artifacts', currentAppId, 'public', 'data', 'config', 'boss_state');
+  try {
+    const updated = await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      const baseState = snap.exists()
+        ? (snap.data() as BossRaidState)
+        : createInitialBossState(
+            params.runId,
+            params.bossPresetId || 'naga_basuki',
+            params.participantCount || 1,
+            params.questionCount || 10
+          );
+      if (!snap.exists()) {
+        // Only host/admin can create /config/boss_state by security rules
+        return null;
+      }
+      if (baseState.runId !== params.runId) {
+        return null;
+      }
+      const next = stripUndefined(
+        applyBossDamageToState(
+          baseState,
+          params.attackerName || 'Peserta',
+          params.damage,
+          params.isCrit
+        )
+      );
+      tx.set(ref, next);
+      return next;
+    });
+    return updated;
+  } catch (error) {
+    try {
+      handleFirestoreError(error, OperationType.WRITE, path);
+    } catch {
+      // ignore gracefully if boss_state wasn't initialized by host yet
+    }
+    return null;
+  }
+}
+
+export async function sendLiveReactionToCloud(params: {
+  senderDeviceId: string;
+  senderName: string;
+  kind: LiveReactionKind;
+  label: string;
+}): Promise<void> {
+  const uid = getCloudParticipantUid();
+  if (!uid || !params.senderDeviceId) return;
+  const reactionId = params.senderDeviceId.slice(0, 128);
+  const path = `artifacts/${currentAppId}/public/data/live_reactions/${reactionId}`;
+  try {
+    const ref = doc(
+      db,
+      'artifacts',
+      currentAppId,
+      'public',
+      'data',
+      'live_reactions',
+      reactionId
+    );
+    const payload: LiveReactionEvent = {
+      id: reactionId,
+      senderDeviceId: params.senderDeviceId.slice(0, 128),
+      senderUid: uid.slice(0, 128),
+      senderName: (params.senderName || 'Peserta').slice(0, 40),
+      kind: params.kind,
+      label: (params.label || 'Semangat!').slice(0, 32),
+      createdAt: Date.now(),
+    };
+    await setDoc(ref, stripUndefined(payload));
+  } catch (error) {
+    try {
+      handleFirestoreError(error, OperationType.WRITE, path);
+    } catch {
+      // ignore non-critical reaction failure
+    }
+  }
+}
+
 

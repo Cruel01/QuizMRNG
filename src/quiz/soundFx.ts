@@ -150,3 +150,42 @@ export function playFinishFx() {
   playTone(1046.5, 0.28, 'triangle', 0.095, 0.28);
   playTone(1318.51, 0.32, 'sine', 0.065, 0.36);
 }
+
+export function playBossHitFx(isCrit: boolean = false) {
+  playTone(140, 0.11, 'sawtooth', 0.075, 0, 72);
+  playTone(isCrit ? 620 : 320, 0.12, 'triangle', 0.07, 0.04, isCrit ? 960 : 480);
+  if (isCrit) {
+    playTone(1174.66, 0.16, 'sine', 0.075, 0.1);
+  }
+}
+
+export function playBossDefeatedFx() {
+  playTone(220, 0.14, 'sawtooth', 0.06, 0, 110);
+  playTone(523.25, 0.12, 'triangle', 0.085, 0.12);
+  playTone(659.25, 0.14, 'triangle', 0.085, 0.22);
+  playTone(783.99, 0.16, 'triangle', 0.09, 0.32);
+  playTone(1046.5, 0.36, 'sine', 0.095, 0.44);
+}
+
+export function playSurvivalHeartFx(type: 'lost' | 'heal') {
+  if (type === 'lost') {
+    playTone(300, 0.14, 'sawtooth', 0.06, 0, 145);
+    playTone(185, 0.2, 'triangle', 0.06, 0.1, 110);
+  } else {
+    playTone(523.25, 0.09, 'sine', 0.075, 0);
+    playTone(698.46, 0.12, 'sine', 0.08, 0.07);
+    playTone(880, 0.18, 'triangle', 0.08, 0.14);
+  }
+}
+
+export function playFeverIgniteFx() {
+  playTone(659.25, 0.08, 'triangle', 0.07, 0);
+  playTone(880, 0.09, 'triangle', 0.08, 0.06);
+  playTone(1174.66, 0.14, 'sine', 0.085, 0.12);
+}
+
+export function playWagerLockFx() {
+  playTone(493.88, 0.07, 'triangle', 0.065, 0);
+  playTone(739.99, 0.13, 'triangle', 0.075, 0.06);
+}
+

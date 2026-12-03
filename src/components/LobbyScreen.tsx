@@ -27,6 +27,7 @@ import {
   getDynamicCategoryStats,
   getEffectiveParticipationMode,
   getEnabledPowerups,
+  getGameplayModeLabel,
   getPowerupDisplaySpec,
   isGamificationActive,
   isSessionTimeExpired,
@@ -294,11 +295,22 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   pertanyaan ·{' '}
                   {voyageMode ? (
                     <span className="text-sky-300 font-semibold inline-flex items-center gap-1">
-                      <Ship className="w-3.5 h-3.5 inline" /> Berlayar Harta Karun
+                      <Ship className="w-3.5 h-3.5 inline" /> {getGameplayModeLabel(settings.gameplayMode)}
+                    </span>
+                  ) : settings.gameplayMode === 'survival' ? (
+                    <span className="text-rose-300 font-semibold">
+                      {getGameplayModeLabel('survival')} ({settings.startingLives ?? 3} Hati)
+                    </span>
+                  ) : settings.gameplayMode === 'boss_raid' ? (
+                    <span className="text-amber-300 font-semibold">
+                      {getGameplayModeLabel('boss_raid')}
                     </span>
                   ) : (
                     classicSubtitleLabel
                   )}
+                  {settings.hostPaced ? ' · Serentak Host' : ''}
+                  {settings.wagerEnabled ? ' · Taruhan' : ''}
+                  {settings.blitzEnabled ? ' · Blitz 2x' : ''}
                   {configuredDurationMins > 0
                     ? ` · Timer Global ${configuredDurationMins} Menit`
                     : ''}
@@ -580,7 +592,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                       {selectedCategoryInfo.hint}
                     </span>
                     <span className="text-[11px] text-slate-400 shrink-0 font-mono-num">
-                      MC · TF · MS · Isian
+                      MC · TF · MS · Isian · Urutan · Pasangan
                     </span>
                   </motion.div>
                 )}

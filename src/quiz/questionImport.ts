@@ -142,6 +142,24 @@ function normalizeQuestionType(raw: string): QuestionType | null {
   ) {
     return 'TEXT';
   }
+  if (
+    v === 'ORDER' ||
+    v === 'URUTAN' ||
+    v === 'SUSUN' ||
+    v === 'SUSUN URUTAN' ||
+    v === 'SEQUENCE'
+  ) {
+    return 'ORDER';
+  }
+  if (
+    v === 'MATCH' ||
+    v === 'PASANGKAN' ||
+    v === 'JODOHKAN' ||
+    v === 'MATCHING' ||
+    v === 'PAIRS'
+  ) {
+    return 'MATCH';
+  }
   return null;
 }
 
@@ -212,6 +230,9 @@ interface ColumnIndices {
   answer: number;
   explanation: number;
   imageUrl: number;
+  hint: number;
+  isWager: number;
+  isBlitz: number;
 }
 
 const DEFAULT_COLUMNS: ColumnIndices = {
@@ -226,7 +247,25 @@ const DEFAULT_COLUMNS: ColumnIndices = {
   answer: 8,
   explanation: 9,
   imageUrl: 10,
+  hint: 11,
+  isWager: 12,
+  isBlitz: 13,
 };
+
+function parseBoolFlag(raw: string | unknown): boolean {
+  if (typeof raw === 'boolean') return raw;
+  const v = String(raw ?? '').trim().toLowerCase();
+  return v === '1' || v === 'true' || v === 'ya' || v === 'yes';
+}
+
+function parsePairToken(token: string): { left: string; right: string } | null {
+  const match = token.match(/^(.+?)\s*(?:=|->|=>|:)\s*(.+)$/);
+  if (!match) return null;
+  const left = match[1].trim();
+  const right = match[2].trim();
+  if (!left || !right) return null;
+  return { left, right };
+}
 
 function detectColumnMapping(firstRow: string[]): {
   hasHeader: boolean;
@@ -280,6 +319,9 @@ function detectColumnMapping(firstRow: string[]): {
         ['gambar', 'image', 'image_url', 'url_gambar', 'foto'],
         -1
       ),
+      hint: findCol(['petunjuk', 'hint', 'clue'], -1),
+      isWager: findCol(['taruhan', 'wager', 'is_wager', 'iswagerround'], -1),
+      isBlitz: findCol(['blitz', 'is_blitz', 'isblitz', 'kilat'], -1),
     },
   };
 }
@@ -345,6 +387,20 @@ function tryImportJson(rawText: string): QuestionImportResult | null {
             ? raw.gambar
             : ''
       );
+      const hint =
+        typeof raw?.hint === 'string' && raw.hint.trim()
+          ? raw.hint.trim()
+          : undefined;
+      const isWagerRound = parseBoolFlag(raw?.isWagerRound);
+      const isBlitz = parseBoolFlag(raw?.isBlitz);
+
+      const decorateEntry = (entry: Question): Question => {
+        if (imageUrl) entry.imageUrl = imageUrl;
+        if (hint) entry.hint = hint;
+        if (isWagerRound) entry.isWagerRound = true;
+        if (isBlitz) entry.isBlitz = true;
+        return entry;
+      };
 
       if (qType === 'TEXT') {
         const accepted = Array.isArray(raw?.acceptedAnswers)
@@ -357,17 +413,74 @@ function tryImportJson(rawText: string): QuestionImportResult | null {
           });
           return;
         }
-        const entry: Question = {
-          id: typeof raw?.id === 'string' && raw.id ? raw.id : `imp-${Date.now()}-${i}`,
-          category,
-          type: 'TEXT',
-          time,
-          question: qText,
-          acceptedAnswers: accepted,
-          explanation,
-        };
-        if (imageUrl) entry.imageUrl = imageUrl;
-        questions.push(entry);
+        questions.push(
+          decorateEntry({
+            id: typeof raw?.id === 'string' && raw.id ? raw.id : `imp-${Date.now()}-${i}`,
+            category,
+            type: 'TEXT',
+            time,
+            question: qText,
+            acceptedAnswers: accepted,
+            explanation,
+          })
+        );
+      } else if (qType === 'ORDER') {
+        const orderItems = Array.isArray(raw?.orderItems)
+          ? raw.orderItems.map((s) => String(s).trim()).filter(Boolean)
+          : Array.isArray(raw?.options)
+            ? raw.options.map((s) => String(s).trim()).filter(Boolean)
+            : [];
+        if (orderItems.length < 2) {
+          errors.push({
+            rowNumber: rowNum,
+            message: 'Soal ORDER wajib memiliki minimal 2 orderItems.',
+          });
+          return;
+        }
+        questions.push(
+          decorateEntry({
+            id: typeof raw?.id === 'string' && raw.id ? raw.id : `imp-${Date.now()}-${i}`,
+            category,
+            type: 'ORDER',
+            time,
+            question: qText,
+            orderItems: orderItems.slice(0, 6),
+            explanation,
+          })
+        );
+      } else if (qType === 'MATCH') {
+        const matchPairs = Array.isArray(raw?.matchPairs)
+          ? raw.matchPairs
+              .map((p: unknown) => {
+                if (typeof p === 'string') return parsePairToken(p);
+                if (p && typeof p === 'object') {
+                  const obj = p as Record<string, unknown>;
+                  const left = String(obj.left ?? '').trim();
+                  const right = String(obj.right ?? '').trim();
+                  return left && right ? { left, right } : null;
+                }
+                return null;
+              })
+              .filter((p): p is { left: string; right: string } => p !== null)
+          : [];
+        if (matchPairs.length < 2) {
+          errors.push({
+            rowNumber: rowNum,
+            message: 'Soal MATCH wajib memiliki minimal 2 pasangan matchPairs.',
+          });
+          return;
+        }
+        questions.push(
+          decorateEntry({
+            id: typeof raw?.id === 'string' && raw.id ? raw.id : `imp-${Date.now()}-${i}`,
+            category,
+            type: 'MATCH',
+            time,
+            question: qText,
+            matchPairs: matchPairs.slice(0, 6),
+            explanation,
+          })
+        );
       } else {
         const opts = Array.isArray(raw?.options)
           ? raw.options.map((s) => String(s).trim()).filter(Boolean)
@@ -381,23 +494,23 @@ function tryImportJson(rawText: string): QuestionImportResult | null {
           });
           return;
         }
-        const entry: Question = {
-          id: typeof raw?.id === 'string' && raw.id ? raw.id : `imp-${Date.now()}-${i}`,
-          category,
-          type: qType,
-          time,
-          question: qText,
-          options: opts,
-          answer:
-            qType === 'MS'
-              ? Array.isArray(raw?.answer)
-                ? raw.answer.map(Number)
-                : [0]
-              : Number(raw?.answer) || 0,
-          explanation,
-        };
-        if (imageUrl) entry.imageUrl = imageUrl;
-        questions.push(entry);
+        questions.push(
+          decorateEntry({
+            id: typeof raw?.id === 'string' && raw.id ? raw.id : `imp-${Date.now()}-${i}`,
+            category,
+            type: qType,
+            time,
+            question: qText,
+            options: opts,
+            answer:
+              qType === 'MS'
+                ? Array.isArray(raw?.answer)
+                  ? raw.answer.map(Number)
+                  : [0]
+                : Number(raw?.answer) || 0,
+            explanation,
+          })
+        );
       }
     });
 
@@ -450,7 +563,7 @@ export function parseQuestionsImport(rawText: string): QuestionImportResult {
     if (!parsedType) {
       errors.push({
         rowNumber: rowNum,
-        message: `Tipe soal "${typeRaw}" tidak dikenali (gunakan MC, TF, MS, atau TEXT).`,
+        message: `Tipe soal "${typeRaw}" tidak dikenali (gunakan MC, TF, MS, TEXT, ORDER, atau MATCH).`,
       });
       continue;
     }
@@ -464,11 +577,22 @@ export function parseQuestionsImport(rawText: string): QuestionImportResult {
     const explanation =
       get(cols.explanation) || 'Jawaban sesuai kunci yang ditetapkan admin.';
     const imageUrl = sanitizeImageUrl(get(cols.imageUrl));
+    const hint = get(cols.hint);
+    const isWagerRound = parseBoolFlag(get(cols.isWager));
+    const isBlitz = parseBoolFlag(get(cols.isBlitz));
     const rawAnswer = get(cols.answer);
     const optA = get(cols.optA);
     const optB = get(cols.optB);
     const optC = get(cols.optC);
     const optD = get(cols.optD);
+
+    const decorateEntry = (entry: Question): Question => {
+      if (imageUrl) entry.imageUrl = imageUrl;
+      if (hint) entry.hint = hint;
+      if (isWagerRound) entry.isWagerRound = true;
+      if (isBlitz) entry.isBlitz = true;
+      return entry;
+    };
 
     if (parsedType === 'MC') {
       const options = [optA, optB, optC, optD].filter(Boolean);
@@ -488,18 +612,18 @@ export function parseQuestionsImport(rawText: string): QuestionImportResult {
         });
         continue;
       }
-      const entry: Question = {
-        id: `imp-${Date.now()}-${r}`,
-        category,
-        type: 'MC',
-        time,
-        question: questionText,
-        options,
-        answer: ansIdx,
-        explanation,
-      };
-      if (imageUrl) entry.imageUrl = imageUrl;
-      questions.push(entry);
+      questions.push(
+        decorateEntry({
+          id: `imp-${Date.now()}-${r}`,
+          category,
+          type: 'MC',
+          time,
+          question: questionText,
+          options,
+          answer: ansIdx,
+          explanation,
+        })
+      );
     } else if (parsedType === 'TF') {
       const options = [optA || 'Benar (True)', optB || 'Salah (False)'];
       const ansIdx = resolveTrueFalseWithOptionB(rawAnswer, options);
@@ -510,18 +634,18 @@ export function parseQuestionsImport(rawText: string): QuestionImportResult {
         });
         continue;
       }
-      const entry: Question = {
-        id: `imp-${Date.now()}-${r}`,
-        category,
-        type: 'TF',
-        time,
-        question: questionText,
-        options,
-        answer: ansIdx,
-        explanation,
-      };
-      if (imageUrl) entry.imageUrl = imageUrl;
-      questions.push(entry);
+      questions.push(
+        decorateEntry({
+          id: `imp-${Date.now()}-${r}`,
+          category,
+          type: 'TF',
+          time,
+          question: questionText,
+          options,
+          answer: ansIdx,
+          explanation,
+        })
+      );
     } else if (parsedType === 'MS') {
       const options = [optA, optB, optC, optD].filter(Boolean);
       if (options.length < 2) {
@@ -550,18 +674,92 @@ export function parseQuestionsImport(rawText: string): QuestionImportResult {
         });
         continue;
       }
-      const entry: Question = {
-        id: `imp-${Date.now()}-${r}`,
-        category,
-        type: 'MS',
-        time,
-        question: questionText,
-        options,
-        answer: indices,
-        explanation,
-      };
-      if (imageUrl) entry.imageUrl = imageUrl;
-      questions.push(entry);
+      questions.push(
+        decorateEntry({
+          id: `imp-${Date.now()}-${r}`,
+          category,
+          type: 'MS',
+          time,
+          question: questionText,
+          options,
+          answer: indices,
+          explanation,
+        })
+      );
+    } else if (parsedType === 'ORDER') {
+      const optItems = [optA, optB, optC, optD].filter(Boolean);
+      const ansSplit = rawAnswer
+        .split(/[|>;]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      let orderItems: string[] = [];
+      if (ansSplit.length >= 2) {
+        orderItems = ansSplit;
+      } else if (optItems.length >= 2) {
+        const refTokens = rawAnswer
+          .split(/[,;|+&]+/)
+          .map((t) => t.trim())
+          .filter(Boolean);
+        const mapped = refTokens
+          .map((t) => resolveChoiceIndex(t, optItems))
+          .filter((idx): idx is number => idx !== null);
+        if (mapped.length === optItems.length) {
+          orderItems = mapped.map((idx) => optItems[idx]);
+        } else {
+          orderItems = optItems;
+        }
+      }
+      if (orderItems.length < 2) {
+        errors.push({
+          rowNumber: rowNum,
+          message:
+            'Soal ORDER wajib memiliki minimal 2 item berurutan (isi Opsi A–D atau pisahkan dengan | di kolom jawaban).',
+        });
+        continue;
+      }
+      questions.push(
+        decorateEntry({
+          id: `imp-${Date.now()}-${r}`,
+          category,
+          type: 'ORDER',
+          time,
+          question: questionText,
+          orderItems: orderItems.slice(0, 6),
+          explanation,
+        })
+      );
+    } else if (parsedType === 'MATCH') {
+      const rawPairTokens = rawAnswer
+        .split(/[;|]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const fromAns = rawPairTokens
+        .map(parsePairToken)
+        .filter((p): p is { left: string; right: string } => p !== null);
+      const fromOpts = [optA, optB, optC, optD]
+        .filter(Boolean)
+        .map(parsePairToken)
+        .filter((p): p is { left: string; right: string } => p !== null);
+      const matchPairs = fromAns.length >= 2 ? fromAns : fromOpts;
+      if (matchPairs.length < 2) {
+        errors.push({
+          rowNumber: rowNum,
+          message:
+            'Soal MATCH wajib memiliki minimal 2 pasangan "Kiri=Kanan" (contoh di jawaban: "Gadang=Sumbar; Joglo=Jawa").',
+        });
+        continue;
+      }
+      questions.push(
+        decorateEntry({
+          id: `imp-${Date.now()}-${r}`,
+          category,
+          type: 'MATCH',
+          time,
+          question: questionText,
+          matchPairs: matchPairs.slice(0, 6),
+          explanation,
+        })
+      );
     } else {
       const accepted = rawAnswer
         .split(/[;|,]+/)
@@ -575,17 +773,17 @@ export function parseQuestionsImport(rawText: string): QuestionImportResult {
         });
         continue;
       }
-      const entry: Question = {
-        id: `imp-${Date.now()}-${r}`,
-        category,
-        type: 'TEXT',
-        time,
-        question: questionText,
-        acceptedAnswers: accepted,
-        explanation,
-      };
-      if (imageUrl) entry.imageUrl = imageUrl;
-      questions.push(entry);
+      questions.push(
+        decorateEntry({
+          id: `imp-${Date.now()}-${r}`,
+          category,
+          type: 'TEXT',
+          time,
+          question: questionText,
+          acceptedAnswers: accepted,
+          explanation,
+        })
+      );
     }
   }
 
@@ -610,18 +808,32 @@ export function exportQuestionsToCsv(questions: Question[]): string {
     'jawaban',
     'pembahasan',
     'gambar',
+    'petunjuk',
+    'taruhan',
+    'blitz',
   ];
   const letters = ['A', 'B', 'C', 'D'];
 
   const rows = questions.map((q) => {
     const opts = q.options || [];
+    let optCols = ['', '', '', ''];
     let answerStr = '';
     if (q.type === 'MC' || q.type === 'TF') {
+      optCols = [opts[0] || '', opts[1] || '', opts[2] || '', opts[3] || ''];
       const idx = typeof q.answer === 'number' ? q.answer : 0;
       answerStr = letters[idx] || 'A';
     } else if (q.type === 'MS') {
+      optCols = [opts[0] || '', opts[1] || '', opts[2] || '', opts[3] || ''];
       const arr = Array.isArray(q.answer) ? q.answer : [];
       answerStr = arr.map((idx) => letters[idx]).filter(Boolean).join(',');
+    } else if (q.type === 'ORDER') {
+      const items = q.orderItems || [];
+      optCols = [items[0] || '', items[1] || '', items[2] || '', items[3] || ''];
+      answerStr = items.join(' | ');
+    } else if (q.type === 'MATCH') {
+      const pairs = (q.matchPairs || []).map((p) => `${p.left}=${p.right}`);
+      optCols = [pairs[0] || '', pairs[1] || '', pairs[2] || '', pairs[3] || ''];
+      answerStr = pairs.join('; ');
     } else {
       answerStr = (q.acceptedAnswers || []).join('; ');
     }
@@ -631,13 +843,16 @@ export function exportQuestionsToCsv(questions: Question[]): string {
       escapeCsvCell(q.type),
       q.time || 25,
       escapeCsvCell(q.question),
-      escapeCsvCell(q.type === 'TEXT' ? '' : opts[0] || ''),
-      escapeCsvCell(q.type === 'TEXT' ? '' : opts[1] || ''),
-      escapeCsvCell(q.type === 'TEXT' ? '' : opts[2] || ''),
-      escapeCsvCell(q.type === 'TEXT' ? '' : opts[3] || ''),
+      escapeCsvCell(optCols[0]),
+      escapeCsvCell(optCols[1]),
+      escapeCsvCell(optCols[2]),
+      escapeCsvCell(optCols[3]),
       escapeCsvCell(answerStr),
       escapeCsvCell(q.explanation || ''),
       escapeCsvCell(q.imageUrl || ''),
+      escapeCsvCell(q.hint || ''),
+      escapeCsvCell(q.isWagerRound ? 'YA' : ''),
+      escapeCsvCell(q.isBlitz ? 'YA' : ''),
     ].join(',');
   });
 
@@ -653,6 +868,7 @@ export function buildQuestionCsvTemplate(): string {
       question: 'Apa nama ibu kota Provinsi Kalimantan Timur?',
       options: ['Balikpapan', 'Samarinda', 'Pontianak', 'Banjarmasin'],
       answer: 1,
+      hint: 'Kota tepian Sungai Mahakam.',
       explanation: 'Samarinda adalah ibu kota resmi Provinsi Kalimantan Timur.',
     },
     {
@@ -684,6 +900,26 @@ export function buildQuestionCsvTemplate(): string {
       acceptedAnswers: ['Saman', 'Tari Saman'],
       explanation:
         'Tari Saman berasal dari Suku Gayo di Aceh dan diakui sebagai warisan UNESCO.',
+    },
+    {
+      category: 'Wawasan Nusantara',
+      type: 'ORDER',
+      time: 30,
+      question: 'Urutkan pulau besar Indonesia dari barat ke timur:',
+      orderItems: ['Sumatera', 'Jawa', 'Kalimantan', 'Papua'],
+      explanation: 'Urutan geografis barat ke timur: Sumatera, Jawa, Kalimantan, Papua.',
+    },
+    {
+      category: 'Wawasan Nusantara',
+      type: 'MATCH',
+      time: 30,
+      question: 'Pasangkan rumah adat dengan daerah asalnya:',
+      matchPairs: [
+        { left: 'Rumah Gadang', right: 'Sumatera Barat' },
+        { left: 'Joglo', right: 'Jawa Tengah' },
+        { left: 'Honai', right: 'Papua' },
+      ],
+      explanation: 'Rumah Gadang dari Sumbar, Joglo dari Jawa Tengah, Honai dari Papua.',
     },
   ];
   return exportQuestionsToCsv(sample);

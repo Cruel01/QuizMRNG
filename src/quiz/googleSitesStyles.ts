@@ -177,11 +177,36 @@ export const GOOGLE_SITES_HEAD_ASSETS = `  <meta charset="UTF-8">
     .anim-countdown-pop { animation: countdownPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     .anim-confetti { animation: confettiFall 1.9s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
     .anim-score-pop { animation: scorePop 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes podiumRise {
+      0% { transform: translateY(22px) scaleY(0.85); opacity: 0; }
+      100% { transform: translateY(0) scaleY(1); opacity: 1; }
+    }
+    @keyframes bossHitShake {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      20% { transform: translate3d(-7px, -2px, 0) scale(0.985); }
+      45% { transform: translate3d(7px, 2px, 0) scale(1.015); }
+      70% { transform: translate3d(-4px, 1px, 0) scale(0.99); }
+    }
+    @keyframes reactionFloatUp {
+      0% { transform: translateY(10px) scale(0.9); opacity: 0; }
+      18% { transform: translateY(0) scale(1); opacity: 1; }
+      80% { transform: translateY(-6px) scale(1); opacity: 1; }
+      100% { transform: translateY(-16px) scale(0.96); opacity: 0; }
+    }
+    @keyframes feverPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35); }
+      50% { box-shadow: 0 0 22px 2px rgba(245, 158, 11, 0.55); }
+    }
+    .anim-podium-rise { transform-origin: bottom center; animation: podiumRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-boss-hit { animation: bossHitShake 0.42s ease-in-out; }
+    .anim-reaction-float { animation: reactionFloatUp 3.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .anim-fever-pulse { animation: feverPulse 1.5s ease-in-out infinite; }
     @media (prefers-reduced-motion: reduce) {
       .glitch-active, .tornado-storm-active, .anim-ship-bob, .anim-wave-slide, .anim-wave-slide-reverse,
       .anim-wind-drift, .anim-wind-drift-delayed, .anim-sail-billow, .anim-wake-pulse, .anim-palm-sway, .anim-beacon-ripple,
       .anim-hourglass-flip, .anim-hourglass-fast, .anim-sand-drop, .anim-radar-ping,
-      .anim-flame-dance, .anim-float-gentle, .anim-urgent-tick, .anim-countdown-pop, .anim-confetti, .anim-score-pop {
+      .anim-flame-dance, .anim-float-gentle, .anim-urgent-tick, .anim-countdown-pop, .anim-confetti, .anim-score-pop,
+      .anim-podium-rise, .anim-boss-hit, .anim-reaction-float, .anim-fever-pulse {
         animation: none;
       }
       .arcade-btn:hover:not(:disabled), .arcade-btn:active:not(:disabled),

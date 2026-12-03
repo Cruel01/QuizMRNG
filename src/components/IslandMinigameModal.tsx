@@ -1,13 +1,36 @@
 import React, { useEffect, useState } from 'react';
-import { Anchor, Compass, Gem, Navigation, Sparkles, Tornado, Waves } from 'lucide-react';
-import { getPowerupDisplaySpec, rollIslandRewardPowerup } from '../quiz/engine';
+import {
+  Anchor,
+  Compass,
+  Gem,
+  Heart,
+  Lightbulb,
+  Navigation,
+  Sparkles,
+  Tornado,
+  Waves,
+  Wind,
+} from 'lucide-react';
+import {
+  getPowerupDisplaySpec,
+  rollIslandPackageReward,
+  rollIslandRewardPowerup,
+} from '../quiz/engine';
 import { playChestRewardFx, playPopClickFx } from '../quiz/soundFx';
-import type { GameplayMode, PowerupId, VoyageCheckpoint } from '../quiz/types';
+import type {
+  GameplayMode,
+  PowerupId,
+  VoyageCheckpoint,
+  VoyageIslandBiome,
+} from '../quiz/types';
 
 export interface IslandMinigameReward {
   powerupId: PowerupId | null;
   bonusPoints: number;
   islandName: string;
+  extraHint?: number;
+  healHeart?: boolean;
+  packageTitle?: string;
 }
 
 interface IslandMinigameModalProps {
@@ -18,13 +41,28 @@ interface IslandMinigameModalProps {
   onComplete: (reward: IslandMinigameReward) => void;
 }
 
-type MinigameKind = 'chest' | 'helm' | 'compass';
+type MinigameKind = 'chest' | 'helm' | 'compass' | 'trade_wind';
 
 const COMPASS_DIRS = [
   { id: 'U', label: 'Utara' },
   { id: 'T', label: 'Timur' },
   { id: 'S', label: 'Selatan' },
   { id: 'B', label: 'Barat' },
+] as const;
+
+const BIOME_LABELS: Record<VoyageIslandBiome, string> = {
+  spice: 'Kepulauan Rempah',
+  coral: 'Terumbu Karang',
+  volcanic: 'Kaldera Vulkanik',
+  highland: 'Selat & Dataran Tinggi',
+  emerald: 'Pesisir Zamrud',
+  treasure: 'Dermaga Harta Karun',
+};
+
+const TRADE_WIND_CHALLENGES = [
+  { windLabel: 'Angin Barat Kencang (24 knot)', bestAngle: '45' },
+  { windLabel: 'Angin Muson Timur Halus (12 knot)', bestAngle: '90' },
+  { windLabel: 'Badai Selat Berombak (32 knot)', bestAngle: '15' },
 ] as const;
 
 export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
@@ -34,12 +72,15 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
   enabledPowerups,
   onComplete,
 }) => {
+  const mod = island.islandIndex % 4;
   const gameKind: MinigameKind =
-    island.islandIndex % 3 === 0
+    mod === 0
       ? 'chest'
-      : island.islandIndex % 3 === 1
+      : mod === 1
         ? 'helm'
-        : 'compass';
+        : mod === 2
+          ? 'compass'
+          : 'trade_wind';
 
   const [reward, setReward] = useState<IslandMinigameReward | null>(null);
   const [selectedChest, setSelectedChest] = useState<number | null>(null);
@@ -53,6 +94,14 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
     () => COMPASS_DIRS[Math.floor(Math.random() * COMPASS_DIRS.length)]
   );
   const [compassPick, setCompassPick] = useState<string | null>(null);
+
+  // Trade wind sail angle challenge
+  const [windChallenge] = useState(
+    () =>
+      TRADE_WIND_CHALLENGES[
+        Math.floor(Math.random() * TRADE_WIND_CHALLENGES.length)
+      ]
+  );
 
   useEffect(() => {
     if (gameKind !== 'helm' || helmStopped || reward) return;
@@ -79,10 +128,14 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
       enabledPowerups,
       favorDebuff
     );
+    const pkg = rollIslandPackageReward(island.biome);
     setReward({
       powerupId: rolled,
-      bonusPoints,
+      bonusPoints: bonusPoints + pkg.bonusPoints,
       islandName: island.name,
+      extraHint: pkg.extraHint > 0 ? pkg.extraHint : undefined,
+      healHeart: pkg.healHeart || undefined,
+      packageTitle: pkg.title,
     });
   };
 
@@ -111,10 +164,19 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
     grantIslandLoot(matched ? 125 : 50, matched);
   };
 
+  const handlePickSailAngle = (angle: string) => {
+    if (reward) return;
+    playPopClickFx();
+    const matched = angle === windChallenge.bestAngle;
+    grantIslandLoot(matched ? 140 : 65, matched);
+  };
+
   const rewardSpec =
     reward && reward.powerupId
       ? getPowerupDisplaySpec(reward.powerupId, gameplayMode)
       : null;
+
+  const biomeLabel = island.biome ? BIOME_LABELS[island.biome] : 'Kepulauan Nusantara';
 
   return (
     <div
@@ -177,7 +239,7 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
 
         <div className="p-6 sm:p-7">
           <div className="text-[11px] font-mono-num font-extrabold uppercase tracking-wider text-amber-300 mb-1">
-            Berlabuh di Pulau {island.islandNumber} · Checkpoint #{island.questionNumber}
+            Pulau {island.islandNumber} · {biomeLabel} · #{island.questionNumber}
           </div>
           <h3
             id="island-minigame-title"
@@ -186,171 +248,194 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
             {island.name}
           </h3>
 
-        {!reward ? (
-          <div className="mt-4">
-            {gameKind === 'chest' && (
-              <>
-                <p className="text-xs text-slate-300 mb-4 leading-relaxed">
-                  Awak kapal menemukan 3 peti peninggalan pelaut! Pilih{' '}
-                  <strong className="text-amber-300">1 peti harta karun</strong>{' '}
-                  {gamificationEnabled &&
-                  (!enabledPowerups || enabledPowerups.length > 0)
-                    ? 'untuk mendapatkan item aktif & bonus poin pelayaran.'
-                    : 'untuk mendapatkan bonus poin pelayaran!'}
-                </p>
-                <div className="grid grid-cols-3 gap-3">
-                  {[0, 1, 2].map((idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => handlePickChest(idx)}
-                      className={`arcade-btn rounded-xl p-4 border flex flex-col items-center gap-2 cursor-pointer ${
-                        selectedChest === idx
-                          ? 'bg-amber-400/20 border-amber-400 text-amber-300'
-                          : 'bg-[#0B1120] hover:bg-slate-800 border-[#23304C] text-amber-300'
-                      }`}
-                    >
-                      <Gem className="w-7 h-7" />
-                      <span className="text-xs font-extrabold text-white">
-                        Peti #{idx + 1}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-
-            {gameKind === 'helm' && (
-              <>
-                <p className="text-xs text-slate-300 mb-4 leading-relaxed">
-                  Ombak besar menerjang teluk! Hentikan jarum kemudi di{' '}
-                  <strong className="text-emerald-300">zona emas tengah</strong>{' '}
-                  untuk meraih jarahan terbaik.
-                </p>
-                <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-4 mb-4">
-                  <div className="relative h-6 rounded-full bg-slate-800 overflow-hidden border border-[#23304C]">
-                    <div
-                      className="absolute inset-y-0 bg-emerald-400/35 border-x border-emerald-400"
-                      style={{ left: '36%', width: '28%' }}
-                    />
-                    <div
-                      className="absolute top-0 bottom-0 w-2 rounded-full bg-amber-400 shadow"
-                      style={{ left: `calc(${needlePos}% - 4px)` }}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] text-slate-400 mt-2 font-mono-num">
-                    <span>Ombak Kiri</span>
-                    <span className="text-emerald-300 font-bold">Zona Emas</span>
-                    <span>Ombak Kanan</span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleStopHelm}
-                  className="arcade-btn-amber w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold py-3 rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Waves className="w-4 h-4" /> Tahan Kemudi Sekarang!
-                </button>
-              </>
-            )}
-
-            {gameKind === 'compass' && (
-              <>
-                <p className="text-xs text-slate-300 mb-3 leading-relaxed">
-                  Kompas pulau menunjukkan angin mengarah ke{' '}
-                  <strong className="text-amber-300 text-sm">
-                    {targetDir.label}
-                  </strong>
-                  ! Pilih arah kompas yang sesuai untuk membuka suplai kapal.
-                </p>
-                <div className="grid grid-cols-2 gap-2.5">
-                  {COMPASS_DIRS.map((dir) => (
-                    <button
-                      key={dir.id}
-                      type="button"
-                      onClick={() => handlePickCompass(dir.id)}
-                      className={`arcade-btn rounded-xl p-3.5 border flex items-center justify-center gap-2 text-xs font-extrabold cursor-pointer ${
-                        compassPick === dir.id
-                          ? 'bg-amber-400 text-slate-950 border-amber-300'
-                          : 'bg-[#0B1120] hover:bg-slate-800 border-[#23304C] text-white'
-                      }`}
-                    >
-                      <Navigation className="w-4 h-4 text-sky-400" />
-                      <span>{dir.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        ) : (
-          <div className="mt-4 space-y-4">
-            <div
-              className={`rounded-xl p-4 text-left border-2 ${
-                rewardSpec
-                  ? rewardSpec.kind === 'buff'
-                    ? 'bg-emerald-500/10 border-emerald-400/50'
-                    : 'bg-rose-500/10 border-rose-400/50'
-                  : 'bg-[#0B1120] border-amber-400/40'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-white">
-                  {reward.powerupId === 'TORNADO' ? (
-                    <Tornado className="w-4 h-4 text-rose-400 shrink-0" />
-                  ) : (
-                    <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
-                  )}
-                  {rewardSpec
-                    ? rewardSpec.name
-                    : 'Harta Karun Ekspedisi'}
-                </span>
-                <span className="font-mono-num text-xs font-extrabold text-emerald-400 shrink-0">
-                  +{reward.bonusPoints} Poin
-                </span>
-              </div>
-              {rewardSpec ? (
+          {!reward ? (
+            <div className="mt-4">
+              {gameKind === 'chest' && (
                 <>
+                  <p className="text-xs text-slate-300 mb-4 leading-relaxed">
+                    Awak kapal menemukan 3 peti peninggalan pelaut! Pilih{' '}
+                    <strong className="text-amber-300">1 peti harta karun</strong>{' '}
+                    untuk mendapatkan Paket Hadiah Pelayaran &amp; item aktif.
+                  </p>
+                  <div className="grid grid-cols-3 gap-3">
+                    {[0, 1, 2].map((idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => handlePickChest(idx)}
+                        className={`arcade-btn rounded-xl p-4 border flex flex-col items-center gap-2 cursor-pointer ${
+                          selectedChest === idx
+                            ? 'bg-amber-400/20 border-amber-400 text-amber-300'
+                            : 'bg-[#0B1120] hover:bg-slate-800 border-[#23304C] text-amber-300'
+                        }`}
+                      >
+                        <Gem className="w-7 h-7" />
+                        <span className="text-xs font-extrabold text-white">
+                          Peti #{idx + 1}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {gameKind === 'helm' && (
+                <>
+                  <p className="text-xs text-slate-300 mb-4 leading-relaxed">
+                    Ombak besar menerjang teluk! Hentikan jarum kemudi di{' '}
+                    <strong className="text-emerald-300">zona emas tengah</strong>{' '}
+                    untuk meraih jarahan terbaik.
+                  </p>
+                  <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-4 mb-4">
+                    <div className="relative h-6 rounded-full bg-slate-800 overflow-hidden border border-[#23304C]">
+                      <div
+                        className="absolute inset-y-0 bg-emerald-400/35 border-x border-emerald-400"
+                        style={{ left: '36%', width: '28%' }}
+                      />
+                      <div
+                        className="absolute top-0 bottom-0 w-2 rounded-full bg-amber-400 shadow"
+                        style={{ left: `calc(${needlePos}% - 4px)` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[10px] text-slate-400 mt-2 font-mono-num">
+                      <span>Ombak Kiri</span>
+                      <span className="text-emerald-300 font-bold">Zona Emas</span>
+                      <span>Ombak Kanan</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleStopHelm}
+                    className="arcade-btn-amber w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold py-3 rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Waves className="w-4 h-4" /> Tahan Kemudi Sekarang!
+                  </button>
+                </>
+              )}
+
+              {gameKind === 'compass' && (
+                <>
+                  <p className="text-xs text-slate-300 mb-3 leading-relaxed">
+                    Kompas pulau menunjukkan angin mengarah ke{' '}
+                    <strong className="text-amber-300 text-sm">
+                      {targetDir.label}
+                    </strong>
+                    ! Pilih arah kompas yang sesuai untuk membuka suplai kapal.
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {COMPASS_DIRS.map((dir) => (
+                      <button
+                        key={dir.id}
+                        type="button"
+                        onClick={() => handlePickCompass(dir.id)}
+                        className={`arcade-btn rounded-xl p-3.5 border flex items-center justify-center gap-2 text-xs font-extrabold cursor-pointer ${
+                          compassPick === dir.id
+                            ? 'bg-amber-400 text-slate-950 border-amber-300'
+                            : 'bg-[#0B1120] hover:bg-slate-800 border-[#23304C] text-white'
+                        }`}
+                      >
+                        <Navigation className="w-4 h-4 text-sky-400" />
+                        <span>{dir.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {gameKind === 'trade_wind' && (
+                <>
+                  <p className="text-xs text-slate-300 mb-3 leading-relaxed">
+                    Kondisi laut: <strong className="text-sky-300">{windChallenge.windLabel}</strong>. Setel sudut layar kapal paling aman &amp; cepat!
+                  </p>
+                  <div className="space-y-2">
+                    {[
+                      { angle: '15', label: 'Layar Rapat (15°) · Tahan Badai' },
+                      { angle: '45', label: 'Layar Serong (45°) · Angin Kencang' },
+                      { angle: '90', label: 'Layar Terkembang Penuh (90°) · Angin Halus' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.angle}
+                        type="button"
+                        onClick={() => handlePickSailAngle(opt.angle)}
+                        className="arcade-btn w-full rounded-xl p-3.5 border bg-[#0B1120] hover:bg-slate-800 border-[#23304C] hover:border-sky-400 text-xs font-extrabold text-white flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <Wind className="w-4 h-4 text-sky-300" />
+                        <span>{opt.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="mt-4 space-y-4">
+              <div
+                className={`rounded-xl p-4 text-left border-2 space-y-2 ${
+                  rewardSpec
+                    ? rewardSpec.kind === 'buff'
+                      ? 'bg-emerald-500/10 border-emerald-400/50'
+                      : 'bg-rose-500/10 border-rose-400/50'
+                    : 'bg-[#0B1120] border-amber-400/40'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-white">
+                    {reward.powerupId === 'TORNADO' ? (
+                      <Tornado className="w-4 h-4 text-rose-400 shrink-0" />
+                    ) : (
+                      <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+                    )}
+                    {rewardSpec ? rewardSpec.name : reward.packageTitle || 'Harta Karun Ekspedisi'}
+                  </span>
+                  <span className="font-mono-num text-xs font-extrabold text-emerald-400 shrink-0">
+                    +{reward.bonusPoints} Poin
+                  </span>
+                </div>
+
+                {reward.packageTitle && (
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                    <span className="rounded-md bg-amber-400/15 border border-amber-400/40 px-2 py-0.5 text-amber-200">
+                      {reward.packageTitle}
+                    </span>
+                    {reward.extraHint && (
+                      <span className="inline-flex items-center gap-1 rounded-md bg-sky-500/15 border border-sky-400/40 px-2 py-0.5 text-sky-200">
+                        <Lightbulb className="w-3 h-3" /> +{reward.extraHint} Petunjuk
+                      </span>
+                    )}
+                    {reward.healHeart && (
+                      <span className="inline-flex items-center gap-1 rounded-md bg-rose-500/15 border border-rose-400/40 px-2 py-0.5 text-rose-200">
+                        <Heart className="w-3 h-3 fill-rose-400" /> Jimat Pemulihan
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {rewardSpec ? (
                   <p className="text-xs text-slate-200 leading-relaxed">
                     {rewardSpec.desc}
                   </p>
-                  <div className="mt-2.5 text-[11px] font-bold text-slate-300">
-                    Kategori:{' '}
-                    <span
-                      className={
-                        rewardSpec.kind === 'buff'
-                          ? 'text-emerald-300'
-                          : 'text-rose-300'
-                      }
-                    >
-                      {rewardSpec.kind === 'buff'
-                        ? 'Buff Kapal (Keuntungan)'
-                        : 'Debuff Bajak Laut (Serang Lawan)'}
-                    </span>
-                  </div>
-                </>
-              ) : (
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Ekspedisi pulau berhasil! Bonus poin langsung ditambahkan ke
-                  skor pelayaranmu.
-                </p>
-              )}
-            </div>
+                ) : (
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    Ekspedisi pulau berhasil! Bonus poin dan paket bekal langsung ditambahkan.
+                  </p>
+                )}
+              </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                playPopClickFx();
-                onComplete(reward);
-              }}
-              className="arcade-btn-amber w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold py-3.5 rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Compass className="w-4 h-4" /> Lanjutkan Pelayaran
-            </button>
-          </div>
-        )}
+              <button
+                type="button"
+                onClick={() => {
+                  playPopClickFx();
+                  onComplete(reward);
+                }}
+                className="arcade-btn-amber w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold py-3.5 rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Compass className="w-4 h-4" /> Lanjutkan Pelayaran
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>
   );
 };
+

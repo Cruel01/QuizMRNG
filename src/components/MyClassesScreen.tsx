@@ -6,6 +6,8 @@ import {
   Copy,
   DoorOpen,
   Edit3,
+  Flame,
+  Heart,
   History,
   Loader2,
   LogIn,
@@ -22,6 +24,7 @@ import {
   extractJoinedRoomsFromHistory,
   filterOwnedRooms,
   generateDefaultRoomCode,
+  getGameplayModeLabel,
   parseClassGateInput,
   sanitizeRoomCode,
 } from '../quiz/engine';
@@ -497,16 +500,15 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                   <div className="text-xs text-slate-300 font-mono-num flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
                     <span className="inline-flex items-center gap-1 text-slate-200 font-semibold">
                       {room.gameplayMode === 'voyage' ? (
-                        <>
-                          <Ship className="w-3.5 h-3.5 text-cyan-300" />{' '}
-                          Berlayar
-                        </>
+                        <Ship className="w-3.5 h-3.5 text-cyan-300" />
+                      ) : room.gameplayMode === 'survival' ? (
+                        <Heart className="w-3.5 h-3.5 text-rose-400" />
+                      ) : room.gameplayMode === 'boss_raid' ? (
+                        <Flame className="w-3.5 h-3.5 text-amber-400" />
                       ) : (
-                        <>
-                          <Compass className="w-3.5 h-3.5 text-emerald-300" />{' '}
-                          Klasik
-                        </>
+                        <Compass className="w-3.5 h-3.5 text-emerald-300" />
                       )}
+                      <span>{getGameplayModeLabel(room.gameplayMode)}</span>
                     </span>
                     <span className="text-slate-600">·</span>
                     <span>{room.questionCount} Soal</span>
@@ -571,7 +573,7 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                     {jr.displayRoom}
                   </div>
                   <div className="text-[11px] text-slate-400 mt-0.5 truncate">
-                    {jr.gameplayMode === 'voyage' ? 'Berlayar' : 'Klasik'} ·{' '}
+                    {getGameplayModeLabel(jr.gameplayMode)} ·{' '}
                     Skor terakhir:{' '}
                     <span className="font-mono-num text-amber-300 font-bold">
                       {jr.lastScore}
@@ -731,7 +733,7 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
               <span className="block text-xs font-semibold text-slate-300 mb-1.5">
                 Mode Permainan
               </span>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => setModeDraft('classic')}
@@ -746,7 +748,7 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                     <span>Mode Klasik</span>
                   </div>
                   <div className="text-[11px] text-slate-400 mt-1">
-                    Cepat, fokus skor &amp; streak.
+                    Cepat, fokus skor, Fever &amp; streak.
                   </div>
                 </button>
                 <button
@@ -763,7 +765,41 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                     <span>Berlayar Harta Karun</span>
                   </div>
                   <div className="text-[11px] text-slate-400 mt-1">
-                    Peta pulau, kru tim &amp; bajak laut.
+                    12 tema pulau, kru tim &amp; bajak laut.
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModeDraft('survival')}
+                  className={`p-3 rounded-xl border text-left cursor-pointer transition ${
+                    modeDraft === 'survival'
+                      ? 'bg-rose-500/15 border-rose-400 text-white'
+                      : 'bg-[#0B1120] border-[#23304C] text-slate-300'
+                  }`}
+                >
+                  <div className="font-bold text-xs inline-flex items-center gap-1.5">
+                    <Heart className="w-4 h-4 text-rose-400" />
+                    <span>Survival 3 Nyawa</span>
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-1">
+                    Salah kurangi hati, habis jadi penonton.
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModeDraft('boss_raid')}
+                  className={`p-3 rounded-xl border text-left cursor-pointer transition ${
+                    modeDraft === 'boss_raid'
+                      ? 'bg-amber-500/15 border-amber-400 text-white'
+                      : 'bg-[#0B1120] border-[#23304C] text-slate-300'
+                  }`}
+                >
+                  <div className="font-bold text-xs inline-flex items-center gap-1.5">
+                    <Flame className="w-4 h-4 text-amber-400" />
+                    <span>Co-op Boss Raid</span>
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-1">
+                    Semua peserta serang Bos Nusantara bersama.
                   </div>
                 </button>
               </div>

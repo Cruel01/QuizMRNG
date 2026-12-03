@@ -1,4 +1,12 @@
-import type { PowerupId, PowerupSpec, Question, QuizSettings } from './types';
+import type {
+  BadgeId,
+  BossPresetId,
+  LiveReactionKind,
+  PowerupId,
+  PowerupSpec,
+  Question,
+  QuizSettings,
+} from './types';
 
 export const ADMIN_PIN = '6767';
 export const MAX_POWERUP_SLOTS = 2;
@@ -27,7 +35,200 @@ export const DEFAULT_QUIZ_SETTINGS: QuizSettings = {
   enabledPowerups: [...ALL_POWERUP_IDS],
   streakEnabled: true,
   milestoneDropsEnabled: true,
+  hostPaced: false,
+  startingLives: 3,
+  wagerEnabled: false,
+  blitzEnabled: false,
+  hintsPerGame: 2,
+  feverEnabled: true,
+  bossPresetId: 'naga_basuki',
 };
+
+export interface BossPresetSpec {
+  id: BossPresetId;
+  name: string;
+  subtitle: string;
+  baseHp: number;
+  weakness: string;
+}
+
+export const BOSS_PRESETS: Record<BossPresetId, BossPresetSpec> = {
+  buto_ijo: {
+    id: 'buto_ijo',
+    name: 'Buto Ijo Penjaga Hutan',
+    subtitle: 'Raksasa Zamrud Tanah Jawa',
+    baseHp: 2200,
+    weakness: 'Logika & Wawasan',
+  },
+  naga_basuki: {
+    id: 'naga_basuki',
+    name: 'Naga Basuki Sang Samudra',
+    subtitle: 'Naga Penjaga Kawah & Lautan',
+    baseHp: 2800,
+    weakness: 'Kecepatan & Kombo',
+  },
+  kraken_jawa: {
+    id: 'kraken_jawa',
+    name: 'Kraken Laut Jawa',
+    subtitle: 'Penguasa Palung Nusantara',
+    baseHp: 3400,
+    weakness: 'Kerja Sama Tim',
+  },
+};
+
+export const LIVE_REACTION_PRESETS: Array<{
+  kind: LiveReactionKind;
+  label: string;
+}> = [
+  { kind: 'cheer', label: 'Semangat!' },
+  { kind: 'fire', label: 'Panas!' },
+  { kind: 'clap', label: 'Keren!' },
+  { kind: 'shock', label: 'Gokil!' },
+  { kind: 'boss_alert', label: 'Serang!' },
+];
+
+export interface BadgeCatalogSpec {
+  id: BadgeId;
+  name: string;
+  desc: string;
+  criteriaLabel: string;
+  tier: 'bronze' | 'silver' | 'gold' | 'mythic';
+}
+
+export const BADGE_CATALOG: Record<BadgeId, BadgeCatalogSpec> = {
+  first_voyage: {
+    id: 'first_voyage',
+    name: 'Langkah Pertama Nusantara',
+    desc: 'Menyelesaikan 1 sesi kuis lengkap hingga garis finis.',
+    criteriaLabel: 'Selesaikan 1 kuis',
+    tier: 'bronze',
+  },
+  speed_lightning: {
+    id: 'speed_lightning',
+    name: 'Jari Petir Nusantara',
+    desc: 'Menjawab tepat dalam waktu kurang dari 4 detik pada satu soal.',
+    criteriaLabel: 'Jawab benar <= 4 detik',
+    tier: 'silver',
+  },
+  dragon_combo: {
+    id: 'dragon_combo',
+    name: 'Kombo Naga 5x',
+    desc: 'Mencapai 5 jawaban benar beruntun dan menyalakan Super Fever 2x.',
+    criteriaLabel: 'Streak >= 5 beruntun',
+    tier: 'gold',
+  },
+  perfect_accuracy: {
+    id: 'perfect_accuracy',
+    name: 'Cendekia Sempurna',
+    desc: 'Menuntaskan seluruh soal kuis dengan akurasi 100%.',
+    criteriaLabel: 'Akurasi 100% (min 3 soal)',
+    tier: 'mythic',
+  },
+  champion_rank1: {
+    id: 'champion_rank1',
+    name: 'Juara Puncak Podium',
+    desc: 'Meraih peringkat #1 di papan peringkat kelas atau ruang publik.',
+    criteriaLabel: 'Peringkat #1 Leaderboard',
+    tier: 'gold',
+  },
+  island_explorer: {
+    id: 'island_explorer',
+    name: 'Penjelajah Kepulauan',
+    desc: 'Menyelesaikan misi singgah di minimal 3 pulau dalam mode Pelayaran.',
+    criteriaLabel: 'Singgah >= 3 pulau',
+    tier: 'silver',
+  },
+  boss_slayer: {
+    id: 'boss_slayer',
+    name: 'Penakluk Bos Nusantara',
+    desc: 'Berhasil menumbangkan Bos Nusantara bersama tim dalam mode Boss Raid.',
+    criteriaLabel: 'Kalahkan Bos Raid',
+    tier: 'mythic',
+  },
+  last_survivor: {
+    id: 'last_survivor',
+    name: 'Penyintas Terakhir',
+    desc: 'Menuntaskan mode Survival Battle Royale tanpa kehabisan nyawa hati.',
+    criteriaLabel: 'Lolos mode Survival',
+    tier: 'gold',
+  },
+  high_roller: {
+    id: 'high_roller',
+    name: 'Raja Taruhan Poin',
+    desc: 'Memenangkan ronde Taruhan Poin dengan taruhan >= 300 poin.',
+    criteriaLabel: 'Menang Taruhan >= 300 poin',
+    tier: 'silver',
+  },
+  question_architect: {
+    id: 'question_architect',
+    name: 'Arsitek Bank Soal',
+    desc: 'Menyusun atau mengimpor minimal 1 paket soal pribadi di akun Anda.',
+    criteriaLabel: 'Buat >= 1 Paket Soal',
+    tier: 'bronze',
+  },
+};
+
+export const BONUS_INTERACTIVE_QUESTIONS: Question[] = [
+  {
+    id: 'int-order-01',
+    category: 'Wawasan Nusantara',
+    type: 'ORDER',
+    time: 30,
+    question:
+      'Urutkan pulau-pulau besar Indonesia berikut dari wilayah paling BARAT hingga paling TIMUR!',
+    orderItems: ['Sumatera', 'Jawa', 'Kalimantan', 'Papua'],
+    hint: 'Dimulai dari ujung barat Nusantara (Sumatera) menuju ujung timur.',
+    explanation:
+      'Secara geografis dari barat ke timur, urutannya adalah Sumatera → Jawa → Kalimantan → Papua.',
+  },
+  {
+    id: 'int-order-02',
+    category: 'Logika & Hitungan',
+    type: 'ORDER',
+    time: 30,
+    question:
+      'Susun tahapan siklus hidup kupu-kupu berikut dari fase paling awal hingga dewasa!',
+    orderItems: ['Telur', 'Ulat (Larva)', 'Kepompong (Pupa)', 'Kupu-kupu Dewasa'],
+    hint: 'Fase awal menetas dari induk, lalu memakan daun sebelum bermetamorfosis.',
+    explanation:
+      'Metamorfosis sempurna kupu-kupu berlangsung berurutan: Telur → Ulat → Kepompong → Kupu-kupu.',
+  },
+  {
+    id: 'int-match-01',
+    category: 'Wawasan Nusantara',
+    type: 'MATCH',
+    time: 35,
+    question:
+      'Pasangkan setiap rumah adat tradisional di sebelah kiri dengan daerah asalnya yang tepat!',
+    matchPairs: [
+      { left: 'Rumah Gadang', right: 'Sumatera Barat' },
+      { left: 'Joglo', right: 'Jawa Tengah & DIY' },
+      { left: 'Tongkonan', right: 'Toraja (Sulawesi Selatan)' },
+      { left: 'Honai', right: 'Papua Pegunungan' },
+    ],
+    hint: 'Tongkonan identik dengan ukiran Toraja, sedangkan Honai berbentuk bulat dari Papua.',
+    explanation:
+      'Rumah Gadang berasal dari Minangkabau (Sumbar), Joglo dari Jawa, Tongkonan dari Toraja, dan Honai dari Papua.',
+  },
+  {
+    id: 'int-match-02',
+    category: 'Manusia & Hewan',
+    type: 'MATCH',
+    time: 35,
+    question:
+      'Pasangkan organ tubuh manusia berikut dengan fungsi utamanya!',
+    matchPairs: [
+      { left: 'Jantung', right: 'Memompa darah ke seluruh tubuh' },
+      { left: 'Paru-paru', right: 'Pertukaran oksigen & karbon dioksida' },
+      { left: 'Ginjal', right: 'Menyaring limbah menjadi urine' },
+      { left: 'Hati (Liver)', right: 'Menetralkan racun & produksi empedu' },
+    ],
+    hint: 'Paru-paru berperan dalam pernapasan, sedangkan ginjal memproduksi urine.',
+    explanation:
+      'Setiap organ vital bekerja selaras: jantung memompa darah, paru-paru menukar gas, ginjal menyaring urine, dan hati menetralisir racun.',
+  },
+];
+
 
 export const DEFAULT_QUESTIONS: Question[] = [
   // KATEGORI 1: MANUSIA & HEWAN (10 Soal)

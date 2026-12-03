@@ -27,7 +27,9 @@ import {
   computePlayerPerformanceStats,
   computeUserProfileStats,
   filterUserQuizHistory,
+  getGameplayModeLabel,
 } from '../quiz/engine';
+import { BADGE_CATALOG } from '../quiz/questions';
 import { playPopClickFx } from '../quiz/soundFx';
 import type {
   AuthUserProfile,
@@ -36,6 +38,8 @@ import type {
   PlayerRecord,
   QuestionPack,
   ScreenName,
+  UserBadgeRecord,
+  UserLifetimeStats,
   UserQuizHistoryEntry,
 } from '../quiz/types';
 import { PlayerAvatarBadge } from './PlayerAvatarBadge';
@@ -48,6 +52,8 @@ interface ProfileScreenProps {
   quizHistory: UserQuizHistoryEntry[];
   localSavedRecord: PlayerRecord | null;
   localRoomCode: string;
+  localBadges?: UserBadgeRecord[];
+  localLifetimeStats?: UserLifetimeStats;
   onSaveProfile: (updates: {
     displayName: string;
     institution: string;
@@ -83,6 +89,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   quizHistory,
   localSavedRecord,
   localRoomCode,
+  localBadges = [],
+  localLifetimeStats,
   onSaveProfile,
   onDeleteHistoryEntry,
   onOpenLogin,
@@ -144,6 +152,133 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       onNotify('Gagal menyimpan profil ke Cloud. Periksa koneksi Anda.');
     }
   };
+
+  const activeBadges =
+    authUser && !authUser.isAnonymous && authUser.badges
+      ? authUser.badges
+      : localBadges;
+  const activeLifetimeStats: UserLifetimeStats =
+    (authUser && !authUser.isAnonymous && authUser.lifetimeStats) ||
+    localLifetimeStats || {
+      totalRuns: 0,
+      totalWins: 0,
+      bossesDefeated: 0,
+      survivalWins: 0,
+      bestStreak: 0,
+      totalDamageDealt: 0,
+    };
+
+  const badgesSection = (
+    <div
+      data-testid="profile-badges-gallery"
+      className="bg-[#131C31] border border-[#23304C] rounded-2xl p-5 sm:p-7 shadow-xl space-y-5"
+    >
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#23304C] pb-4">
+        <div>
+          <h2 className="text-lg sm:text-xl font-extrabold text-white inline-flex items-center gap-2">
+            <Trophy className="w-5 h-5 text-amber-400" />
+            <span>
+              Lencana Prestasi Nusantara ({activeBadges.length}/
+              {Object.keys(BADGE_CATALOG).length})
+            </span>
+          </h2>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Kumpulkan pencapaian dari berbagai mode kuis, kombo Fever, Boss Raid, dan Survival.
+          </p>
+        </div>
+      </div>
+
+      {/* Statistik Karier */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-3">
+          <div className="text-[10px] font-semibold text-slate-400 uppercase">Total Sesi</div>
+          <div className="font-mono-num text-lg font-extrabold text-white mt-0.5">
+            {activeLifetimeStats.totalRuns}
+          </div>
+        </div>
+        <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-3">
+          <div className="text-[10px] font-semibold text-slate-400 uppercase">Juara #1</div>
+          <div className="font-mono-num text-lg font-extrabold text-amber-300 mt-0.5">
+            {activeLifetimeStats.totalWins}
+          </div>
+        </div>
+        <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-3">
+          <div className="text-[10px] font-semibold text-slate-400 uppercase">Boss Raid Menang</div>
+          <div className="font-mono-num text-lg font-extrabold text-rose-300 mt-0.5">
+            {activeLifetimeStats.bossesDefeated}
+          </div>
+        </div>
+        <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-3">
+          <div className="text-[10px] font-semibold text-slate-400 uppercase">Lolos Survival</div>
+          <div className="font-mono-num text-lg font-extrabold text-emerald-300 mt-0.5">
+            {activeLifetimeStats.survivalWins}
+          </div>
+        </div>
+        <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-3">
+          <div className="text-[10px] font-semibold text-slate-400 uppercase">Streak Terbaik</div>
+          <div className="font-mono-num text-lg font-extrabold text-fuchsia-300 mt-0.5">
+            {activeLifetimeStats.bestStreak}x
+          </div>
+        </div>
+        <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-3">
+          <div className="text-[10px] font-semibold text-slate-400 uppercase">Damage Bos</div>
+          <div className="font-mono-num text-lg font-extrabold text-sky-300 mt-0.5">
+            {activeLifetimeStats.totalDamageDealt}
+          </div>
+        </div>
+      </div>
+
+      {/* 10 Badge Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        {Object.values(BADGE_CATALOG).map((badge) => {
+          const unlocked = activeBadges.find((b) => b.id === badge.id);
+          const tierBorder = unlocked
+            ? badge.tier === 'mythic'
+              ? 'border-fuchsia-400/70 bg-gradient-to-br from-fuchsia-500/15 to-[#0B1120]'
+              : badge.tier === 'gold'
+                ? 'border-amber-400/70 bg-gradient-to-br from-amber-500/15 to-[#0B1120]'
+                : badge.tier === 'silver'
+                  ? 'border-sky-400/60 bg-gradient-to-br from-sky-500/10 to-[#0B1120]'
+                  : 'border-emerald-400/55 bg-gradient-to-br from-emerald-500/10 to-[#0B1120]'
+            : 'border-[#23304C] bg-[#0B1120]/70 opacity-65';
+
+          return (
+            <div
+              key={badge.id}
+              className={`rounded-xl border p-3.5 flex items-start gap-3 ${tierBorder}`}
+            >
+              <div
+                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
+                  unlocked
+                    ? 'bg-amber-400/20 border-amber-400/60 text-amber-300'
+                    : 'bg-[#131C31] border-[#23304C] text-slate-500'
+                }`}
+              >
+                <Award className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-extrabold text-white leading-tight">
+                  {badge.name}
+                </div>
+                <p className="text-[11px] text-slate-300 mt-1 leading-snug">
+                  {badge.desc}
+                </p>
+                <div className="text-[10px] font-mono-num font-bold mt-1.5">
+                  {unlocked ? (
+                    <span className="text-emerald-300">
+                      Terbuka · {formatHistoryDate(unlocked.unlockedAt)}
+                    </span>
+                  ) : (
+                    <span className="text-slate-400">Syarat: {badge.criteriaLabel}</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 
   if (!authUser || authUser.isAnonymous || !authUser.emailVerified) {
     const localStats = localSavedRecord
@@ -232,6 +367,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </div>
           </div>
         )}
+
+        {badgesSection}
       </motion.section>
     );
   }
@@ -487,6 +624,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         </form>
       </div>
 
+      {badgesSection}
+
       {/* Riwayat Kuis & Sertifikat Pribadi */}
       <div className="bg-[#131C31] border border-[#23304C] rounded-2xl p-5 sm:p-7 shadow-xl space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#23304C] pb-4">
@@ -514,8 +653,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               />
             </div>
 
-            <div className="inline-flex items-center gap-1 p-1 bg-[#0B1120] border border-[#23304C] rounded-xl">
-              {(['all', 'classic', 'voyage'] as const).map((m) => (
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#0B1120] border border-[#23304C] rounded-xl">
+              {(['all', 'classic', 'voyage', 'survival', 'boss_raid'] as const).map((m) => (
                 <button
                   key={m}
                   type="button"
@@ -529,7 +668,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       : 'text-slate-300 hover:text-white'
                   }`}
                 >
-                  {m === 'all' ? 'Semua' : m === 'classic' ? 'Klasik' : 'Berlayar'}
+                  {m === 'all'
+                    ? 'Semua'
+                    : m === 'classic'
+                      ? 'Klasik'
+                      : m === 'voyage'
+                        ? 'Berlayar'
+                        : m === 'survival'
+                          ? 'Survival'
+                          : 'Boss Raid'}
                 </button>
               ))}
             </div>
@@ -571,14 +718,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       <span className="text-slate-600">·</span>
                       <span className="text-xs font-semibold text-slate-300 inline-flex items-center gap-1">
                         {entry.gameplayMode === 'voyage' ? (
-                          <>
-                            <Ship className="w-3.5 h-3.5 text-cyan-300" /> Berlayar
-                          </>
+                          <Ship className="w-3.5 h-3.5 text-cyan-300" />
                         ) : (
-                          <>
-                            <Compass className="w-3.5 h-3.5 text-emerald-300" /> Klasik
-                          </>
+                          <Compass className="w-3.5 h-3.5 text-emerald-300" />
                         )}
+                        {getGameplayModeLabel(entry.gameplayMode)}
                       </span>
                       {entry.rank && (
                         <>

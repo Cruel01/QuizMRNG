@@ -3,7 +3,12 @@ export type QuestionCategory =
   | 'Logika & Hitungan'
   | 'Wawasan Nusantara';
 
-export type QuestionType = 'MC' | 'TF' | 'MS' | 'TEXT';
+export type QuestionType = 'MC' | 'TF' | 'MS' | 'TEXT' | 'ORDER' | 'MATCH';
+
+export interface QuestionMatchPair {
+  left: string;
+  right: string;
+}
 
 export interface Question {
   id?: string;
@@ -15,12 +20,19 @@ export interface Question {
   options?: string[];
   answer?: number | number[];
   acceptedAnswers?: string[];
+  orderItems?: string[];
+  matchPairs?: QuestionMatchPair[];
+  hint?: string;
+  isWagerRound?: boolean;
+  isBlitz?: boolean;
   explanation: string;
 }
 
-export type GameplayMode = 'classic' | 'voyage';
+export type GameplayMode = 'classic' | 'voyage' | 'survival' | 'boss_raid';
 
 export type ParticipationMode = 'solo' | 'team' | 'either';
+
+export type BossPresetId = 'buto_ijo' | 'naga_basuki' | 'kraken_jawa';
 
 export interface QuizSettings {
   allowReplay: boolean;
@@ -37,6 +49,13 @@ export interface QuizSettings {
   enabledPowerups?: PowerupId[];
   streakEnabled?: boolean;
   milestoneDropsEnabled?: boolean;
+  hostPaced?: boolean;
+  startingLives?: number;
+  wagerEnabled?: boolean;
+  blitzEnabled?: boolean;
+  hintsPerGame?: number;
+  feverEnabled?: boolean;
+  bossPresetId?: BossPresetId;
   updatedAt?: number;
 }
 
@@ -83,6 +102,12 @@ export interface PlayerRecord {
   score: number;
   correct: number;
   totalQuestions: number;
+  livesLeft?: number;
+  maxLives?: number;
+  eliminated?: boolean;
+  damageDealt?: number;
+  bestStreak?: number;
+  badgesUnlocked?: string[];
   history: QuestionHistoryItem[];
   completedAt: string;
 }
@@ -95,6 +120,8 @@ export type SessionMode =
   | 'live_started'
   | 'ended';
 
+export type HostSyncPhase = 'question' | 'reveal';
+
 export interface SessionState {
   mode: SessionMode;
   runId: string;
@@ -104,6 +131,39 @@ export interface SessionState {
   durationMinutes?: number;
   endsAt?: number;
   endedAt?: number;
+  hostPaced?: boolean;
+  syncQuestionIndex?: number;
+  syncPhase?: HostSyncPhase;
+  syncQuestionStartedAt?: number;
+  syncQuestionEndsAt?: number;
+}
+
+export interface BossRaidState {
+  runId: string;
+  bossId: BossPresetId;
+  bossName: string;
+  maxHp: number;
+  currentHp: number;
+  phase: 1 | 2 | 3;
+  totalHits: number;
+  lastAttackerName?: string;
+  lastDamage?: number;
+  lastIsCrit?: boolean;
+  bossCounterAttackAt?: number;
+  defeatedAt?: number;
+  updatedAt: number;
+}
+
+export type LiveReactionKind = 'cheer' | 'fire' | 'clap' | 'shock' | 'boss_alert';
+
+export interface LiveReactionEvent {
+  id: string;
+  senderDeviceId: string;
+  senderUid?: string;
+  senderName: string;
+  kind: LiveReactionKind;
+  label: string;
+  createdAt: number;
 }
 
 export interface WaitingPlayer {
@@ -128,6 +188,12 @@ export interface ActivePlayer {
   correct?: number;
   currentQuestion?: number;
   totalQuestions?: number;
+  livesLeft?: number;
+  maxLives?: number;
+  eliminated?: boolean;
+  damageDealt?: number;
+  streak?: number;
+  syncAnsweredIndex?: number;
   startedAt: number;
   lastSeen?: number;
 }
@@ -156,18 +222,32 @@ export interface InProgressState {
   playerHistory: QuestionHistoryItem[];
   powerupInventory: (PowerupId | null)[];
   currentStreak: number;
+  bestStreak?: number;
   immuneQuestionsRemaining: number;
   awardedDebuffMilestones: number[];
   glitchShuffleActiveForNext: boolean;
   globalTimeLeftSeconds?: number;
   visitedIslands?: number[];
+  livesLeft?: number;
+  hintsRemaining?: number;
+  damageDealt?: number;
+  wagerByQuestion?: Record<number, number>;
   savedAt: number;
 }
+
+export type VoyageIslandBiome =
+  | 'spice'
+  | 'coral'
+  | 'volcanic'
+  | 'highland'
+  | 'emerald'
+  | 'treasure';
 
 export interface VoyageCheckpoint {
   islandIndex: number;
   islandNumber: number;
   name: string;
+  biome?: VoyageIslandBiome;
   questionNumber: number;
   legStartQuestion: number;
   positionPercent: number;
@@ -203,6 +283,10 @@ export interface MergedLeaderboardRow {
   correct: number;
   currentQuestion: number;
   totalQuestions: number;
+  livesLeft?: number;
+  maxLives?: number;
+  eliminated?: boolean;
+  damageDealt?: number;
   status: 'finished' | 'playing';
 }
 
@@ -232,6 +316,33 @@ export interface CompletedClassSummary {
   finishedAt: number;
 }
 
+export type BadgeId =
+  | 'first_voyage'
+  | 'speed_lightning'
+  | 'dragon_combo'
+  | 'perfect_accuracy'
+  | 'champion_rank1'
+  | 'island_explorer'
+  | 'boss_slayer'
+  | 'last_survivor'
+  | 'high_roller'
+  | 'question_architect';
+
+export interface UserBadgeRecord {
+  id: BadgeId;
+  unlockedAt: number;
+  roomCode?: string;
+}
+
+export interface UserLifetimeStats {
+  totalRuns: number;
+  totalWins: number;
+  bossesDefeated: number;
+  survivalWins: number;
+  bestStreak: number;
+  totalDamageDealt: number;
+}
+
 export interface AuthUserProfile {
   uid: string;
   email: string;
@@ -241,6 +352,8 @@ export interface AuthUserProfile {
   institution?: string;
   defaultAvatarId?: string;
   lastRoomCode?: string;
+  badges?: UserBadgeRecord[];
+  lifetimeStats?: UserLifetimeStats;
   emailVerified: boolean;
   isAnonymous?: boolean;
   isAdmin: boolean;
@@ -302,6 +415,8 @@ export interface UserQuizHistoryEntry {
   avgTimeSec: number;
   rank?: number;
   totalParticipants?: number;
+  damageDealt?: number;
+  survived?: boolean;
   history: QuestionHistoryItem[];
   completedAt: string;
   createdAt: number;

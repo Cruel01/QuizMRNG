@@ -45,6 +45,12 @@
           "type": "string",
           "maxLength": 20
         },
+        "badges": {
+          "type": "array"
+        },
+        "lifetimeStats": {
+          "type": "object"
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time"
@@ -85,7 +91,7 @@
         },
         "gameplayMode": {
           "type": "string",
-          "enum": ["classic", "voyage"]
+          "enum": ["classic", "voyage", "survival", "boss_raid"]
         },
         "questionCount": {
           "type": "number"
@@ -245,7 +251,7 @@
         },
         "gameplayMode": {
           "type": "string",
-          "enum": ["classic", "voyage"]
+          "enum": ["classic", "voyage", "survival", "boss_raid"]
         },
         "score": {
           "type": "number"
@@ -340,7 +346,12 @@
         },
         "endedAt": {
           "type": "number"
-        }
+        },
+        "hostPaced": { "type": "boolean" },
+        "syncQuestionIndex": { "type": "number" },
+        "syncPhase": { "type": "string", "enum": ["question", "reveal"] },
+        "syncQuestionStartedAt": { "type": "number" },
+        "syncQuestionEndsAt": { "type": "number" }
       },
       "required": ["mode", "runId", "updatedAt"]
     },
@@ -356,13 +367,20 @@
         "compactMode": { "type": "boolean" },
         "adminPin": { "type": "string", "minLength": 1, "maxLength": 20 },
         "quizDurationMinutes": { "type": "number" },
-        "gameplayMode": { "type": "string", "enum": ["classic", "voyage"] },
+        "gameplayMode": { "type": "string", "enum": ["classic", "voyage", "survival", "boss_raid"] },
         "participationMode": { "type": "string", "enum": ["solo", "team", "either"] },
         "showLiveLeaderboardToPlayers": { "type": "boolean" },
         "gamificationEnabled": { "type": "boolean" },
         "enabledPowerups": { "type": "array" },
         "streakEnabled": { "type": "boolean" },
         "milestoneDropsEnabled": { "type": "boolean" },
+        "hostPaced": { "type": "boolean" },
+        "startingLives": { "type": "number" },
+        "wagerEnabled": { "type": "boolean" },
+        "blitzEnabled": { "type": "boolean" },
+        "hintsPerGame": { "type": "number" },
+        "feverEnabled": { "type": "boolean" },
+        "bossPresetId": { "type": "string", "enum": ["buto_ijo", "naga_basuki", "kraken_jawa"] },
         "updatedAt": { "type": "number" }
       },
       "required": ["allowReplay", "gameplayMode", "quizDurationMinutes", "adminPin"]
@@ -401,6 +419,12 @@
         "score": { "type": "number" },
         "correct": { "type": "number" },
         "totalQuestions": { "type": "number" },
+        "livesLeft": { "type": "number" },
+        "maxLives": { "type": "number" },
+        "eliminated": { "type": "boolean" },
+        "damageDealt": { "type": "number" },
+        "bestStreak": { "type": "number" },
+        "badgesUnlocked": { "type": "array" },
         "history": { "type": "array" },
         "completedAt": { "type": "string", "maxLength": 64 }
       },
@@ -434,7 +458,7 @@
     },
     "ActivePlayerEntry": {
       "title": "ActivePlayerEntry",
-      "description": "Live in-progress participant telemetry for real-time leaderboard and ship map.",
+      "description": "Live in-progress participant telemetry for real-time leaderboard, survival hearts, boss damage, and ship map.",
       "type": "object",
       "properties": {
         "deviceId": {
@@ -457,10 +481,52 @@
         "correct": { "type": "number" },
         "currentQuestion": { "type": "number" },
         "totalQuestions": { "type": "number" },
+        "livesLeft": { "type": "number" },
+        "maxLives": { "type": "number" },
+        "eliminated": { "type": "boolean" },
+        "damageDealt": { "type": "number" },
+        "streak": { "type": "number" },
+        "syncAnsweredIndex": { "type": "number" },
         "startedAt": { "type": "number" },
         "lastSeen": { "type": "number" }
       },
       "required": ["deviceId", "ownerUid", "name", "mode", "startedAt"]
+    },
+    "BossRaidState": {
+      "title": "BossRaidState",
+      "description": "Shared real-time boss health and counter-attack state for Co-op Boss Raid mode.",
+      "type": "object",
+      "properties": {
+        "runId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "bossId": { "type": "string", "enum": ["buto_ijo", "naga_basuki", "kraken_jawa"] },
+        "bossName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "maxHp": { "type": "number" },
+        "currentHp": { "type": "number" },
+        "phase": { "type": "number" },
+        "totalHits": { "type": "number" },
+        "lastAttackerName": { "type": "string", "maxLength": 40 },
+        "lastDamage": { "type": "number" },
+        "lastIsCrit": { "type": "boolean" },
+        "bossCounterAttackAt": { "type": "number" },
+        "defeatedAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["runId", "bossId", "bossName", "maxHp", "currentHp", "phase", "totalHits", "updatedAt"]
+    },
+    "LiveReactionEvent": {
+      "title": "LiveReactionEvent",
+      "description": "Real-time floating cheer or reaction emitted during live sessions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderDeviceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "kind": { "type": "string", "enum": ["cheer", "fire", "clap", "shock", "boss_alert"] },
+        "label": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["id", "senderDeviceId", "senderUid", "senderName", "kind", "label", "createdAt"]
     },
     "SabotageMessage": {
       "title": "SabotageMessage",
@@ -510,7 +576,7 @@
         "roomCode": { "type": "string", "maxLength": 20 },
         "displayRoom": { "type": "string", "minLength": 1, "maxLength": 32 },
         "runId": { "type": "string", "minLength": 1, "maxLength": 64 },
-        "gameplayMode": { "type": "string", "enum": ["classic", "voyage"] },
+        "gameplayMode": { "type": "string", "enum": ["classic", "voyage", "survival", "boss_raid"] },
         "durationMinutes": { "type": "number" },
         "totalQuestions": { "type": "number" },
         "participantCount": { "type": "number" },
@@ -571,6 +637,14 @@
     "/artifacts/{appId}/public/data/sabotage/{targetId}": {
       "schema": { "$ref": "#/entities/SabotageMessage" },
       "description": "Latest debuff targeting a participant."
+    },
+    "/artifacts/{appId}/public/data/config/boss_state": {
+      "schema": { "$ref": "#/entities/BossRaidState" },
+      "description": "Shared Co-op Boss Raid HP and combat status."
+    },
+    "/artifacts/{appId}/public/data/live_reactions/{reactionId}": {
+      "schema": { "$ref": "#/entities/LiveReactionEvent" },
+      "description": "Live floating reactions and cheers emitted during quizzes."
     },
     "/artifacts/{appId}/public/data/class_gallery/{summaryId}": {
       "schema": { "$ref": "#/entities/CompletedClassEntry" },

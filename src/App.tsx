@@ -16,35 +16,52 @@ import { TopNavBar } from './components/TopNavBar';
 import { WaitingRoomScreen } from './components/WaitingRoomScreen';
 import { DEFAULT_AVATAR_ID } from './quiz/avatars';
 import {
+  applyBossDamageToState,
+  applySurvivalOutcome,
+  applyWagerOutcome,
   buildCompletedClassSummary,
   buildUserQuizHistoryEntry,
   calculateEarnedPoints,
   canUserDirectManageRoom,
+  computeBossDamage,
   computeShuffledOrder,
+  computeWagerOptions,
+  createInitialBossState,
   createStartedSessionState,
   evaluateAnswer,
+  evaluateEarnedBadges,
+  generateSmartHint,
   getAnswerSpeedBadge,
   getCorrectAnswerDisplay,
   getDebuffMilestones,
   getEffectiveParticipationMode,
+  getEffectiveQuestionTime,
   getEnabledPowerups,
+  getFeverMultiplier,
   getOrCreateDeviceId,
   getPlayerRankInfo,
   getPowerupDisplaySpec,
   getSessionLockFlags,
   getSessionRemainingSeconds,
+  getShuffledMatchRightIndices,
+  getShuffledOrderQuestionIndices,
   getStreakRewardTarget,
   getVoyageProgressState,
   grantPowerupToSlots,
+  isBlitzQuestion,
   isCloudParticipantUser,
   isGamificationActive,
   isGlobalQuizTimerActive,
+  isLiveSessionMode,
   isMilestoneDropActive,
   isPowerupEnabled,
   isSessionTimeExpired,
   isStreakRewardActive,
   isVerifiedAccountUser,
+  isWagerQuestion,
   mergeCompletedClassSummaries,
+  mergeUserLifetimeStats,
+  normalizeGameplayMode,
   parseClassGateInput,
   pickSabotageTarget,
   prepareQuizDeck,
@@ -55,6 +72,7 @@ import {
   sanitizeRoomCode,
 } from './quiz/engine';
 import {
+  applyBossDamageTransactionCloud,
   applyQuestionPackToRoomCloud,
   checkRoomAvailabilityCloud,
   clearActiveSessionPlayersCloud,
@@ -66,6 +84,7 @@ import {
   fetchCloudLeaderboardOnce,
   fetchRoomMetaOnce,
   fetchSharedPackByCodeCloud,
+  initBossRaidStateToCloud,
   initFirebaseSync,
   joinWaitingRoomCloud,
   leaveWaitingRoomCloud,
@@ -77,7 +96,9 @@ import {
   saveQuizSettingsToCloud,
   saveScoreToCloud,
   saveSessionStateToCloud,
+  saveUserProgressionToCloud,
   saveUserQuizHistoryCloud,
+  sendLiveReactionToCloud,
   sendSabotageToCloud,
   signInAnonymouslyCloud,
   signInWithGooglePopup,
@@ -96,31 +117,41 @@ import {
 } from './quiz/firebaseSync';
 import {
   ALL_POWERUP_IDS,
+  BADGE_CATALOG,
   DEFAULT_QUESTIONS,
   DEFAULT_QUIZ_SETTINGS,
 } from './quiz/questions';
 import {
   getSoundMuted,
+  playBossDefeatedFx,
+  playBossHitFx,
   playCorrectFx,
   playCountdownGoFx,
   playCountdownTickFx,
+  playFeverIgniteFx,
   playFinishFx,
   playFreezeFx,
   playIslandDockFx,
   playPopClickFx,
   playPowerupFx,
   playStreakComboFx,
+  playSurvivalHeartFx,
   playTornadoFx,
   playUrgentTickFx,
+  playWagerLockFx,
   playWrongFx,
   setSoundMuted,
 } from './quiz/soundFx';
 import type {
   ActivePlayer,
   AuthUserProfile,
+  BossRaidState,
   CloudStatus,
   CompletedClassSummary,
+  GameplayMode,
   InProgressState,
+  LiveReactionEvent,
+  LiveReactionKind,
   OwnedRoom,
   PlayerRecord,
   PowerupId,
@@ -132,6 +163,8 @@ import type {
   ScreenName,
   SessionMode,
   SessionState,
+  UserBadgeRecord,
+  UserLifetimeStats,
   UserQuizHistoryEntry,
   VoyageCheckpoint,
   WaitingPlayer,
@@ -143,6 +176,21 @@ const IN_PROGRESS_KEY_PREFIX = 'quiz_in_progress_v1_';
 const ROOM_CODE_STORAGE_KEY = 'quiz_active_room_code_v1';
 const CLASS_GALLERY_STORAGE_KEY = 'quiz_completed_classes_gallery_v1';
 const PLAYER_AVATAR_STORAGE_KEY = 'quiz_player_avatar_v1';
+const LOCAL_PROGRESSION_STORAGE_KEY = 'quiz_local_progression_v1';
+
+interface LocalProgressionState {
+  badges: UserBadgeRecord[];
+  lifetimeStats: UserLifetimeStats;
+}
+
+const DEFAULT_LIFETIME_STATS: UserLifetimeStats = {
+  totalRuns: 0,
+  totalWins: 0,
+  bossesDefeated: 0,
+  survivalWins: 0,
+  bestStreak: 0,
+  totalDamageDealt: 0,
+};
 
 function readInitialRoomCode(): string {
   try {
@@ -378,6 +426,40 @@ export default function App() {
     useState<VoyageCheckpoint | null>(null);
   const [visitedIslands, setVisitedIslands] = useState<number[]>([]);
 
+  // Boss Raid, Survival, Fever, Wager, Hint & Live Reactions state
+  const [bossState, setBossState] = useState<BossRaidState | null>(null);
+  const [liveReactions, setLiveReactions] = useState<LiveReactionEvent[]>([]);
+  const [livesLeft, setLivesLeft] = useState<number>(3);
+  const [eliminated, setEliminated] = useState<boolean>(false);
+  const [hintsRemaining, setHintsRemaining] = useState<number>(2);
+  const [revealedHint, setRevealedHint] = useState<string | null>(null);
+  const [damageDealt, setDamageDealt] = useState<number>(0);
+  const [feverConsecutiveStreak, setFeverConsecutiveStreak] = useState<number>(0);
+  const [bestStreakThisRun, setBestStreakThisRun] = useState<number>(0);
+  const [maxWagerWon, setMaxWagerWon] = useState<number>(0);
+  const [wagerByQuestion, setWagerByQuestion] = useState<Record<number, number>>({});
+  const [localProgression, setLocalProgression] = useState<LocalProgressionState>(() => {
+    const raw = safeGetStorage(LOCAL_PROGRESSION_STORAGE_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw) as Partial<LocalProgressionState>;
+        return {
+          badges: Array.isArray(parsed.badges) ? parsed.badges : [],
+          lifetimeStats: {
+            ...DEFAULT_LIFETIME_STATS,
+            ...(parsed.lifetimeStats || {}),
+          },
+        };
+      } catch {
+        // ignore
+      }
+    }
+    return {
+      badges: [],
+      lifetimeStats: { ...DEFAULT_LIFETIME_STATS },
+    };
+  });
+
   // Freeze & Tornado debuff state
   const [isFrozen, setIsFrozen] = useState(false);
   const [freezeCountdown, setFreezeCountdown] = useState(0);
@@ -395,6 +477,9 @@ export default function App() {
     []
   );
   const [textAnswer, setTextAnswer] = useState('');
+  const [orderSelection, setOrderSelection] = useState<number[]>([]);
+  const [matchSelection, setMatchSelection] = useState<number[]>([]);
+  const [matchRightOrder, setMatchRightOrder] = useState<number[]>([]);
   const [feedback, setFeedback] = useState<QuestionFeedbackState | null>(null);
 
   const screenRef = useRef(screen);
@@ -409,6 +494,8 @@ export default function App() {
   playDeckRef.current = playDeck;
   const currentQIdxRef = useRef(currentQuestionIndex);
   currentQIdxRef.current = currentQuestionIndex;
+  const bossStateRef = useRef(bossState);
+  bossStateRef.current = bossState;
   const toastTimerRef = useRef<number | null>(null);
   const isAutostartDemoRef = useRef(false);
   const sessionStateRef = useRef(sessionState);
@@ -423,6 +510,11 @@ export default function App() {
   );
   const streakEnabled = settings.streakEnabled !== false;
   const milestoneDropsEnabled = settings.milestoneDropsEnabled !== false;
+  const maxLivesSetting = Math.max(1, Math.min(5, settings.startingLives ?? 3));
+  const feverState = useMemo(
+    () => getFeverMultiplier(feverConsecutiveStreak, settings.feverEnabled !== false),
+    [feverConsecutiveStreak, settings.feverEnabled]
+  );
 
   const isGlobalTimer = useMemo(
     () => isGlobalQuizTimerActive(sessionMode, settings, sessionState),
@@ -490,10 +582,28 @@ export default function App() {
       setSelectedMultipleIndices([]);
       setTextAnswer('');
       setEliminatedIndices([]);
+      setRevealedHint(null);
       setFeedback(null);
       setDoubleScoreActive(false);
       setPowerupUsedThisQuestion(false);
-      setTimeLeft(q.time || 25);
+
+      const isBlitzNow = isBlitzQuestion(idx, qList.length, q, effectiveSettings);
+      setTimeLeft(getEffectiveQuestionTime(q, isBlitzNow));
+
+      if (q.type === 'ORDER') {
+        setOrderSelection(getShuffledOrderQuestionIndices((q.orderItems || []).length));
+      } else {
+        setOrderSelection([]);
+      }
+
+      if (q.type === 'MATCH') {
+        const pairCount = (q.matchPairs || []).length;
+        setMatchRightOrder(getShuffledMatchRightIndices(pairCount));
+        setMatchSelection(Array.from({ length: pairCount }, () => -1));
+      } else {
+        setMatchRightOrder([]);
+        setMatchSelection([]);
+      }
 
       const nextImmune = Math.max(0, currentImmune - 1);
       setImmuneQuestionsRemaining(nextImmune);
@@ -565,6 +675,9 @@ export default function App() {
       const deck = prepareQuizDeck(sourceList, activeSettings);
       setPlayDeck(deck);
 
+      const startLives = Math.max(1, Math.min(5, activeSettings.startingLives ?? 3));
+      const startHints = Math.max(0, Math.min(5, activeSettings.hintsPerGame ?? 2));
+
       const globalEnabled = isGlobalQuizTimerActive(
         modeUsed,
         activeSettings,
@@ -604,9 +717,25 @@ export default function App() {
           correct: 0,
           currentQuestion: 1,
           totalQuestions: deck.length,
+          livesLeft: activeSettings.gameplayMode === 'survival' ? startLives : undefined,
+          maxLives: activeSettings.gameplayMode === 'survival' ? startLives : undefined,
+          eliminated: false,
+          damageDealt: activeSettings.gameplayMode === 'boss_raid' ? 0 : undefined,
+          streak: 0,
           startedAt: Date.now(),
           lastSeen: Date.now(),
         });
+      }
+
+      if (activeSettings.gameplayMode === 'boss_raid' && (localOnly || !bossStateRef.current)) {
+        setBossState(
+          createInitialBossState(
+            runIdUsed,
+            activeSettings.bossPresetId || 'naga_basuki',
+            Math.max(1, activePlayers.length || 1),
+            deck.length
+          )
+        );
       }
 
       setPlayerName(name);
@@ -616,6 +745,15 @@ export default function App() {
       setPlayerHistory([]);
       setPowerupInventory([null, null]);
       setCurrentStreak(0);
+      setFeverConsecutiveStreak(0);
+      setBestStreakThisRun(0);
+      setMaxWagerWon(0);
+      setWagerByQuestion({});
+      setLivesLeft(startLives);
+      setEliminated(false);
+      setHintsRemaining(startHints);
+      setRevealedHint(null);
+      setDamageDealt(0);
       setAwardedDebuffMilestones([]);
       setImmuneQuestionsRemaining(0);
       setGlitchShuffleForNext(false);
@@ -664,17 +802,23 @@ export default function App() {
             playerHistory: [],
             powerupInventory: [null, null],
             currentStreak: 0,
+            bestStreak: 0,
             immuneQuestionsRemaining: 0,
             awardedDebuffMilestones: [],
             glitchShuffleActiveForNext: false,
             globalTimeLeftSeconds: startingTimeLeft || undefined,
             visitedIslands: [],
+            livesLeft: startLives,
+            hintsRemaining: startHints,
+            damageDealt: 0,
+            wagerByQuestion: {},
             savedAt: Date.now(),
           } satisfies InProgressState)
         );
       }
     },
     [
+      activePlayers.length,
       avatarId,
       deviceId,
       inProgressKey,
@@ -693,14 +837,24 @@ export default function App() {
       if (params.get('autostart') === '1') {
         isAutostartDemoRef.current = true;
         const voyageFlag = params.get('voyage') === '1';
+        const modeParam = params.get('mode');
+        const resolvedMode: GameplayMode = voyageFlag
+          ? 'voyage'
+          : modeParam
+            ? normalizeGameplayMode(modeParam)
+            : settings.gameplayMode;
         const timerParam = Number(params.get('timer') || 0);
         const teamParam = (params.get('team') || '').trim();
         const showLbParam = params.get('live_lb') === '1';
         const gamificationParam = params.get('gamification');
+        const wagerParam = params.get('wager') === '1';
+        const blitzParam = params.get('blitz') === '1';
+        const hostPacedParam = params.get('host_paced') === '1';
+        const livesParam = Number(params.get('lives') || 0);
 
         const demoSettings: QuizSettings = {
           ...settings,
-          gameplayMode: voyageFlag ? 'voyage' : settings.gameplayMode,
+          gameplayMode: resolvedMode,
           quizDurationMinutes:
             Number.isFinite(timerParam) && timerParam > 0
               ? timerParam
@@ -713,22 +867,34 @@ export default function App() {
               : gamificationParam === '1'
                 ? true
                 : settings.gamificationEnabled,
+          wagerEnabled: wagerParam || settings.wagerEnabled,
+          blitzEnabled: blitzParam || settings.blitzEnabled,
+          hostPaced: hostPacedParam || settings.hostPaced,
+          startingLives:
+            Number.isFinite(livesParam) && livesParam >= 1
+              ? Math.min(5, livesParam)
+              : settings.startingLives,
         };
         if (teamParam) {
           setTeamModeChoice('team');
           setTeamName(teamParam);
         }
         const demoSession = createStartedSessionState(
-          'free',
+          hostPacedParam ? 'live_started' : 'free',
           'autostart',
           demoSettings.quizDurationMinutes
         );
+        if (hostPacedParam) {
+          demoSession.hostPaced = true;
+          demoSession.syncQuestionIndex = 0;
+          demoSession.syncPhase = 'question';
+        }
         sessionStateRef.current = demoSession;
         setSettings(demoSettings);
         setSessionState(demoSession);
         startGameplay(
           'Pemain Uji',
-          'free',
+          demoSession.mode === 'live_started' ? 'live_started' : 'free',
           'autostart',
           true,
           true,
@@ -877,6 +1043,14 @@ export default function App() {
       },
       onActivePlayersUpdate: (players) => {
         setActivePlayers(players);
+      },
+      onBossStateUpdate: (nextBoss) => {
+        if (!isAutostartDemoRef.current) {
+          setBossState(nextBoss);
+        }
+      },
+      onLiveReactionsUpdate: (events) => {
+        setLiveReactions(events);
       },
       onIncomingSabotage: (ev: SabotageEvent) => {
         if (ev.targetDeviceId !== deviceId) return;
@@ -1129,31 +1303,64 @@ export default function App() {
       const q = playDeck[currentQuestionIndex];
       if (!q) return;
 
+      const isBlitzNow = isBlitzQuestion(
+        currentQuestionIndex,
+        playDeck.length,
+        q,
+        settings
+      );
+      const effQuestionTime = getEffectiveQuestionTime(q, isBlitzNow);
       const totalTime = isGlobalTimer
         ? Math.max(1, totalGlobalSeconds)
-        : q.time || 25;
+        : effQuestionTime;
       const remainingForCalc = isGlobalTimer ? globalTimeLeft : timeLeft;
       const timeTaken = isTimeout
         ? totalTime
         : isGlobalTimer
-          ? Math.max(1, Math.min(q.time || 25, 25))
+          ? Math.max(1, Math.min(effQuestionTime, effQuestionTime))
           : Math.max(1, totalTime - timeLeft);
+
+      const prevConsecutive = feverConsecutiveStreak;
+      const nextConsecutive = isCorrect ? prevConsecutive + 1 : 0;
+      const nextBestStreak = Math.max(bestStreakThisRun, nextConsecutive);
+      const feverRes = getFeverMultiplier(
+        nextConsecutive,
+        settings.feverEnabled !== false
+      );
 
       const earned = calculateEarnedPoints(
         isCorrect,
         remainingForCalc,
         totalTime,
         doubleScoreActive,
-        isGlobalTimer
+        isGlobalTimer,
+        feverRes.multiplier,
+        isBlitzNow
       );
 
+      const lockedWager = wagerByQuestion[currentQuestionIndex] ?? 0;
+      let wagerDelta = 0;
       let nextScore = score + earned;
+      if (lockedWager > 0) {
+        const wagerOutcome = applyWagerOutcome(score, earned, lockedWager, isCorrect);
+        nextScore = wagerOutcome.nextScore;
+        wagerDelta = wagerOutcome.delta;
+        if (isCorrect && lockedWager > maxWagerWon) {
+          setMaxWagerWon(lockedWager);
+        }
+      }
+
       let nextCorrectCount = correctCount;
       let nextStreak = currentStreak;
       let nextInventory = [...powerupInventory];
 
       if (isCorrect) {
         nextCorrectCount += 1;
+        if (nextConsecutive === 3 || nextConsecutive === 5) {
+          if (settings.feverEnabled !== false) {
+            playFeverIgniteFx();
+          }
+        }
         if (isStreakRewardActive(settings)) {
           nextStreak += 1;
           if (nextStreak >= 2) {
@@ -1189,6 +1396,76 @@ export default function App() {
         nextStreak = 0;
       }
 
+      let nextLives = livesLeft;
+      let nextEliminated = eliminated;
+      let lostLife = false;
+      let healedLife = false;
+      let shieldedLife = false;
+      if (settings.gameplayMode === 'survival') {
+        const surv = applySurvivalOutcome(
+          livesLeft,
+          maxLivesSetting,
+          isCorrect,
+          immuneQuestionsRemaining > 0,
+          nextConsecutive
+        );
+        nextLives = surv.nextLives;
+        nextEliminated = surv.eliminated;
+        lostLife = surv.lostLife;
+        healedLife = surv.healedLife;
+        shieldedLife = surv.shielded;
+        setLivesLeft(nextLives);
+        setEliminated(nextEliminated);
+        if (lostLife) playSurvivalHeartFx('lost');
+        else if (healedLife) playSurvivalHeartFx('heal');
+      }
+
+      let bossDmg = 0;
+      let bossCrit = false;
+      let nextDamageDealt = damageDealt;
+      if (settings.gameplayMode === 'boss_raid' && isCorrect) {
+        const hit = computeBossDamage(earned, nextConsecutive, isBlitzNow);
+        bossDmg = hit.damage;
+        bossCrit = hit.isCrit;
+        nextDamageDealt += bossDmg;
+        setDamageDealt(nextDamageDealt);
+
+        const prevBoss =
+          bossStateRef.current ||
+          createInitialBossState(
+            liveRunId,
+            settings.bossPresetId || 'naga_basuki',
+            Math.max(1, activePlayers.length || 1),
+            playDeck.length
+          );
+        const optimisticBoss = applyBossDamageToState(
+          prevBoss,
+          playerName || 'Peserta',
+          bossDmg,
+          bossCrit
+        );
+        setBossState(optimisticBoss);
+        if (optimisticBoss.currentHp === 0) {
+          playBossDefeatedFx();
+        } else {
+          playBossHitFx(bossCrit);
+        }
+
+        if (!isAutostartDemoRef.current && isCloudParticipant) {
+          void applyBossDamageTransactionCloud({
+            runId: liveRunId,
+            attackerName: playerName || 'Peserta',
+            damage: bossDmg,
+            isCrit: bossCrit,
+            bossPresetId: settings.bossPresetId || 'naga_basuki',
+            participantCount: Math.max(1, activePlayers.length || 1),
+            questionCount: playDeck.length,
+          }).then((updatedBoss) => {
+            if (updatedBoss) setBossState(updatedBoss);
+          });
+        }
+      }
+
       const historyItem: QuestionHistoryItem = {
         questionId: q.id,
         questionIndex: currentQuestionIndex,
@@ -1198,7 +1475,7 @@ export default function App() {
         correctAnswer: correctAnswerText,
         isCorrect,
         timeTaken,
-        maxTime: q.time || 25,
+        maxTime: effQuestionTime,
         pointsEarned: earned,
         explanation: q.explanation,
       };
@@ -1208,6 +1485,8 @@ export default function App() {
       setScore(nextScore);
       setCorrectCount(nextCorrectCount);
       setCurrentStreak(nextStreak);
+      setFeverConsecutiveStreak(nextConsecutive);
+      setBestStreakThisRun(nextBestStreak);
       setPowerupInventory(nextInventory);
       setPlayerHistory(nextHistory);
       setFeedback({
@@ -1219,10 +1498,16 @@ export default function App() {
         explanation: q.explanation,
         speedBadge: getAnswerSpeedBadge(
           timeTaken,
-          q.time || 25,
+          effQuestionTime,
           isCorrect,
           isTimeout
         ),
+        wagerDelta,
+        bossDamageDealt: bossDmg || undefined,
+        bossIsCrit: bossCrit || undefined,
+        lostLife,
+        healedLife,
+        shieldedLife,
       });
 
       if (!isAutostartDemoRef.current) {
@@ -1236,6 +1521,15 @@ export default function App() {
           correct: nextCorrectCount,
           currentQuestion: currentQuestionIndex + 1,
           totalQuestions: playDeck.length,
+          livesLeft: settings.gameplayMode === 'survival' ? nextLives : undefined,
+          maxLives:
+            settings.gameplayMode === 'survival' ? maxLivesSetting : undefined,
+          eliminated:
+            settings.gameplayMode === 'survival' ? nextEliminated : undefined,
+          damageDealt:
+            settings.gameplayMode === 'boss_raid' ? nextDamageDealt : undefined,
+          streak: nextConsecutive,
+          syncAnsweredIndex: currentQuestionIndex,
           startedAt: Date.now(),
           lastSeen: Date.now(),
         });
@@ -1256,31 +1550,46 @@ export default function App() {
             playerHistory: nextHistory,
             powerupInventory: nextInventory,
             currentStreak: nextStreak,
+            bestStreak: nextBestStreak,
             immuneQuestionsRemaining,
             awardedDebuffMilestones,
             glitchShuffleActiveForNext: glitchShuffleForNext,
             globalTimeLeftSeconds: isGlobalTimer ? globalTimeLeft : undefined,
             visitedIslands,
+            livesLeft: nextLives,
+            hintsRemaining,
+            damageDealt: nextDamageDealt,
+            wagerByQuestion,
             savedAt: Date.now(),
           } satisfies InProgressState)
         );
       }
     },
     [
+      activePlayers.length,
       avatarId,
       awardedDebuffMilestones,
+      bestStreakThisRun,
       correctCount,
       currentQuestionIndex,
       currentStreak,
+      damageDealt,
       deviceId,
       doubleScoreActive,
+      eliminated,
       enabledPowerups,
+      feverConsecutiveStreak,
       glitchShuffleForNext,
       globalTimeLeft,
+      hintsRemaining,
       immuneQuestionsRemaining,
       inProgressKey,
+      isCloudParticipant,
       isGlobalTimer,
       liveRunId,
+      livesLeft,
+      maxLivesSetting,
+      maxWagerWon,
       notify,
       playDeck,
       playerHistory,
@@ -1294,10 +1603,23 @@ export default function App() {
       timeLeft,
       totalGlobalSeconds,
       visitedIslands,
+      wagerByQuestion,
     ]
   );
 
-  // Per-question countdown timer (disabled when Global Quiz Timer is active)
+  // Per-question countdown timer (disabled when Global Quiz Timer active, awaiting Wager, or eliminated)
+  const isCurrentWagerRound = useMemo(
+    () =>
+      isWagerQuestion(
+        currentQuestionIndex,
+        playDeck.length,
+        playDeck[currentQuestionIndex],
+        settings
+      ),
+    [currentQuestionIndex, playDeck, settings]
+  );
+  const currentWagerLocked = wagerByQuestion[currentQuestionIndex] ?? null;
+
   useEffect(() => {
     if (
       isGlobalTimer ||
@@ -1305,7 +1627,9 @@ export default function App() {
       feedback ||
       isFrozen ||
       dockedIslandModal ||
-      preCountdown !== null
+      preCountdown !== null ||
+      (isCurrentWagerRound && currentWagerLocked === null) ||
+      (settings.gameplayMode === 'survival' && eliminated)
     ) {
       return;
     }
@@ -1339,6 +1663,10 @@ export default function App() {
     isFrozen,
     dockedIslandModal,
     preCountdown,
+    isCurrentWagerRound,
+    currentWagerLocked,
+    settings.gameplayMode,
+    eliminated,
     currentQuestionIndex,
     playDeck,
     finalizeQuestion,
@@ -1365,6 +1693,78 @@ export default function App() {
     );
   };
 
+  const handleMoveOrderItem = (fromPos: number, toPos: number) => {
+    if (feedback || isFrozen || preCountdown !== null) return;
+    setOrderSelection((prev) => {
+      if (
+        fromPos < 0 ||
+        toPos < 0 ||
+        fromPos >= prev.length ||
+        toPos >= prev.length
+      ) {
+        return prev;
+      }
+      const copy = [...prev];
+      const [moved] = copy.splice(fromPos, 1);
+      copy.splice(toPos, 0, moved);
+      return copy;
+    });
+  };
+
+  const handleAssignMatchPair = (leftIdx: number, rightOrigIdx: number) => {
+    if (feedback || isFrozen || preCountdown !== null) return;
+    setMatchSelection((prev) => {
+      const next = [...prev];
+      // Unlink rightOrigIdx if previously assigned to another left item
+      for (let i = 0; i < next.length; i++) {
+        if (next[i] === rightOrigIdx && i !== leftIdx) {
+          next[i] = -1;
+        }
+      }
+      next[leftIdx] = rightOrigIdx;
+      return next;
+    });
+  };
+
+  const handleSelectWager = (amount: number) => {
+    playWagerLockFx();
+    setWagerByQuestion((prev) => ({
+      ...prev,
+      [currentQuestionIndex]: Math.max(0, Math.floor(amount || 0)),
+    }));
+  };
+
+  const handleUseHint = () => {
+    if (hintsRemaining <= 0 || revealedHint || feedback || isFrozen) return;
+    const q = playDeck[currentQuestionIndex];
+    if (!q) return;
+    setHintsRemaining((h) => Math.max(0, h - 1));
+    setRevealedHint(generateSmartHint(q));
+  };
+
+  const handleSendLiveReaction = useCallback(
+    (kind: LiveReactionKind, label: string) => {
+      const ev: LiveReactionEvent = {
+        id: `${deviceId}-${Date.now()}`,
+        senderDeviceId: deviceId,
+        senderName: playerName.trim() || 'Peserta',
+        kind,
+        label,
+        createdAt: Date.now(),
+      };
+      setLiveReactions((prev) => [...prev.slice(-16), ev]);
+      if (!isAutostartDemoRef.current && isCloudParticipant) {
+        void sendLiveReactionToCloud({
+          senderDeviceId: deviceId,
+          senderName: playerName.trim() || 'Peserta',
+          kind,
+          label,
+        });
+      }
+    },
+    [deviceId, isCloudParticipant, playerName]
+  );
+
   const handleSubmitComplex = () => {
     if (feedback || isFrozen || preCountdown !== null) return;
     const q = playDeck[currentQuestionIndex];
@@ -1381,6 +1781,27 @@ export default function App() {
     } else if (q.type === 'TEXT') {
       if (!textAnswer.trim()) return;
       const res = evaluateAnswer(q, textAnswer);
+      finalizeQuestion(
+        res.isCorrect,
+        res.userAnswerText,
+        res.correctAnswerText,
+        false
+      );
+    } else if (q.type === 'ORDER') {
+      if (orderSelection.length === 0) return;
+      const res = evaluateAnswer(q, orderSelection);
+      finalizeQuestion(
+        res.isCorrect,
+        res.userAnswerText,
+        res.correctAnswerText,
+        false
+      );
+    } else if (q.type === 'MATCH') {
+      const pairCount = (q.matchPairs || []).length;
+      if (pairCount === 0 || matchSelection.length !== pairCount || matchSelection.some((v) => v < 0)) {
+        return;
+      }
+      const res = evaluateAnswer(q, matchSelection);
       finalizeQuestion(
         res.isCorrect,
         res.userAnswerText,
@@ -1404,7 +1825,7 @@ export default function App() {
       const finalScore =
         typeof overrideFinalScore === 'number' ? overrideFinalScore : score;
 
-      const record: PlayerRecord = {
+      const baseRecord: PlayerRecord = {
         id: deviceId,
         deviceId,
         ownerUid: isCloudParticipant && authUser ? authUser.uid : undefined,
@@ -1414,13 +1835,76 @@ export default function App() {
         score: finalScore,
         correct: correctCount,
         totalQuestions: playDeck.length,
+        livesLeft: settings.gameplayMode === 'survival' ? livesLeft : undefined,
+        maxLives:
+          settings.gameplayMode === 'survival' ? maxLivesSetting : undefined,
+        eliminated: settings.gameplayMode === 'survival' ? eliminated : undefined,
+        damageDealt:
+          settings.gameplayMode === 'boss_raid' ? damageDealt : undefined,
+        bestStreak: bestStreakThisRun,
         history: playerHistory,
         completedAt: new Date().toISOString(),
       };
 
+      const mergedLb = [
+        ...leaderboard.filter((p) => p.deviceId !== baseRecord.deviceId),
+        baseRecord,
+      ];
+      const rankInfo = getPlayerRankInfo(mergedLb, deviceId);
+      const bossDefeated = Boolean(bossStateRef.current && bossStateRef.current.currentHp <= 0);
+      const existingBadges =
+        isCloudAccountVerified && authUser?.badges
+          ? authUser.badges
+          : localProgression.badges;
+
+      const badgeRes = evaluateEarnedBadges({
+        existingBadges,
+        record: baseRecord,
+        gameplayMode: settings.gameplayMode,
+        rank: rankInfo.rank,
+        totalParticipants: rankInfo.total,
+        bossDefeated,
+        visitedIslandsCount: visitedIslands.length,
+        maxWagerWon,
+        totalPacksCreated: questionPacks.length,
+        roomCode,
+      });
+
+      const record: PlayerRecord = {
+        ...baseRecord,
+        badgesUnlocked:
+          badgeRes.newlyUnlocked.length > 0 ? badgeRes.newlyUnlocked : undefined,
+      };
+
+      const nextLifetimeStats = mergeUserLifetimeStats(
+        isCloudAccountVerified && authUser?.lifetimeStats
+          ? authUser.lifetimeStats
+          : localProgression.lifetimeStats,
+        {
+          record,
+          gameplayMode: settings.gameplayMode,
+          rank: rankInfo.rank,
+          bossDefeated,
+        }
+      );
+
       if (!isAutostartDemoRef.current) {
         safeSetStorage(completedRecordKey, JSON.stringify(record));
+        const nextLocalProg: LocalProgressionState = {
+          badges: badgeRes.allBadges,
+          lifetimeStats: nextLifetimeStats,
+        };
+        setLocalProgression(nextLocalProg);
+        safeSetStorage(LOCAL_PROGRESSION_STORAGE_KEY, JSON.stringify(nextLocalProg));
       }
+
+      if (badgeRes.newlyUnlocked.length > 0) {
+        const firstSpec = BADGE_CATALOG[badgeRes.newlyUnlocked[0]];
+        notify(
+          `Lencana baru terbuka: ${firstSpec?.name || badgeRes.newlyUnlocked[0]}!`
+        );
+      }
+
       setSavedRecord(record);
       setLeaderboard((prev) => {
         const idx = prev.findIndex((p) => p.deviceId === record.deviceId);
@@ -1440,11 +1924,20 @@ export default function App() {
           }
         });
         if (isCloudAccountVerified && authUser) {
-          const mergedLb = [
-            ...leaderboard.filter((p) => p.deviceId !== record.deviceId),
-            record,
-          ];
-          const rankInfo = getPlayerRankInfo(mergedLb, deviceId);
+          setAuthUser((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  badges: badgeRes.allBadges,
+                  lifetimeStats: nextLifetimeStats,
+                }
+              : prev
+          );
+          void saveUserProgressionToCloud(
+            authUser,
+            badgeRes.allBadges,
+            nextLifetimeStats
+          );
           const historyEntry = buildUserQuizHistoryEntry({
             ownerUid: authUser.uid,
             roomCode,
@@ -1460,25 +1953,102 @@ export default function App() {
     [
       authUser,
       avatarId,
+      bestStreakThisRun,
       cloudStatus,
       completedRecordKey,
       correctCount,
+      damageDealt,
       deviceId,
+      eliminated,
       inProgressKey,
+      isCloudAccountVerified,
+      isCloudParticipant,
       leaderboard,
+      livesLeft,
+      localProgression.badges,
+      localProgression.lifetimeStats,
+      maxLivesSetting,
+      maxWagerWon,
       notify,
       playDeck.length,
       playerHistory,
       playerName,
+      questionPacks.length,
       resolvedTeamName,
       roomCode,
       score,
       settings.gameplayMode,
+      visitedIslands.length,
     ]
   );
 
   const finishQuizRef = useRef(finishQuiz);
   finishQuizRef.current = finishQuiz;
+
+  // Host-Paced Live synchronization: advance player question or reveal answer when Host triggers step
+  useEffect(() => {
+    if (screen !== 'quiz' || isAutostartDemoRef.current) return;
+    if (!settings.hostPaced || !sessionState.hostPaced || !isLiveSessionMode(sessionMode)) {
+      return;
+    }
+    const targetIdx = sessionState.syncQuestionIndex;
+    if (typeof targetIdx !== 'number') return;
+
+    if (targetIdx >= playDeck.length) {
+      if (!autoFinishTriggeredRef.current) {
+        autoFinishTriggeredRef.current = true;
+        window.setTimeout(() => finishQuizRef.current(), 0);
+      }
+      return;
+    }
+
+    if (targetIdx > currentQuestionIndex) {
+      setCurrentQuestionIndex(targetIdx);
+      prepareQuestionView(
+        targetIdx,
+        playDeck,
+        glitchShuffleForNext,
+        powerupInventory,
+        score,
+        awardedDebuffMilestones,
+        immuneQuestionsRemaining
+      );
+      return;
+    }
+
+    if (
+      targetIdx === currentQuestionIndex &&
+      sessionState.syncPhase === 'reveal' &&
+      !feedback
+    ) {
+      const q = playDeck[currentQuestionIndex];
+      if (q) {
+        finalizeQuestion(
+          false,
+          'Waktu Habis (Ditutup Host)',
+          getCorrectAnswerDisplay(q),
+          true
+        );
+      }
+    }
+  }, [
+    awardedDebuffMilestones,
+    currentQuestionIndex,
+    feedback,
+    finalizeQuestion,
+    glitchShuffleForNext,
+    immuneQuestionsRemaining,
+    playDeck,
+    powerupInventory,
+    prepareQuestionView,
+    score,
+    screen,
+    sessionMode,
+    sessionState.hostPaced,
+    sessionState.syncPhase,
+    sessionState.syncQuestionIndex,
+    settings.hostPaced,
+  ]);
 
   // Global Quiz Timer effect (1 shared wall-clock timer anchored to Admin start)
   useEffect(() => {
@@ -1607,11 +2177,24 @@ export default function App() {
     );
     setDockedIslandModal(null);
 
+    if (reward.extraHint && reward.extraHint > 0) {
+      setHintsRemaining((h) => h + reward.extraHint!);
+    }
+    if (reward.healHeart && settings.gameplayMode === 'survival') {
+      setLivesLeft((prev) => Math.min(maxLivesSetting, prev + 1));
+    }
+
     if (!reward.powerupId || !gamificationActive) {
       const nextScore = score + reward.bonusPoints;
       setScore(nextScore);
+      const extras = [
+        reward.extraHint ? `+${reward.extraHint} Petunjuk` : '',
+        reward.healHeart && settings.gameplayMode === 'survival' ? '+1 Nyawa' : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
       notify(
-        `Berlabuh di ${reward.islandName}: +${reward.bonusPoints} poin ekspedisi!`
+        `Berlabuh di ${reward.islandName}: +${reward.bonusPoints} poin ekspedisi${extras ? ` (${extras})` : ''}!`
       );
       advanceAfterQuestion(nextScore);
       return;
@@ -1825,6 +2408,13 @@ export default function App() {
       setGlobalTimeLeft(recoverableProgress.globalTimeLeftSeconds);
     }
     setVisitedIslands(recoverableProgress.visitedIslands || []);
+    setLivesLeft(recoverableProgress.livesLeft ?? maxLivesSetting);
+    setEliminated(false);
+    setHintsRemaining(recoverableProgress.hintsRemaining ?? (settings.hintsPerGame ?? 2));
+    setDamageDealt(recoverableProgress.damageDealt ?? 0);
+    setBestStreakThisRun(recoverableProgress.bestStreak ?? recoverableProgress.currentStreak);
+    setFeverConsecutiveStreak(recoverableProgress.currentStreak);
+    setWagerByQuestion(recoverableProgress.wagerByQuestion || {});
     setScore(recoverableProgress.score);
     setCorrectCount(recoverableProgress.correctCount);
     setPlayerHistory(recoverableProgress.playerHistory);
@@ -2024,6 +2614,28 @@ export default function App() {
             updatedAt: now,
           };
 
+    if (newMode === 'live_started' && settings.hostPaced) {
+      nextState.hostPaced = true;
+      nextState.syncQuestionIndex = 0;
+      nextState.syncPhase = 'question';
+      nextState.syncQuestionStartedAt = now;
+    }
+
+    if (
+      (newMode === 'live_started' || newMode === 'free') &&
+      settings.gameplayMode === 'boss_raid'
+    ) {
+      const initialBoss = createInitialBossState(
+        nextRunId,
+        settings.bossPresetId || 'naga_basuki',
+        Math.max(1, waitingPlayers.length + activePlayers.length),
+        questions.length,
+        now
+      );
+      setBossState(initialBoss);
+      void initBossRaidStateToCloud(initialBoss);
+    }
+
     setSessionState(nextState);
     saveSessionStateToCloud(nextState);
     const msgs: Record<SessionMode, string> = {
@@ -2035,12 +2647,52 @@ export default function App() {
           : 'Mode Bebas DIMULAI! Peserta dapat mengerjakan kuis sekarang.',
       live_waiting: 'Mode Live disiapkan & Ruang Tunggu dibuka!',
       live_started:
-        settings.quizDurationMinutes > 0
-          ? `Kuis Live DIMULAI serentak (${settings.quizDurationMinutes} menit)!`
-          : 'Kuis Live DIMULAI serentak!',
+        settings.hostPaced
+          ? 'Kuis Live Serentak (Dikontrol Host) DIMULAI!'
+          : settings.quizDurationMinutes > 0
+            ? `Kuis Live DIMULAI serentak (${settings.quizDurationMinutes} menit)!`
+            : 'Kuis Live DIMULAI serentak!',
       ended: 'Sesi kuis diakhiri Admin.',
     };
     notify(msgs[newMode]);
+  };
+
+  const handleHostRevealAnswer = () => {
+    if (!sessionState.hostPaced || !isLiveSessionMode(sessionMode)) return;
+    const updated: SessionState = {
+      ...sessionState,
+      syncPhase: 'reveal',
+      updatedAt: Date.now(),
+    };
+    setSessionState(updated);
+    void saveSessionStateToCloud(updated);
+    notify(`Pembahasan Soal #${(sessionState.syncQuestionIndex ?? 0) + 1} dibuka untuk semua peserta!`);
+  };
+
+  const handleHostNextQuestion = () => {
+    if (!sessionState.hostPaced || !isLiveSessionMode(sessionMode)) return;
+    const totalDeckLen = Math.max(
+      1,
+      settings.questionLimit > 0
+        ? Math.min(settings.questionLimit, questions.length)
+        : questions.length
+    );
+    const nextIdx = (sessionState.syncQuestionIndex ?? 0) + 1;
+    if (nextIdx >= totalDeckLen) {
+      handleEndSession();
+      return;
+    }
+    const now = Date.now();
+    const updated: SessionState = {
+      ...sessionState,
+      syncQuestionIndex: nextIdx,
+      syncPhase: 'question',
+      syncQuestionStartedAt: now,
+      updatedAt: now,
+    };
+    setSessionState(updated);
+    void saveSessionStateToCloud(updated);
+    notify(`Lanjut serentak ke Soal #${nextIdx + 1}!`);
   };
 
   const handleResetSessionMode = (alsoResetLeaderboard: boolean = true) => {
@@ -2056,6 +2708,8 @@ export default function App() {
     autoFinishTriggeredRef.current = false;
     setSessionState(resetState);
     setSessionRemainingSeconds(null);
+    setBossState(null);
+    setLiveReactions([]);
     saveSessionStateToCloud(resetState);
     clearActiveSessionPlayersCloud();
 
@@ -2269,7 +2923,7 @@ export default function App() {
 
   const handleUpdateOwnedRoom = async (
     room: OwnedRoom,
-    updates: { title: string; description?: string; gameplayMode: 'classic' | 'voyage' }
+    updates: { title: string; description?: string; gameplayMode: GameplayMode }
   ): Promise<boolean> => {
     const ok = await updateOwnedRoomCloud(room, updates);
     if (ok) {
@@ -2514,6 +3168,8 @@ export default function App() {
               quizHistory={userQuizHistory}
               localSavedRecord={savedRecord}
               localRoomCode={roomCode}
+              localBadges={localProgression.badges}
+              localLifetimeStats={localProgression.lifetimeStats}
               onSaveProfile={handleSaveUserProfile}
               onDeleteHistoryEntry={handleDeleteUserHistoryEntry}
               onOpenLogin={() => {
@@ -2600,13 +3256,48 @@ export default function App() {
                 questionIndex={currentQuestionIndex}
                 totalQuestions={playDeck.length}
                 answeredCount={playerHistory.length}
+                playerName={playerName || 'Peserta'}
                 score={score}
+                correctCount={correctCount}
                 timeLeft={timeLeft}
+                effectiveQuestionTime={getEffectiveQuestionTime(
+                  activeQuestion,
+                  isBlitzQuestion(currentQuestionIndex, playDeck.length, activeQuestion, settings)
+                )}
                 isGlobalTimer={isGlobalTimer}
                 globalTimeLeft={globalTimeLeft}
                 totalGlobalSeconds={totalGlobalSeconds}
                 gameplayMode={settings.gameplayMode}
                 voyageProgress={voyageProgress}
+                bossState={bossState}
+                bossPresetId={settings.bossPresetId || 'naga_basuki'}
+                damageDealt={damageDealt}
+                livesLeft={livesLeft}
+                maxLives={maxLivesSetting}
+                eliminated={eliminated}
+                feverState={feverState}
+                hintsRemaining={hintsRemaining}
+                revealedHint={revealedHint}
+                onUseHint={handleUseHint}
+                isBlitz={isBlitzQuestion(
+                  currentQuestionIndex,
+                  playDeck.length,
+                  activeQuestion,
+                  settings
+                )}
+                isWagerRound={isCurrentWagerRound}
+                wagerLockedAmount={currentWagerLocked}
+                wagerOptions={computeWagerOptions(score)}
+                onSelectWager={handleSelectWager}
+                hostPaced={Boolean(
+                  settings.hostPaced &&
+                    sessionState.hostPaced &&
+                    isLiveSessionMode(sessionMode)
+                )}
+                syncPhase={sessionState.syncPhase || 'question'}
+                liveReactions={liveReactions}
+                onSendLiveReaction={handleSendLiveReaction}
+                onExitSpectatorToLeaderboard={() => finishQuiz()}
                 teamName={resolvedTeamName || undefined}
                 avatarId={avatarId}
                 sabotageTarget={pickSabotageTarget(
@@ -2638,6 +3329,11 @@ export default function App() {
                 selectedSingleIndex={selectedSingleIndex}
                 selectedMultipleIndices={selectedMultipleIndices}
                 textAnswer={textAnswer}
+                orderSelection={orderSelection}
+                onMoveOrderItem={handleMoveOrderItem}
+                matchSelection={matchSelection}
+                matchRightOrder={matchRightOrder}
+                onAssignMatchPair={handleAssignMatchPair}
                 glitchShake={glitchShake}
                 feedback={feedback}
                 suppressFeedbackPopup={Boolean(dockedIslandModal || liveLbModalOpen)}
@@ -2672,6 +3368,7 @@ export default function App() {
               playerResult={savedRecord}
               roomCode={roomCode}
               gameplayMode={settings.gameplayMode}
+              bossState={bossState}
               allowReplay={
                 settings.allowReplay &&
                 (sessionMode === 'free' || sessionMode === 'live_started') &&
@@ -2710,6 +3407,10 @@ export default function App() {
               roomCode={roomCode}
               waitingPlayers={waitingPlayers}
               activePlayers={activePlayers}
+              bossState={bossState}
+              liveReactions={liveReactions}
+              onHostRevealAnswer={handleHostRevealAnswer}
+              onHostNextQuestion={handleHostNextQuestion}
               onSetSessionMode={handleSetSessionMode}
               onEndSession={handleEndSession}
               onResetSessionMode={handleResetSessionMode}

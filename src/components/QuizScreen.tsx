@@ -2,10 +2,17 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Anchor,
+  ArrowDown,
   ArrowRight,
+  ArrowUp,
   Check,
+  Coins,
   Compass,
+  Flame,
+  Hourglass,
   ImageOff,
+  Lightbulb,
+  Link2,
   Scissors,
   Shield,
   Ship,
@@ -29,16 +36,26 @@ import {
   getStreakRewardTarget,
   sanitizeImageUrl,
   type AnswerSpeedBadge,
+  type FeverState,
+  type WagerOption,
 } from '../quiz/engine';
 import { playPopClickFx } from '../quiz/soundFx';
 import type {
   ActivePlayer,
+  BossPresetId,
+  BossRaidState,
   GameplayMode,
+  HostSyncPhase,
+  LiveReactionEvent,
+  LiveReactionKind,
   PowerupId,
   Question,
   VoyageProgressState,
 } from '../quiz/types';
 import { AnimatedFlameIcon, SpinningHourglassIcon } from './AnimatedIcons';
+import { BossRaidHud } from './BossRaidHud';
+import { LiveReactionBar } from './LiveReactionBar';
+import { SurvivalHeartsBadge, SurvivalSpectatorOverlay } from './SurvivalSpectatorOverlay';
 import { VoyageRoadmap } from './VoyageRoadmap';
 
 export interface QuestionFeedbackState {
@@ -49,6 +66,12 @@ export interface QuestionFeedbackState {
   pointsEarned: number;
   explanation: string;
   speedBadge?: AnswerSpeedBadge | null;
+  wagerDelta?: number;
+  bossDamageDealt?: number;
+  bossIsCrit?: boolean;
+  lostLife?: boolean;
+  healedLife?: boolean;
+  shieldedLife?: boolean;
 }
 
 interface QuizScreenProps {
@@ -56,13 +79,36 @@ interface QuizScreenProps {
   questionIndex: number;
   totalQuestions: number;
   answeredCount: number;
+  playerName: string;
   score: number;
+  correctCount: number;
   timeLeft: number;
+  effectiveQuestionTime?: number;
   isGlobalTimer: boolean;
   globalTimeLeft: number;
   totalGlobalSeconds: number;
   gameplayMode: GameplayMode;
   voyageProgress: VoyageProgressState | null;
+  bossState?: BossRaidState | null;
+  bossPresetId?: BossPresetId;
+  damageDealt?: number;
+  livesLeft?: number;
+  maxLives?: number;
+  eliminated?: boolean;
+  feverState?: FeverState;
+  hintsRemaining?: number;
+  revealedHint?: string | null;
+  onUseHint?: () => void;
+  isBlitz?: boolean;
+  isWagerRound?: boolean;
+  wagerLockedAmount?: number | null;
+  wagerOptions?: WagerOption[];
+  onSelectWager?: (amount: number) => void;
+  hostPaced?: boolean;
+  syncPhase?: HostSyncPhase;
+  liveReactions?: LiveReactionEvent[];
+  onSendLiveReaction?: (kind: LiveReactionKind, label: string) => void;
+  onExitSpectatorToLeaderboard?: () => void;
   teamName?: string;
   avatarId?: string;
   sabotageTarget?: { deviceId: string; name: string; score: number } | null;
@@ -90,6 +136,11 @@ interface QuizScreenProps {
   selectedSingleIndex: number | null;
   selectedMultipleIndices: number[];
   textAnswer: string;
+  orderSelection: number[];
+  onMoveOrderItem: (fromPos: number, toPos: number) => void;
+  matchSelection: number[];
+  matchRightOrder: number[];
+  onAssignMatchPair: (leftIdx: number, rightOrigIdx: number) => void;
   glitchShake: boolean;
   feedback: QuestionFeedbackState | null;
   suppressFeedbackPopup?: boolean;
@@ -142,13 +193,36 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
   questionIndex,
   totalQuestions,
   answeredCount,
+  playerName,
   score,
+  correctCount,
   timeLeft,
+  effectiveQuestionTime,
   isGlobalTimer,
   globalTimeLeft,
   totalGlobalSeconds,
   gameplayMode,
   voyageProgress,
+  bossState = null,
+  bossPresetId = 'naga_basuki',
+  damageDealt = 0,
+  livesLeft = 3,
+  maxLives = 3,
+  eliminated = false,
+  feverState,
+  hintsRemaining = 0,
+  revealedHint = null,
+  onUseHint,
+  isBlitz = false,
+  isWagerRound = false,
+  wagerLockedAmount = null,
+  wagerOptions = [],
+  onSelectWager,
+  hostPaced = false,
+  syncPhase = 'question',
+  liveReactions = [],
+  onSendLiveReaction,
+  onExitSpectatorToLeaderboard,
   teamName,
   avatarId,
   sabotageTarget = null,
@@ -176,6 +250,11 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
   selectedSingleIndex,
   selectedMultipleIndices,
   textAnswer,
+  orderSelection,
+  onMoveOrderItem,
+  matchSelection,
+  matchRightOrder,
+  onAssignMatchPair,
   glitchShake,
   feedback,
   suppressFeedbackPopup = false,
@@ -191,20 +270,25 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
   const textInputRef = useRef<HTMLInputElement | null>(null);
   const [imgError, setImgError] = useState(false);
   const [imageZoomOpen, setImageZoomOpen] = useState(false);
+  const [selectedMatchLeft, setSelectedMatchLeft] = useState<number | null>(null);
 
   const safeImgUrl = sanitizeImageUrl(question.imageUrl);
+  const awaitingWagerPick = Boolean(
+    isWagerRound && wagerLockedAmount === null && !feedback && !eliminated
+  );
 
   useEffect(() => {
     setImgError(false);
     setImageZoomOpen(false);
+    setSelectedMatchLeft(null);
   }, [questionIndex, safeImgUrl]);
 
   useEffect(() => {
-    if (question.type === 'TEXT' && !feedback && !isFrozen) {
+    if (question.type === 'TEXT' && !feedback && !isFrozen && !awaitingWagerPick && !eliminated) {
       const t = setTimeout(() => textInputRef.current?.focus(), 60);
       return () => clearTimeout(t);
     }
-  }, [questionIndex, question.type, feedback, isFrozen]);
+  }, [questionIndex, question.type, feedback, isFrozen, awaitingWagerPick, eliminated]);
 
   // Keyboard shortcuts:
   // - Escape closes zoomed question image
@@ -220,7 +304,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         }
         return;
       }
-      if (isFrozen) return;
+      if (isFrozen || awaitingWagerPick || eliminated) return;
       const target = e.target as HTMLElement | null;
       const isTyping =
         target &&
@@ -229,7 +313,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           target.isContentEditable);
 
       if (feedback) {
-        if (!suppressFeedbackPopup && e.key === 'Enter') {
+        if (!suppressFeedbackPopup && !hostPaced && e.key === 'Enter') {
           e.preventDefault();
           onNextQuestion();
         }
@@ -277,8 +361,11 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
+    awaitingWagerPick,
+    eliminated,
     eliminatedIndices,
     feedback,
+    hostPaced,
     imageZoomOpen,
     isFrozen,
     onNextQuestion,
@@ -293,7 +380,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
 
   const activeTimerMax = isGlobalTimer
     ? Math.max(1, totalGlobalSeconds)
-    : question.time || 25;
+    : Math.max(1, effectiveQuestionTime || question.time || 25);
   const activeTimerVal = isGlobalTimer ? globalTimeLeft : timeLeft;
   const timerPct = Math.max(
     0,
@@ -303,6 +390,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
   const warnThreshold = isGlobalTimer ? 180 : 12;
   const isUrgent =
     !isFrozen &&
+    !awaitingWagerPick &&
     activeTimerVal <= urgentThreshold &&
     activeTimerVal > 0 &&
     (isGlobalTimer || !feedback);
@@ -318,6 +406,8 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
     TF: 'Benar / Salah',
     MS: 'Pilih Beberapa',
     TEXT: 'Isian Singkat',
+    ORDER: 'Susun Urutan',
+    MATCH: 'Pasangkan Kartu',
   };
 
   const letters = ['A', 'B', 'C', 'D'];
@@ -327,13 +417,30 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
       ? [question.answer]
       : [];
 
+  if (gameplayMode === 'survival' && eliminated) {
+    return (
+      <section aria-label="Mode Penonton Survival" className="space-y-4">
+        <SurvivalSpectatorOverlay
+          playerName={playerName}
+          score={score}
+          correctCount={correctCount}
+          answeredCount={answeredCount}
+          activePlayers={activePlayers}
+          selfDeviceId={selfDeviceId}
+          onSendLiveReaction={onSendLiveReaction}
+          onExitToLeaderboard={() => onExitSpectatorToLeaderboard?.()}
+        />
+      </section>
+    );
+  }
+
   return (
     <section
       aria-label="Arena Kuis"
-      className={compactMode ? 'space-y-2.5' : 'space-y-3 sm:space-y-4'}
+      className={compactMode ? 'space-y-2' : 'space-y-2.5 sm:space-y-3'}
     >
       {/* Top HUD Bar */}
-      <div className="bg-[#131C31] border border-[#23304C] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-[#131C31] border border-[#23304C] rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-300 min-w-0">
           <span className="font-mono-num font-bold text-white shrink-0">
             {questionIndex + 1} / {totalQuestions}
@@ -352,7 +459,25 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           </span>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0">
+          {gameplayMode === 'survival' && (
+            <SurvivalHeartsBadge livesLeft={livesLeft} maxLives={maxLives} />
+          )}
+
+          {feverState && feverState.multiplier > 1 && (
+            <span
+              data-testid="fever-multiplier-badge"
+              className={`anim-fever-pulse inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-mono-num font-extrabold ${
+                feverState.tier === 'inferno'
+                  ? 'bg-rose-500/20 border-rose-400/55 text-rose-200'
+                  : 'bg-amber-400/20 border-amber-400/55 text-amber-200'
+              }`}
+            >
+              <Flame className="w-3.5 h-3.5 text-amber-300" />
+              {feverState.tierLabel}
+            </span>
+          )}
+
           {gamificationEnabled &&
             (doubleScoreActive || immuneQuestionsRemaining > 0) && (
               <div className="flex items-center gap-2 text-xs font-extrabold">
@@ -480,6 +605,15 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         />
       </div>
 
+      {/* Boss Raid Arena HUD */}
+      {gameplayMode === 'boss_raid' && (
+        <BossRaidHud
+          bossState={bossState}
+          bossPresetId={bossPresetId}
+          playerDamageDealt={damageDealt}
+        />
+      )}
+
       {/* Voyage Sea Roadmap (Mode Berlayar Mencari Harta Karun) */}
       {gameplayMode === 'voyage' && voyageProgress && (
         <VoyageRoadmap
@@ -493,11 +627,20 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         />
       )}
 
+      {/* Bar Sorakan & Stiker Live */}
+      {onSendLiveReaction && (
+        <LiveReactionBar
+          reactions={liveReactions}
+          onSendReaction={onSendLiveReaction}
+          compact={compactMode}
+        />
+      )}
+
       {/* Dek Arsenal Buff & Debuff (Menonjol, Terpisah Buff vs Debuff, & Bertema Pelayaran) */}
       {gamificationEnabled && enabledPowerups.length > 0 && (
         <div
           data-testid="quiz-gamification-bar"
-          className={`rounded-2xl border-2 p-3.5 sm:p-4 space-y-3 transition-colors ${
+          className={`rounded-2xl border-2 p-2.5 sm:p-3 space-y-2 transition-colors ${
             powerupInventory.some(Boolean) && !powerupUsedThisQuestion && !feedback
               ? 'bg-[#12203B] border-amber-400/55 shadow-[0_10px_28px_rgba(245,158,11,0.12)]'
               : gameplayMode === 'voyage'
@@ -630,7 +773,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                 return (
                   <div
                     key={slotIdx}
-                    className="rounded-xl border border-dashed border-[#2B3D63] bg-[#0B1120]/70 px-3.5 py-3 flex items-center gap-3 min-h-[76px]"
+                    className="rounded-xl border border-dashed border-[#2B3D63] bg-[#0B1120]/70 px-3 py-2 flex items-center gap-3 min-h-[56px]"
                   >
                     <div className="w-10 h-10 rounded-xl bg-[#131C31] border border-[#23304C] text-slate-500 font-mono-num font-extrabold text-sm flex items-center justify-center shrink-0">
                       {slotIdx + 1}
@@ -745,7 +888,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
         className={`relative bg-[#131C31] border border-[#23304C] rounded-2xl shadow-xl overflow-hidden ${
-          compactMode ? 'p-4 sm:p-6' : 'p-5 sm:p-8'
+          compactMode ? 'p-4 sm:p-5' : 'p-4 sm:p-6'
         } ${
           gamificationEnabled && tornadoCountdown > 0
             ? 'tornado-storm-active border-fuchsia-400/60'
@@ -832,29 +975,113 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-2 mb-3 text-xs text-slate-400">
-          <span className="sm:hidden">{typeLabelMap[question.type]}</span>
-          {!feedback && question.type !== 'TEXT' && (
-            <span className="hidden sm:inline text-[11px] text-slate-500">
-              {question.type === 'MS'
-                ? 'Pintasan keyboard: 1–4 / A–D pilih opsi, Enter kirim'
-                : `Pintasan keyboard: tekan 1–${question.type === 'TF' ? '2 / A–B' : '4 / A–D'}`}
-            </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs text-slate-400">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="sm:hidden">{typeLabelMap[question.type]}</span>
+            {isBlitz && (
+              <span
+                data-testid="blitz-round-banner"
+                className="inline-flex items-center gap-1 rounded-lg bg-sky-500/20 border border-sky-400/50 px-2.5 py-0.5 text-[11px] font-extrabold text-sky-200"
+              >
+                <Zap className="w-3.5 h-3.5 text-sky-300" />
+                RONDE BLITZ · POIN 2X · WAKTU KILAT
+              </span>
+            )}
+            {isWagerRound && wagerLockedAmount !== null && (
+              <span className="inline-flex items-center gap-1 rounded-lg bg-amber-400/20 border border-amber-400/50 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-200 font-mono-num">
+                <Coins className="w-3.5 h-3.5 text-amber-300" />
+                Taruhan Terkunci: {wagerLockedAmount} poin
+              </span>
+            )}
+            {!feedback && !awaitingWagerPick && question.type !== 'TEXT' && question.type !== 'ORDER' && question.type !== 'MATCH' && (
+              <span className="hidden sm:inline text-[11px] text-slate-500">
+                {question.type === 'MS'
+                  ? 'Pintasan keyboard: 1–4 / A–D pilih opsi, Enter kirim'
+                  : `Pintasan keyboard: tekan 1–${question.type === 'TF' ? '2 / A–B' : '4 / A–D'}`}
+              </span>
+            )}
+          </div>
+
+          {onUseHint && !feedback && !awaitingWagerPick && (
+            <button
+              type="button"
+              data-testid="use-hint-btn"
+              disabled={hintsRemaining <= 0 || Boolean(revealedHint) || isFrozen}
+              onClick={() => {
+                playPopClickFx();
+                onUseHint();
+              }}
+              className="arcade-btn min-h-[36px] px-3 py-1 rounded-lg bg-[#0B1120] hover:bg-slate-800 border border-amber-400/45 text-xs font-bold text-amber-200 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <Lightbulb className="w-3.5 h-3.5 text-amber-300" />
+              <span>
+                {revealedHint
+                  ? 'Petunjuk Dibuka'
+                  : `Petunjuk (${hintsRemaining})`}
+              </span>
+            </button>
           )}
         </div>
+
+        {/* Kartu Pilihan Taruhan Poin Sebelum Soal Dibuka */}
+        {awaitingWagerPick && onSelectWager && (
+          <div
+            data-testid="wager-picker-card"
+            className="mb-5 rounded-2xl border-2 border-amber-400/60 bg-gradient-to-br from-amber-500/15 via-[#131C31] to-[#0B1120] p-4 sm:p-5 space-y-3"
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-400/50 text-amber-300 flex items-center justify-center shrink-0">
+                <Coins className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm sm:text-base font-extrabold text-white">
+                  Ronde Taruhan Poin Nusantara!
+                </h3>
+                <p className="text-xs text-slate-300">
+                  Pilih jumlah poin yang ingin dipertaruhkan sebelum timer soal #{questionIndex + 1} berjalan. Jawaban benar menambah taruhanmu; salah mengurangi taruhan!
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {wagerOptions.map((opt) => (
+                <button
+                  key={opt.pct}
+                  type="button"
+                  onClick={() => onSelectWager(opt.amount)}
+                  className="arcade-btn min-h-[52px] rounded-xl bg-[#0B1120] hover:bg-amber-400/15 border border-[#23304C] hover:border-amber-400 px-3 py-2.5 text-center cursor-pointer"
+                >
+                  <div className="text-xs font-bold text-slate-200">{opt.label}</div>
+                  <div className="text-sm font-mono-num font-extrabold text-amber-300 mt-0.5">
+                    {opt.amount} poin
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <h2
           className={`font-bold leading-snug text-white ${
             compactMode
-              ? 'text-base sm:text-xl mb-4'
-              : 'text-lg sm:text-2xl mb-5'
-          }`}
+              ? 'text-base sm:text-xl mb-3'
+              : 'text-lg sm:text-2xl mb-4'
+          } ${awaitingWagerPick ? 'blur-sm select-none pointer-events-none opacity-45' : ''}`}
         >
           {question.question}
         </h2>
 
+        {revealedHint && !awaitingWagerPick && (
+          <div
+            data-testid="revealed-hint-box"
+            className="mb-4 rounded-xl bg-amber-400/10 border border-amber-400/45 px-4 py-3 flex items-start gap-2.5 text-xs sm:text-sm text-amber-100"
+          >
+            <Lightbulb className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+            <span>{revealedHint}</span>
+          </div>
+        )}
+
         {/* Opsional Gambar Pendukung Soal + Klik untuk Perbesar */}
-        {safeImgUrl && (
+        {safeImgUrl && !awaitingWagerPick && (
           <div className="mb-5">
             {!imgError ? (
               <button
@@ -887,7 +1114,8 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         )}
 
         {/* Opsi Jawaban */}
-        <div className={`space-y-2.5 ${glitchShake ? 'glitch-active' : ''}`}>
+        {!awaitingWagerPick && (
+        <div className={`space-y-2 ${glitchShake ? 'glitch-active' : ''}`}>
           {(question.type === 'MC' || question.type === 'TF') &&
             optionOrder.map((origIdx, dispIdx) => {
               const optText = question.options?.[origIdx] ?? '';
@@ -919,7 +1147,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                   type="button"
                   disabled={isLocked}
                   onClick={() => onSelectSingle(origIdx)}
-                  className={`w-full text-left p-4 rounded-xl border font-semibold text-sm sm:text-base flex items-center gap-3.5 min-h-[52px] cursor-pointer disabled:cursor-default ${btnClass}`}
+                  className={`w-full text-left px-4 py-3 rounded-xl border font-semibold text-sm sm:text-base flex items-center gap-3.5 min-h-[48px] cursor-pointer disabled:cursor-default ${btnClass}`}
                 >
                   <span
                     className={`w-8 h-8 rounded-lg flex items-center justify-center font-extrabold text-xs shrink-0 ${
@@ -1014,133 +1242,371 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
               />
             </div>
           )}
-        </div>
+          {question.type === 'ORDER' && (
+            <div data-testid="order-question-list" className="space-y-2.5">
+              <p className="text-xs text-slate-400 mb-2">
+                Susun item dari urutan pertama (#1) hingga terakhir menggunakan tombol panah naik/turun.
+              </p>
+              {orderSelection.map((origIdx, pos) => {
+                const label = question.orderItems?.[origIdx] ?? '';
+                const isExactPos = Boolean(feedback) && origIdx === pos;
+                const rowClass = feedback
+                  ? isExactPos
+                    ? 'bg-emerald-500/20 border-emerald-400 text-emerald-100'
+                    : 'bg-rose-500/15 border-rose-400/60 text-rose-100'
+                  : 'bg-[#0B1120] border-[#23304C] text-slate-100';
 
-        {/* Tombol Kirim untuk Multiple Select & Isian Singkat */}
-        {!feedback && (question.type === 'MS' || question.type === 'TEXT') && (
-          <div className="mt-5">
-            <button
-              type="button"
-              disabled={
-                isFrozen ||
-                (question.type === 'MS'
-                  ? selectedMultipleIndices.length === 0
-                  : textAnswer.trim().length === 0)
-              }
-              onClick={onSubmitComplex}
-              className="arcade-btn-amber w-full bg-amber-400 hover:bg-amber-300 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-extrabold py-3.5 rounded-xl cursor-pointer disabled:cursor-not-allowed"
-            >
-              Kirim Jawaban
-            </button>
+                return (
+                  <div
+                    key={`${questionIndex}-ord-${origIdx}`}
+                    className={`rounded-xl border p-3 sm:p-3.5 flex items-center justify-between gap-3 ${rowClass}`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-8 h-8 rounded-lg bg-[#131C31] border border-[#23304C] font-mono-num font-extrabold text-xs text-amber-300 flex items-center justify-center shrink-0">
+                        #{pos + 1}
+                      </span>
+                      <span className="font-semibold text-sm sm:text-base">{label}</span>
+                    </div>
+
+                    {!feedback && (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          disabled={isFrozen || pos === 0}
+                          aria-label={`Naikkan ${label}`}
+                          onClick={() => {
+                            playPopClickFx();
+                            onMoveOrderItem(pos, pos - 1);
+                          }}
+                          className="arcade-btn min-w-[44px] min-h-[44px] rounded-lg bg-[#131C31] hover:bg-slate-800 border border-[#23304C] text-slate-200 flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                        >
+                          <ArrowUp className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isFrozen || pos === orderSelection.length - 1}
+                          aria-label={`Turunkan ${label}`}
+                          onClick={() => {
+                            playPopClickFx();
+                            onMoveOrderItem(pos, pos + 1);
+                          }}
+                          className="arcade-btn min-w-[44px] min-h-[44px] rounded-lg bg-[#131C31] hover:bg-slate-800 border border-[#23304C] text-slate-200 flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                        >
+                          <ArrowDown className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {question.type === 'MATCH' && (
+            <div data-testid="match-question-board" className="space-y-3">
+              <p className="text-xs text-slate-400">
+                Ketuk kartu kiri lalu ketuk kartu kanan pasangannya. Ketuk kartu kiri yang sudah berpasangan untuk mengganti.
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {/* Left Prompts */}
+                <div className="space-y-2">
+                  {(question.matchPairs || []).map((pair, leftIdx) => {
+                    const matchedRightIdx = matchSelection[leftIdx];
+                    const hasMatch = typeof matchedRightIdx === 'number' && matchedRightIdx >= 0;
+                    const isFocused = selectedMatchLeft === leftIdx;
+                    const isCorrectPair =
+                      Boolean(feedback) &&
+                      hasMatch &&
+                      matchedRightIdx === leftIdx;
+
+                    let cardCls =
+                      'arcade-btn bg-[#0B1120] border-[#23304C] text-slate-100 hover:bg-slate-800/80';
+                    if (feedback) {
+                      cardCls = isCorrectPair
+                        ? 'bg-emerald-500/20 border-emerald-400 text-emerald-100'
+                        : 'bg-rose-500/15 border-rose-400/60 text-rose-100';
+                    } else if (isFocused) {
+                      cardCls = 'arcade-btn bg-sky-500/20 border-sky-400 text-white';
+                    } else if (hasMatch) {
+                      cardCls = 'arcade-btn bg-amber-400/15 border-amber-400/70 text-white';
+                    }
+
+                    return (
+                      <button
+                        key={`${questionIndex}-ml-${leftIdx}`}
+                        type="button"
+                        disabled={Boolean(feedback) || isFrozen}
+                        onClick={() => {
+                          playPopClickFx();
+                          setSelectedMatchLeft((prev) => (prev === leftIdx ? null : leftIdx));
+                        }}
+                        className={`w-full text-left p-3.5 rounded-xl border font-semibold text-sm flex items-center justify-between gap-2.5 min-h-[52px] cursor-pointer disabled:cursor-default ${cardCls}`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="w-7 h-7 rounded-lg bg-[#131C31] border border-[#23304C] font-mono-num font-extrabold text-xs text-amber-300 flex items-center justify-center shrink-0">
+                            {leftIdx + 1}
+                          </span>
+                          <span className="truncate">{pair.left}</span>
+                        </div>
+                        {hasMatch && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-[#131C31] border border-[#23304C] px-2 py-0.5 text-[11px] text-amber-200 max-w-[130px] truncate shrink-0">
+                            <Link2 className="w-3 h-3 shrink-0" />
+                            {question.matchPairs?.[matchedRightIdx]?.right}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Right Shuffled Options */}
+                <div className="space-y-2">
+                  {matchRightOrder.map((rightOrigIdx) => {
+                    const rightText = question.matchPairs?.[rightOrigIdx]?.right ?? '';
+                    const pairedLeftIdx = matchSelection.findIndex((r) => r === rightOrigIdx);
+                    const isPaired = pairedLeftIdx >= 0;
+
+                    return (
+                      <button
+                        key={`${questionIndex}-mr-${rightOrigIdx}`}
+                        type="button"
+                        disabled={Boolean(feedback) || isFrozen}
+                        onClick={() => {
+                          if (selectedMatchLeft !== null) {
+                            playPopClickFx();
+                            onAssignMatchPair(selectedMatchLeft, rightOrigIdx);
+                            const nextUnpaired = (question.matchPairs || []).findIndex(
+                              (_, idx) => idx !== selectedMatchLeft && (matchSelection[idx] ?? -1) < 0
+                            );
+                            setSelectedMatchLeft(nextUnpaired >= 0 ? nextUnpaired : null);
+                          }
+                        }}
+                        className={`w-full text-left p-3.5 rounded-xl border font-semibold text-sm flex items-center justify-between gap-2.5 min-h-[52px] cursor-pointer disabled:cursor-default ${
+                          isPaired
+                            ? 'bg-amber-400/15 border-amber-400/70 text-amber-100'
+                            : selectedMatchLeft !== null
+                              ? 'arcade-btn bg-[#0B1120] hover:bg-sky-500/15 border-sky-400/60 text-white'
+                              : 'bg-[#0B1120] border-[#23304C] text-slate-300'
+                        }`}
+                      >
+                        <span>{rightText}</span>
+                        <span className="font-mono-num text-xs font-extrabold px-2 py-0.5 rounded bg-[#131C31] border border-[#23304C] text-sky-300 shrink-0">
+                          {isPaired ? `[${pairedLeftIdx + 1}]` : 'Pilih'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+        )}
+
+        {/* Tombol Kirim untuk Multiple Select, Isian Singkat, ORDER & MATCH */}
+        {!awaitingWagerPick &&
+          !feedback &&
+          (question.type === 'MS' ||
+            question.type === 'TEXT' ||
+            question.type === 'ORDER' ||
+            question.type === 'MATCH') && (
+            <div className="mt-5">
+              <button
+                type="button"
+                data-testid="submit-complex-btn"
+                disabled={
+                  isFrozen ||
+                  (question.type === 'MS'
+                    ? selectedMultipleIndices.length === 0
+                    : question.type === 'TEXT'
+                      ? textAnswer.trim().length === 0
+                      : question.type === 'ORDER'
+                        ? orderSelection.length === 0
+                        : matchSelection.length !== (question.matchPairs || []).length ||
+                          matchSelection.some((v) => v < 0))
+                }
+                onClick={onSubmitComplex}
+                className="arcade-btn-amber w-full bg-amber-400 hover:bg-amber-300 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-extrabold py-3.5 rounded-xl cursor-pointer disabled:cursor-not-allowed"
+              >
+                Kirim Jawaban
+              </button>
+            </div>
+          )}
+
+        {/* Status Terkunci saat Mode Serentak (Host-Paced) Menunggu Pembahasan Host */}
+        {hostPaced && feedback && syncPhase === 'question' && (
+          <div
+            data-testid="host-paced-waiting-card"
+            className="mt-5 rounded-xl bg-sky-500/15 border border-sky-400/50 p-4 flex items-center gap-3 text-xs sm:text-sm text-sky-100"
+          >
+            <Hourglass className="w-5 h-5 text-sky-300 shrink-0 animate-pulse" />
+            <div>
+              <div className="font-extrabold text-white">
+                Jawabanmu sudah terkunci!
+              </div>
+              <p className="text-xs text-sky-200/90 mt-0.5">
+                Menunggu Host / Admin membuka pembahasan dan nilai untuk seluruh peserta...
+              </p>
+            </div>
           </div>
         )}
       </motion.div>
 
       {/* Popup Feedback & Pembahasan di Tengah Layar */}
       <AnimatePresence>
-        {feedback && !suppressFeedbackPopup && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="feedback-popup-title"
-            data-testid="feedback-popup"
-            className="fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"
-          >
+        {feedback &&
+          !suppressFeedbackPopup &&
+          (!hostPaced || syncPhase === 'reveal') && (
             <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 6 }}
-              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className={`w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[#131C31] rounded-2xl border shadow-2xl ${
-                feedback.isCorrect
-                  ? 'border-emerald-400/50'
-                  : 'border-rose-400/50'
-              }`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="feedback-popup-title"
+              data-testid="feedback-popup"
+              className="fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"
             >
-              <div
-                className={`p-5 sm:p-6 ${
-                  feedback.isCorrect ? 'bg-emerald-500/10' : 'bg-rose-500/10'
+              <motion.div
+                initial={{ opacity: 0, scale: 0.94, y: 10 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: 6 }}
+                transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                className={`w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[#131C31] rounded-2xl border shadow-2xl ${
+                  feedback.isCorrect
+                    ? 'border-emerald-400/50'
+                    : 'border-rose-400/50'
                 }`}
               >
-                <div className="flex items-center justify-between gap-3 mb-2.5">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div
-                      className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
-                        feedback.isCorrect
-                          ? 'bg-emerald-400 text-slate-950'
-                          : 'bg-rose-500 text-white'
-                      }`}
-                    >
-                      {feedback.isCorrect ? (
-                        <Check className="w-4 h-4 stroke-[3]" />
-                      ) : (
-                        <X className="w-4 h-4 stroke-[3]" />
-                      )}
-                    </div>
-                    <h3
-                      id="feedback-popup-title"
-                      className={`font-extrabold text-sm sm:text-base ${
-                        feedback.isCorrect ? 'text-emerald-300' : 'text-rose-300'
-                      }`}
-                    >
-                      {feedback.isCorrect
-                        ? 'Jawaban Benar!'
-                        : feedback.isTimeout
-                          ? `Waktu Habis! (Jawaban: ${feedback.correctAnswer})`
-                          : `Kurang Tepat (Jawaban: ${feedback.correctAnswer})`}
-                    </h3>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {feedback.isCorrect && feedback.speedBadge && (
-                      <span
-                        data-testid="feedback-speed-badge"
-                        className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-extrabold border ${
-                          feedback.speedBadge.tier === 'lightning'
-                            ? 'bg-amber-400/20 border-amber-400/50 text-amber-200'
-                            : feedback.speedBadge.tier === 'fast'
-                              ? 'bg-sky-400/20 border-sky-400/45 text-sky-200'
-                              : 'bg-emerald-400/15 border-emerald-400/40 text-emerald-200'
+                <div
+                  className={`p-5 sm:p-6 ${
+                    feedback.isCorrect ? 'bg-emerald-500/10' : 'bg-rose-500/10'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-3 mb-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                          feedback.isCorrect
+                            ? 'bg-emerald-400 text-slate-950'
+                            : 'bg-rose-500 text-white'
                         }`}
                       >
-                        <Zap className="w-3 h-3" />
-                        {feedback.speedBadge.label}
+                        {feedback.isCorrect ? (
+                          <Check className="w-4 h-4 stroke-[3]" />
+                        ) : (
+                          <X className="w-4 h-4 stroke-[3]" />
+                        )}
+                      </div>
+                      <h3
+                        id="feedback-popup-title"
+                        className={`font-extrabold text-sm sm:text-base ${
+                          feedback.isCorrect ? 'text-emerald-300' : 'text-rose-300'
+                        }`}
+                      >
+                        {feedback.isCorrect
+                          ? 'Jawaban Benar!'
+                          : feedback.isTimeout
+                            ? `Waktu Habis! (Jawaban: ${feedback.correctAnswer})`
+                            : `Kurang Tepat (Jawaban: ${feedback.correctAnswer})`}
+                      </h3>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {feedback.isCorrect && feedback.speedBadge && (
+                        <span
+                          data-testid="feedback-speed-badge"
+                          className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-extrabold border ${
+                            feedback.speedBadge.tier === 'lightning'
+                              ? 'bg-amber-400/20 border-amber-400/50 text-amber-200'
+                              : feedback.speedBadge.tier === 'fast'
+                                ? 'bg-sky-400/20 border-sky-400/45 text-sky-200'
+                                : 'bg-emerald-400/15 border-emerald-400/40 text-emerald-200'
+                          }`}
+                        >
+                          <Zap className="w-3 h-3" />
+                          {feedback.speedBadge.label}
+                        </span>
+                      )}
+                      <span className="font-mono-num font-bold text-xs sm:text-sm text-amber-300">
+                        +{feedback.pointsEarned} poin
                       </span>
-                    )}
-                    <span className="font-mono-num font-bold text-xs sm:text-sm text-amber-300">
-                      +{feedback.pointsEarned} poin
-                    </span>
+                    </div>
                   </div>
+
+                  {/* Ringkasan Mekanik Khusus (Taruhan, Boss Damage, Nyawa Survival) */}
+                  {(typeof feedback.wagerDelta === 'number' && feedback.wagerDelta !== 0) ||
+                  (feedback.bossDamageDealt && feedback.bossDamageDealt > 0) ||
+                  feedback.lostLife ||
+                  feedback.healedLife ||
+                  feedback.shieldedLife ? (
+                    <div className="mb-3 flex flex-wrap gap-2 text-xs font-bold">
+                      {typeof feedback.wagerDelta === 'number' && feedback.wagerDelta !== 0 && (
+                        <span
+                          className={`rounded-lg px-2.5 py-1 border font-mono-num ${
+                            feedback.wagerDelta > 0
+                              ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
+                              : 'bg-rose-500/20 border-rose-400/50 text-rose-200'
+                          }`}
+                        >
+                          Taruhan: {feedback.wagerDelta > 0 ? `+${feedback.wagerDelta}` : feedback.wagerDelta} poin
+                        </span>
+                      )}
+                      {feedback.bossDamageDealt && feedback.bossDamageDealt > 0 && (
+                        <span className="rounded-lg px-2.5 py-1 border bg-rose-500/20 border-rose-400/50 text-rose-200 font-mono-num">
+                          Damage Bos: -{feedback.bossDamageDealt} HP
+                          {feedback.bossIsCrit ? ' (CRIT!)' : ''}
+                        </span>
+                      )}
+                      {feedback.lostLife && (
+                        <span className="rounded-lg px-2.5 py-1 border bg-rose-500/20 border-rose-400/50 text-rose-200">
+                          -1 Nyawa Hati
+                        </span>
+                      )}
+                      {feedback.shieldedLife && (
+                        <span className="rounded-lg px-2.5 py-1 border bg-emerald-500/20 border-emerald-400/50 text-emerald-200">
+                          Perisai Menjaga Nyawamu!
+                        </span>
+                      )}
+                      {feedback.healedLife && (
+                        <span className="rounded-lg px-2.5 py-1 border bg-emerald-500/20 border-emerald-400/50 text-emerald-200">
+                          Kombo 4x! +1 Nyawa Hati Pulih
+                        </span>
+                      )}
+                    </div>
+                  ) : null}
+
+                  <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                    {feedback.explanation}
+                  </p>
+
+                  {hostPaced ? (
+                    <div className="mt-5 rounded-xl bg-[#0B1120] border border-[#23304C] py-3 px-4 text-center text-xs font-bold text-sky-300">
+                      Menunggu Host melanjutkan ke soal berikutnya...
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playPopClickFx();
+                        onNextQuestion();
+                      }}
+                      className="arcade-btn mt-5 w-full bg-white hover:bg-slate-200 text-slate-950 font-extrabold text-sm sm:text-base py-3 rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <span>
+                        {willDockAfterThis && voyageProgress?.dockedIsland
+                          ? `Berlabuh di ${voyageProgress.dockedIsland.name}`
+                          : questionIndex + 1 < totalQuestions
+                            ? 'Lanjut Soal Berikutnya'
+                            : 'Lihat Hasil & Leaderboard'}
+                      </span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
-
-                <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                  {feedback.explanation}
-                </p>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    playPopClickFx();
-                    onNextQuestion();
-                  }}
-                  className="arcade-btn mt-5 w-full bg-white hover:bg-slate-200 text-slate-950 font-extrabold text-sm sm:text-base py-3 rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <span>
-                    {willDockAfterThis && voyageProgress?.dockedIsland
-                      ? `Berlabuh di ${voyageProgress.dockedIsland.name}`
-                      : questionIndex + 1 < totalQuestions
-                        ? 'Lanjut Soal Berikutnya'
-                        : 'Lihat Hasil & Leaderboard'}
-                  </span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
+              </motion.div>
             </motion.div>
-          </motion.div>
-        )}
+          )}
       </AnimatePresence>
 
       {/* Lightbox Perbesar Ilustrasi Soal */}

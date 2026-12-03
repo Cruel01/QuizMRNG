@@ -324,6 +324,83 @@ export function buildGoogleSitesScripts(
     var pendingConfirmCallback = null;
     var importPreviewResult = { questions: [], errors: [], format: 'csv' };
 
+    // New gameplay state (Survival, Boss Raid, Wager, Blitz, Fever, Hint, ORDER/MATCH, Host-Paced, Reactions)
+    var hintsLeft = 2;
+    var hintRevealedThisQuestion = false;
+    var feverStreak = 0;
+    var pendingWagerChoices = [];
+    var selectedWager = 0;
+    var maxWagerWon = 0;
+    var livesLeft = 3;
+    var maxLives = 3;
+    var isEliminated = false;
+    var bossState = null;
+    var damageDealt = 0;
+    var liveReactions = [];
+    var lastReactionSentAt = 0;
+    var orderSelection = [];
+    var matchSelection = [];
+    var matchRightOrder = [];
+    var matchActiveLeft = null;
+    var currentQuestionIsBlitz = false;
+    var currentQuestionIsWager = false;
+    var lastFeedbackMeta = {};
+    var hostPacedSyncedIndex = -1;
+    var hostPacedSyncedPhase = 'question';
+
+    var BOSS_PRESETS = {
+      buto_ijo: { id: 'buto_ijo', name: 'Buto Ijo Penjaga Hutan', subtitle: 'Raksasa Zamrud Tanah Jawa', baseHp: 2200, weakness: 'Logika & Wawasan' },
+      naga_basuki: { id: 'naga_basuki', name: 'Naga Basuki Sang Samudra', subtitle: 'Naga Penjaga Kawah & Lautan', baseHp: 2800, weakness: 'Kecepatan & Kombo' },
+      kraken_jawa: { id: 'kraken_jawa', name: 'Kraken Laut Jawa', subtitle: 'Penguasa Palung Nusantara', baseHp: 3400, weakness: 'Kerja Sama Tim' }
+    };
+    var LIVE_REACTION_PRESETS = [
+      { kind: 'cheer', label: 'Semangat!', badgeCls: 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' },
+      { kind: 'fire', label: 'Panas!', badgeCls: 'bg-amber-500/20 border-amber-400/50 text-amber-200' },
+      { kind: 'clap', label: 'Keren!', badgeCls: 'bg-sky-500/20 border-sky-400/50 text-sky-200' },
+      { kind: 'shock', label: 'Gokil!', badgeCls: 'bg-fuchsia-500/20 border-fuchsia-400/50 text-fuchsia-200' },
+      { kind: 'boss_alert', label: 'Serang!', badgeCls: 'bg-rose-500/20 border-rose-400/50 text-rose-200' }
+    ];
+    var BONUS_INTERACTIVE_QUESTIONS = [
+      {
+        id: 'int-order-01', category: 'Wawasan Nusantara', type: 'ORDER', time: 30,
+        question: 'Urutkan pulau-pulau besar Indonesia berikut dari wilayah paling BARAT hingga paling TIMUR!',
+        orderItems: ['Sumatera', 'Jawa', 'Kalimantan', 'Papua'],
+        hint: 'Dimulai dari ujung barat Nusantara (Sumatera) menuju ujung timur.',
+        explanation: 'Secara geografis dari barat ke timur, urutannya adalah Sumatera -> Jawa -> Kalimantan -> Papua.'
+      },
+      {
+        id: 'int-order-02', category: 'Logika & Hitungan', type: 'ORDER', time: 30,
+        question: 'Susun tahapan siklus hidup kupu-kupu berikut dari fase paling awal hingga dewasa!',
+        orderItems: ['Telur', 'Ulat (Larva)', 'Kepompong (Pupa)', 'Kupu-kupu Dewasa'],
+        hint: 'Fase awal menetas dari induk, lalu memakan daun sebelum bermetamorfosis.',
+        explanation: 'Metamorfosis sempurna kupu-kupu berlangsung berurutan: Telur -> Ulat -> Kepompong -> Kupu-kupu.'
+      },
+      {
+        id: 'int-match-01', category: 'Wawasan Nusantara', type: 'MATCH', time: 35,
+        question: 'Pasangkan setiap rumah adat tradisional di sebelah kiri dengan daerah asalnya yang tepat!',
+        matchPairs: [
+          { left: 'Rumah Gadang', right: 'Sumatera Barat' },
+          { left: 'Joglo', right: 'Jawa Tengah & DIY' },
+          { left: 'Tongkonan', right: 'Toraja (Sulawesi Selatan)' },
+          { left: 'Honai', right: 'Papua Pegunungan' }
+        ],
+        hint: 'Tongkonan identik dengan ukiran Toraja, sedangkan Honai berbentuk bulat dari Papua.',
+        explanation: 'Rumah Gadang berasal dari Minangkabau (Sumbar), Joglo dari Jawa, Tongkonan dari Toraja, dan Honai dari Papua.'
+      },
+      {
+        id: 'int-match-02', category: 'Manusia & Hewan', type: 'MATCH', time: 35,
+        question: 'Pasangkan organ tubuh manusia berikut dengan fungsi utamanya!',
+        matchPairs: [
+          { left: 'Jantung', right: 'Memompa darah ke seluruh tubuh' },
+          { left: 'Paru-paru', right: 'Pertukaran oksigen & karbon dioksida' },
+          { left: 'Ginjal', right: 'Menyaring limbah menjadi urine' },
+          { left: 'Hati (Liver)', right: 'Menetralkan racun & produksi empedu' }
+        ],
+        hint: 'Paru-paru berperan dalam pernapasan, sedangkan ginjal memproduksi urine.',
+        explanation: 'Setiap organ vital bekerja selaras: jantung memompa darah, paru-paru menukar gas, ginjal menyaring urine, dan hati menetralisir racun.'
+      }
+    ];
+
     // ==================== WEB AUDIO SYNTH SFX ====================
     var audioCtx = null;
     var isMuted = safeGetStorage(MUTE_STORAGE_KEY) === '1';
@@ -648,7 +725,171 @@ export function buildGoogleSitesScripts(
     function getCorrectAnswerDisplay(q) {
       if (q.type === 'MC' || q.type === 'TF') return (q.options || [])[q.answer] || '';
       if (q.type === 'MS') return (q.answer || []).map(function(i) { return (q.options || [])[i]; }).filter(Boolean).join(', ');
+      if (q.type === 'ORDER') return (q.orderItems || []).join(' -> ');
+      if (q.type === 'MATCH') return (q.matchPairs || []).map(function(p) { return p.left + ' = ' + p.right; }).join(' | ');
       return ((q.acceptedAnswers || [])[0] || '').toUpperCase();
+    }
+    function normalizeGameplayMode(raw) {
+      if (raw === 'voyage' || raw === 'survival' || raw === 'boss_raid') return raw;
+      return 'classic';
+    }
+    function getGameplayModeLabel(mode) {
+      var gm = normalizeGameplayMode(mode);
+      if (gm === 'voyage') return 'Berlayar Harta Karun';
+      if (gm === 'survival') return 'Survival Battle Royale';
+      if (gm === 'boss_raid') return 'Boss Raid Nusantara';
+      return 'Kuis Klasik';
+    }
+    function getShuffledIndicesNonIdentity(len) {
+      var arr = [];
+      for (var i = 0; i < len; i++) arr.push(i);
+      if (len <= 1) return arr;
+      for (var a = 0; a < 5; a++) {
+        for (var i = arr.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+        }
+        var same = arr.every(function(v, idx) { return v === idx; });
+        if (!same) return arr;
+      }
+      var swapped = arr.slice();
+      var t = swapped[0]; swapped[0] = swapped[1]; swapped[1] = t;
+      return swapped;
+    }
+    function generateSmartHint(q) {
+      if (q && q.hint && String(q.hint).trim()) return String(q.hint).trim();
+      if (!q) return 'Baca pertanyaan dengan cermat dan eliminasi opsi yang kurang tepat.';
+      if (q.type === 'ORDER' && q.orderItems && q.orderItems.length > 0) {
+        return 'Urutan pertama dimulai dari "' + q.orderItems[0] + '", dan urutan terakhir adalah "' + q.orderItems[q.orderItems.length - 1] + '".';
+      }
+      if (q.type === 'MATCH' && q.matchPairs && q.matchPairs.length > 0) {
+        var fp = q.matchPairs[0];
+        return 'Salah satu pasangan yang pasti tepat: "' + fp.left + '" dipasangkan dengan "' + fp.right + '".';
+      }
+      if (q.type === 'TEXT') {
+        var first = ((q.acceptedAnswers || [])[0] || '').trim();
+        if (first) return 'Jawaban terdiri dari ' + first.length + ' huruf dan diawali huruf "' + first.slice(0, 2).toUpperCase() + '...".';
+      }
+      if (q.type === 'MS' && Array.isArray(q.answer)) {
+        return 'Terdapat tepat ' + q.answer.length + ' jawaban benar pada soal ini. Perhatikan setiap kata kunci!';
+      }
+      if (q.type === 'TF') return 'Cermati kata mutlak ("selalu", "tidak pernah") yang sering menentukan Benar/Salah.';
+      var opts = q.options || [];
+      var corr = typeof q.answer === 'number' ? q.answer : 0;
+      var wrongIdx = -1;
+      for (var i = 0; i < opts.length; i++) { if (i !== corr) { wrongIdx = i; break; } }
+      if (wrongIdx >= 0 && opts[wrongIdx]) return 'Eliminasi cerdas: "' + opts[wrongIdx] + '" bukan jawaban yang dicari.';
+      return 'Perhatikan kata kunci utama di pertanyaan dan kaitkan dengan topik ' + q.category + '.';
+    }
+    function getFeverMultiplier(streak, feverOn) {
+      if (feverOn === false) return { multiplier: 1, tier: 'none', label: '' };
+      if (streak >= 5) return { multiplier: 2, tier: 'super', label: 'SUPER FEVER 2x!' };
+      if (streak >= 3) return { multiplier: 1.5, tier: 'fever', label: 'FEVER 1.5x!' };
+      return { multiplier: 1, tier: 'none', label: '' };
+    }
+    function isBlitzQuestion(qIdx, total, q, cfg) {
+      if (q && q.isBlitz) return true;
+      if (!cfg || !cfg.blitzEnabled) return false;
+      if (total >= 4 && qIdx === total - 1) return true;
+      return qIdx > 0 && (qIdx + 1) % 5 === 0;
+    }
+    function getEffectiveQuestionTime(q, isBlitz) {
+      var base = Math.max(8, Math.round(Number(q && q.time) || 25));
+      if (!isBlitz) return base;
+      return Math.max(8, Math.round(base * 0.6));
+    }
+    function isWagerQuestion(qIdx, total, q, cfg) {
+      if (q && q.isWagerRound) return true;
+      if (!cfg || !cfg.wagerEnabled) return false;
+      if (total < 4) return qIdx === total - 1;
+      return qIdx === Math.floor(total / 2) || qIdx === total - 1;
+    }
+    function computeWagerOptions(currScore) {
+      var safe = Math.max(0, Math.round(currScore || 0));
+      var basePool = Math.max(200, safe);
+      var pcts = [
+        { pct: 0, label: 'Aman (0)' },
+        { pct: 0.25, label: '25%' },
+        { pct: 0.5, label: '50%' },
+        { pct: 1, label: 'All-In!' }
+      ];
+      return pcts.map(function(item) {
+        return { label: item.label, amount: item.pct === 0 ? 0 : Math.max(50, Math.round(basePool * item.pct)) };
+      });
+    }
+    function applyWagerOutcome(currScore, baseEarned, wagerAmt, isCorrect) {
+      var safeScore = Math.max(0, Math.round(currScore || 0));
+      var stake = Math.max(0, Math.round(wagerAmt || 0));
+      if (stake === 0) return { nextScore: safeScore + baseEarned, delta: 0 };
+      if (isCorrect) return { nextScore: safeScore + baseEarned + stake, delta: stake };
+      var lost = Math.min(safeScore, stake);
+      return { nextScore: Math.max(0, safeScore - lost), delta: -lost };
+    }
+    function createInitialBossState(runId, presetId, pCount, qCount, now) {
+      var preset = BOSS_PRESETS[presetId] || BOSS_PRESETS.naga_basuki;
+      var safeP = Math.max(1, Math.round(pCount || 1));
+      var safeQ = Math.max(5, Math.round(qCount || 10));
+      var maxHp = Math.round(preset.baseHp + Math.max(0, safeP - 1) * 950 + Math.max(0, safeQ - 10) * 90);
+      return {
+        runId: runId || 'default',
+        bossId: preset.id,
+        bossName: preset.name,
+        maxHp: maxHp,
+        currentHp: maxHp,
+        phase: 1,
+        totalDamageDealt: 0,
+        hitsCount: 0,
+        updatedAt: now || Date.now()
+      };
+    }
+    function computeBossDamage(pointsEarned, streak, isBlitz) {
+      var pts = Math.max(0, Math.round(pointsEarned || 0));
+      if (pts <= 0) return { damage: 0, isCrit: false };
+      var isCrit = streak >= 3 || Boolean(isBlitz) || pts >= 1600;
+      var base = Math.max(120, Math.round(pts * 0.3));
+      return { damage: isCrit ? Math.round(base * 1.45) : base, isCrit: isCrit };
+    }
+    function applyBossDamageToState(prev, attackerName, dmg, isCrit, now) {
+      var cleanDmg = Math.max(0, Math.round(dmg || 0));
+      var nextHp = Math.max(0, (prev.currentHp || 0) - cleanDmg);
+      var ratio = prev.maxHp > 0 ? (nextHp / prev.maxHp) : 0;
+      var nextPhase = ratio <= 0.3 ? 3 : (ratio <= 0.65 ? 2 : 1);
+      var escalated = nextPhase > (prev.phase || 1) && nextHp > 0;
+      var ts = now || Date.now();
+      return Object.assign({}, prev, {
+        currentHp: nextHp,
+        phase: nextPhase,
+        totalDamageDealt: (prev.totalDamageDealt || 0) + cleanDmg,
+        hitsCount: (prev.hitsCount || 0) + (cleanDmg > 0 ? 1 : 0),
+        lastAttackerName: attackerName || prev.lastAttackerName,
+        lastHitDamage: cleanDmg > 0 ? cleanDmg : prev.lastHitDamage,
+        lastHitCrit: isCrit,
+        lastHitAt: cleanDmg > 0 ? ts : prev.lastHitAt,
+        bossCounterAttackAt: escalated ? ts : prev.bossCounterAttackAt,
+        defeatedAt: nextHp <= 0 ? (prev.defeatedAt || ts) : prev.defeatedAt,
+        updatedAt: ts
+      });
+    }
+    function applySurvivalOutcome(currLives, maxL, isCorrect, shielded, streakAfter) {
+      if (isCorrect) {
+        var shouldHeal = currLives < maxL && streakAfter > 0 && streakAfter % 4 === 0;
+        var nl = shouldHeal ? Math.min(maxL, currLives + 1) : currLives;
+        return { nextLives: nl, lostLife: false, healedLife: nl > currLives, eliminated: false, shielded: false };
+      }
+      if (shielded) {
+        return { nextLives: currLives, lostLife: false, healedLife: false, eliminated: false, shielded: true };
+      }
+      var next = Math.max(0, currLives - 1);
+      return { nextLives: next, lostLife: next < currLives, healedLife: false, eliminated: next <= 0, shielded: false };
+    }
+    function rollIslandPackageReward(biome) {
+      var b = biome || 'spice';
+      if (b === 'treasure') return { title: 'Peti Harta Karun Emas', bonusPoints: 300, extraHint: 1, healHeart: false };
+      if (b === 'coral') return { title: 'Paket Kompas Karang', bonusPoints: 160, extraHint: 1, healHeart: false };
+      if (b === 'volcanic') return { title: 'Jimat Api Vulkanik', bonusPoints: 200, extraHint: 0, healHeart: true };
+      if (b === 'highland') return { title: 'Gulungan Navigasi Tinggi', bonusPoints: 180, extraHint: 1, healHeart: false };
+      if (b === 'emerald') return { title: 'Bekal Jamrud Nusantara', bonusPoints: 220, extraHint: 0, healHeart: true };
+      return { title: 'Paket Rempah Nusantara', bonusPoints: 150, extraHint: 0, healHeart: false };
     }
     function filterFreshActivePlayers(list) {
       var now = Date.now();
@@ -751,6 +992,11 @@ export function buildGoogleSitesScripts(
       if (mins > 0) {
         st.endsAt = ts + mins * 60000;
       }
+      if (settings && settings.hostPaced && mode === 'live_started') {
+        st.syncQuestionIndex = 0;
+        st.syncPhase = 'question';
+        st.syncQuestionStartedAt = ts;
+      }
       return st;
     }
     function getSessionRemainingSeconds(now) {
@@ -840,13 +1086,19 @@ export function buildGoogleSitesScripts(
       if (currentSessionMode !== 'free' && currentSessionMode !== 'live_started') return;
       sessionCountdownInterval = setInterval(handleSessionClockTick, 1000);
     }
-    var VOYAGE_ISLAND_NAMES = [
-      'Pulau Rempah Maluku',
-      'Teluk Karang Raja Ampat',
-      'Tanjung Komodo',
-      'Selat Keris Jawa',
-      'Pantai Zamrud Sumatera',
-      'Pulau Harta Karun Nusantara'
+    var VOYAGE_ISLAND_THEMES = [
+      { name: 'Pulau Rempah Maluku', biome: 'spice', subtitle: 'Aroma cengkeh & pala sambut kapalmu' },
+      { name: 'Teluk Karang Raja Ampat', biome: 'coral', subtitle: 'Terumbu warna-warni & arus tenang' },
+      { name: 'Tanjung Komodo', biome: 'volcanic', subtitle: 'Savana eksotis di tepian karang' },
+      { name: 'Selat Keris Jawa', biome: 'highland', subtitle: 'Kabut pagi & candi pesisir selatan' },
+      { name: 'Pantai Zamrud Sumatera', biome: 'emerald', subtitle: 'Ombak biru & nyiur hijau membentang' },
+      { name: 'Teluk Berau Kalimantan', biome: 'coral', subtitle: 'Laguna ubur-ubur bening tanpa sengat' },
+      { name: 'Bunaken Bintang Laut', biome: 'coral', subtitle: 'Palung laut dalam dengan mercusuar' },
+      { name: 'Lembah Baliem Papua', biome: 'highland', subtitle: 'Angin pegunungan timur yang sejuk' },
+      { name: 'Nusa Penida Tebing Emas', biome: 'volcanic', subtitle: 'Tebing kapur megah menghadap samudra' },
+      { name: 'Kepulauan Derawan', biome: 'emerald', subtitle: 'Pelabuhan penyu hijau & pasir putih' },
+      { name: 'Gunung Krakatau Selat Sunda', biome: 'volcanic', subtitle: 'Perairan hangat dekat kawah purba' },
+      { name: 'Pulau Harta Karun Nusantara', biome: 'treasure', subtitle: 'Titik akhir ekspedisi peti emas' }
     ];
     function buildVoyageCheckpoints(totalQ) {
       var safeTotal = Math.max(1, Math.floor(Number(totalQ) || 1));
@@ -855,11 +1107,13 @@ export function buildGoogleSitesScripts(
       for (var i = 0; i < totalIslands; i++) {
         var qNum = safeTotal < 5 ? safeTotal : Math.min(safeTotal, (i + 1) * 5);
         var prevQ = i === 0 ? 0 : cps[i - 1].questionNumber;
-        var base = i === totalIslands - 1 ? VOYAGE_ISLAND_NAMES[VOYAGE_ISLAND_NAMES.length - 1] : VOYAGE_ISLAND_NAMES[i % (VOYAGE_ISLAND_NAMES.length - 1)];
+        var theme = i === totalIslands - 1 ? VOYAGE_ISLAND_THEMES[VOYAGE_ISLAND_THEMES.length - 1] : VOYAGE_ISLAND_THEMES[i % (VOYAGE_ISLAND_THEMES.length - 1)];
         cps.push({
           islandIndex: i,
           islandNumber: i + 1,
-          name: (totalIslands > VOYAGE_ISLAND_NAMES.length && i < totalIslands - 1) ? (base + ' ' + (Math.floor(i / (VOYAGE_ISLAND_NAMES.length - 1)) + 1)) : base,
+          name: (totalIslands > VOYAGE_ISLAND_THEMES.length && i < totalIslands - 1) ? (theme.name + ' ' + (Math.floor(i / (VOYAGE_ISLAND_THEMES.length - 1)) + 1)) : theme.name,
+          biome: theme.biome,
+          subtitle: theme.subtitle,
           questionNumber: qNum,
           legStartQuestion: prevQ + 1,
           positionPercent: Math.round((qNum / safeTotal) * 100)
@@ -944,12 +1198,24 @@ export function buildGoogleSitesScripts(
       var keys = [];
       (finished || []).forEach(function(p) {
         var id = p.deviceId || p.id;
-        map[id] = { deviceId: id, name: p.name, teamName: p.teamName || '', avatarId: p.avatarId, score: p.score || 0, correct: p.correct || 0, currentQuestion: p.totalQuestions || defaultTotal, totalQuestions: p.totalQuestions || defaultTotal, status: 'finished' };
+        map[id] = {
+          deviceId: id, name: p.name, teamName: p.teamName || '', avatarId: p.avatarId,
+          score: p.score || 0, correct: p.correct || 0,
+          currentQuestion: p.totalQuestions || defaultTotal, totalQuestions: p.totalQuestions || defaultTotal,
+          status: 'finished',
+          livesLeft: p.livesLeft, isEliminated: Boolean(p.isEliminated), damageDealt: p.damageDealt || 0
+        };
         keys.push(id);
       });
       filterFreshActivePlayers(activeList).forEach(function(ap) {
         if (!ap.deviceId || map[ap.deviceId]) return;
-        map[ap.deviceId] = { deviceId: ap.deviceId, name: ap.name, teamName: ap.teamName || '', avatarId: ap.avatarId, score: ap.score || 0, correct: ap.correct || 0, currentQuestion: ap.currentQuestion || 1, totalQuestions: ap.totalQuestions || defaultTotal, status: 'playing' };
+        map[ap.deviceId] = {
+          deviceId: ap.deviceId, name: ap.name, teamName: ap.teamName || '', avatarId: ap.avatarId,
+          score: ap.score || 0, correct: ap.correct || 0,
+          currentQuestion: ap.currentQuestion || 1, totalQuestions: ap.totalQuestions || defaultTotal,
+          status: 'playing',
+          livesLeft: ap.livesLeft, isEliminated: Boolean(ap.isEliminated), damageDealt: ap.damageDealt || 0
+        };
         keys.push(ap.deviceId);
       });
       return keys.map(function(k) { return map[k]; }).sort(function(a, b) { return b.score - a.score; });
@@ -1409,11 +1675,19 @@ export function buildGoogleSitesScripts(
       var sessionEnded = currentSessionMode === 'ended' || sessionExpired;
 
       document.getElementById('lobby-total-questions').textContent = targetStr;
+      var gmMode = normalizeGameplayMode(settings.gameplayMode);
       var subModeEl = document.getElementById('lobby-subtitle-mode');
       if (subModeEl) {
-        if (voyageMode) {
+        if (gmMode === 'voyage') {
           subModeEl.textContent = 'Berlayar Harta Karun';
           subModeEl.className = 'text-sky-300 font-semibold';
+        } else if (gmMode === 'survival') {
+          subModeEl.textContent = 'Survival Battle Royale (' + (settings.startingLives || 3) + ' Nyawa)';
+          subModeEl.className = 'text-rose-300 font-semibold';
+        } else if (gmMode === 'boss_raid') {
+          var bp = BOSS_PRESETS[settings.bossPresetId || 'naga_basuki'] || BOSS_PRESETS.naga_basuki;
+          subModeEl.textContent = 'Boss Raid · ' + bp.name;
+          subModeEl.className = 'text-rose-300 font-semibold';
         } else if (!gamActive || enabledPow.length === 0) {
           subModeEl.textContent = 'Kuis interaktif real-time';
           subModeEl.className = '';
@@ -1426,7 +1700,10 @@ export function buildGoogleSitesScripts(
           subModeEl.className = '';
         }
       }
-      var flagsStr = (voyageMode ? (' · ' + buildVoyageCheckpoints(effectiveCount).length + ' Pulau') : '') +
+      var flagsStr = (gmMode === 'voyage' ? (' · ' + buildVoyageCheckpoints(effectiveCount).length + ' Pulau') : '') +
+        (settings.hostPaced ? ' · Serentak Host' : '') +
+        (settings.wagerEnabled ? ' · Taruhan Poin' : '') +
+        (settings.blitzEnabled ? ' · Ronde Blitz' : '') +
         (durMins > 0 ? (' · Timer Global ' + durMins + ' Menit') : '') +
         (settings.allowReplay ? ' · Mode Latihan' : '') +
         (settings.shuffleQuestions ? ' · Soal Acak' : '');
@@ -1888,6 +2165,17 @@ export function buildGoogleSitesScripts(
       immuneQuestionsRemaining = recoverableProgress.immuneQuestionsRemaining || 0;
       awardedDebuffMilestones = recoverableProgress.awardedDebuffMilestones || [];
       glitchShuffleForNext = Boolean(recoverableProgress.glitchShuffleActiveForNext);
+      maxLives = Math.max(1, Math.min(5, Math.round(Number(settings.startingLives) || 3)));
+      livesLeft = maxLives;
+      isEliminated = false;
+      hintsLeft = Math.max(0, Math.min(5, Math.round(settings.hintsPerGame !== undefined ? Number(settings.hintsPerGame) : 2)));
+      hintRevealedThisQuestion = false;
+      feverStreak = 0;
+      damageDealt = 0;
+      selectedWager = 0;
+      maxWagerWon = 0;
+      pendingWagerChoices = [];
+      lastFeedbackMeta = {};
       currentQuestionIndex = nextIdx;
       recoverableProgress = null;
       preCountdownValue = null;
@@ -1964,18 +2252,52 @@ export function buildGoogleSitesScripts(
       var cloudRem = getSessionRemainingSeconds();
       globalTimeLeft = globalEnabled ? (cloudRem !== null ? cloudRem : totalGlobalSeconds) : 0;
 
+      var gmNow = normalizeGameplayMode(settings.gameplayMode);
+      maxLives = Math.max(1, Math.min(5, Math.round(Number(settings.startingLives) || 3)));
+      livesLeft = maxLives;
+      isEliminated = false;
+      hintsLeft = Math.max(0, Math.min(5, Math.round(settings.hintsPerGame !== undefined ? Number(settings.hintsPerGame) : 2)));
+      hintRevealedThisQuestion = false;
+      feverStreak = 0;
+      selectedWager = 0;
+      maxWagerWon = 0;
+      pendingWagerChoices = [];
+      damageDealt = 0;
+      orderSelection = [];
+      matchSelection = [];
+      matchRightOrder = [];
+      matchActiveLeft = null;
+      lastFeedbackMeta = {};
+      hostPacedSyncedIndex = -1;
+      hostPacedSyncedPhase = 'question';
+
+      if (gmNow === 'boss_raid') {
+        var presetId = settings.bossPresetId || 'naga_basuki';
+        var estPlayers = Math.max(1, activePlayers.length + 1, waitingPlayers.length);
+        bossState = createInitialBossState(runIdUsed, presetId, estPlayers, playDeck.length, Date.now());
+        if (!localOnly && window.initBossRaidStateToCloud) {
+          window.initBossRaidStateToCloud(bossState);
+        }
+      } else {
+        bossState = null;
+      }
+
       if (!localOnly) {
         if (window.leaveWaitingRoomCloud) window.leaveWaitingRoomCloud(myDeviceId);
         if (window.upsertActivePlayerCloud) {
           window.upsertActivePlayerCloud({
             deviceId: myDeviceId, name: name, teamName: resolvedTeam || undefined, avatarId: playerAvatarId,
             mode: modeUsed, score: 0, correct: 0, currentQuestion: 1, totalQuestions: playDeck.length,
+            livesLeft: gmNow === 'survival' ? livesLeft : undefined,
+            damageDealt: gmNow === 'boss_raid' ? 0 : undefined,
             startedAt: Date.now(), lastSeen: Date.now()
           });
         }
       }
 
-      currentQuestionIndex = 0;
+      currentQuestionIndex = (settings.hostPaced && modeUsed === 'live_started' && currentSessionState && typeof currentSessionState.syncQuestionIndex === 'number')
+        ? Math.max(0, Math.min(playDeck.length - 1, currentSessionState.syncQuestionIndex))
+        : 0;
       score = 0;
       correctCount = 0;
       playerHistory = [];
@@ -1996,6 +2318,10 @@ export function buildGoogleSitesScripts(
       document.getElementById('tornado-banner').classList.add('hidden');
       document.getElementById('modal-island-minigame').classList.add('hidden');
       document.getElementById('confetti-container').classList.add('hidden');
+      var specOv = document.getElementById('survival-spectator-overlay');
+      if (specOv) specOv.classList.add('hidden');
+      var qCardEl = document.getElementById('quiz-card');
+      if (qCardEl) qCardEl.classList.remove('hidden');
       recoverableProgress = null;
 
       showScreen('quiz');
@@ -2014,7 +2340,7 @@ export function buildGoogleSitesScripts(
         safeSetStorage(getInProgressKey(), JSON.stringify({
           deviceId: myDeviceId, playerName: name, teamName: resolvedTeam || undefined,
           runId: runIdUsed, roomCode: activeRoomCode,
-          currentQuestionIndex: 0, score: 0, correctCount: 0,
+          currentQuestionIndex: currentQuestionIndex, score: 0, correctCount: 0,
           playerHistory: [], powerupInventory: [null, null], currentStreak: 0,
           immuneQuestionsRemaining: 0, awardedDebuffMilestones: [],
           glitchShuffleActiveForNext: false, globalTimeLeftSeconds: globalTimeLeft || undefined,
@@ -2226,6 +2552,169 @@ export function buildGoogleSitesScripts(
       if (zoomModal) zoomModal.classList.add('hidden');
     }
 
+    function renderSurvivalHeartsHud() {
+      var el = document.getElementById('survival-hearts-hud');
+      if (!el) return;
+      if (normalizeGameplayMode(settings.gameplayMode) !== 'survival') {
+        el.classList.add('hidden');
+        return;
+      }
+      el.classList.remove('hidden');
+      var hearts = '';
+      for (var i = 0; i < maxLives; i++) {
+        var alive = i < livesLeft;
+        hearts += '<svg viewBox="0 0 24 24" fill="' + (alive ? '#fb7185' : 'none') + '" stroke="' + (alive ? '#fb7185' : '#475569') + '" stroke-width="2" class="w-4 h-4"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
+      }
+      el.innerHTML = hearts + ' <span class="ml-1 font-mono-num">' + livesLeft + '/' + maxLives + '</span>';
+    }
+    function renderFeverBadge() {
+      var el = document.getElementById('quiz-fever-badge');
+      if (!el) return;
+      var fInfo = getFeverMultiplier(feverStreak, settings.feverEnabled !== false);
+      if (fInfo.multiplier <= 1) {
+        el.classList.add('hidden');
+      } else {
+        el.classList.remove('hidden');
+        el.textContent = fInfo.label + ' (' + feverStreak + 'x)';
+      }
+    }
+    function renderBossRaidHud(animateHit) {
+      var box = document.getElementById('boss-raid-hud');
+      if (!box) return;
+      if (normalizeGameplayMode(settings.gameplayMode) !== 'boss_raid' || !bossState) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      var pct = bossState.maxHp > 0 ? Math.max(0, Math.min(100, Math.round((bossState.currentHp / bossState.maxHp) * 100))) : 0;
+      var defeated = bossState.currentHp <= 0;
+      var barCls = defeated ? 'bg-emerald-400' : pct <= 30 ? 'bg-rose-500' : pct <= 65 ? 'bg-amber-400' : 'bg-rose-400';
+      box.className = 'rounded-2xl border-2 border-rose-500/45 bg-gradient-to-br from-rose-950/55 via-[#131C31] to-[#0B1120] p-4 shadow-xl space-y-2.5 ' + (animateHit ? 'anim-boss-hit' : '');
+      box.innerHTML =
+        '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<div class="flex items-center gap-2.5 min-w-0">' +
+            '<span class="px-2 py-0.5 rounded bg-rose-500 text-white font-mono-num text-[11px] font-black uppercase">FASE ' + bossState.phase + '</span>' +
+            '<span class="text-sm sm:text-base font-extrabold text-white truncate">' + escapeHtml(bossState.bossName) + '</span>' +
+          '</div>' +
+          '<div class="flex items-center gap-3 text-xs font-mono-num shrink-0">' +
+            '<span class="text-amber-300 font-bold">Damage-mu: ' + damageDealt + '</span>' +
+            '<span class="text-rose-200 font-extrabold">' + bossState.currentHp + ' / ' + bossState.maxHp + ' HP</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="w-full h-3 rounded-full bg-[#0B1120] border border-[#23304C] overflow-hidden">' +
+          '<div class="h-full transition-all duration-300 ' + barCls + '" style="width:' + pct + '%"></div>' +
+        '</div>' +
+        (bossState.lastAttackerName ? ('<div class="text-[11px] text-slate-300">' + (defeated ? '<strong class="text-emerald-300">BOS KALAH!</strong> Pukul penutup oleh ' : 'Serangan terakhir: ') + '<strong class="text-white">' + escapeHtml(bossState.lastAttackerName) + '</strong> (-' + (bossState.lastHitDamage || 0) + ' HP' + (bossState.lastHitCrit ? ' CRIT!' : '') + ')</div>') : '<div class="text-[11px] text-slate-400">Jawab benar &amp; rangkai kombo untuk menghancurkan HP Bos bersama tim!</div>');
+    }
+    function renderHintButtonAndDrawer(q) {
+      var btn = document.getElementById('btn-quiz-hint');
+      var cntEl = document.getElementById('quiz-hints-left');
+      var drawer = document.getElementById('quiz-hint-drawer');
+      var maxQuota = settings.hintsPerGame !== undefined ? Number(settings.hintsPerGame) : 2;
+      if (cntEl) cntEl.textContent = String(hintsLeft);
+      if (btn) {
+        btn.classList.toggle('hidden', maxQuota <= 0);
+        btn.disabled = hintsLeft <= 0 || hintRevealedThisQuestion || questionFeedbackShown || isEliminated;
+      }
+      if (drawer) {
+        if (hintRevealedThisQuestion && q) {
+          drawer.classList.remove('hidden');
+          drawer.innerHTML = '<strong class="text-sky-300">Petunjuk:</strong> ' + escapeHtml(generateSmartHint(q));
+        } else {
+          drawer.classList.add('hidden');
+        }
+      }
+    }
+    function revealQuestionHint() {
+      var q = playDeck[currentQuestionIndex];
+      if (!q || hintsLeft <= 0 || hintRevealedThisQuestion || questionFeedbackShown) return;
+      playPopClickFx();
+      hintsLeft--;
+      hintRevealedThisQuestion = true;
+      renderHintButtonAndDrawer(q);
+      showToast('Petunjuk dibuka! Sisa petunjuk: ' + hintsLeft);
+    }
+    function renderWagerPicker() {
+      var box = document.getElementById('quiz-wager-picker');
+      if (!box) return;
+      if (!currentQuestionIsWager || questionFeedbackShown) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      box.innerHTML =
+        '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<div><div class="text-xs sm:text-sm font-extrabold text-amber-300">Ronde Taruhan Poin!</div>' +
+          '<p class="text-[11px] text-slate-300">Pilih taruhan sebelum menjawab. Benar = bonus taruhan, Salah = taruhan hangus.</p></div>' +
+          '<span class="font-mono-num text-xs font-extrabold text-white bg-[#0B1120] border border-[#23304C] px-2.5 py-1 rounded-lg">Taruhan: ' + selectedWager + '</span>' +
+        '</div>' +
+        '<div class="grid grid-cols-4 gap-2">' +
+          pendingWagerChoices.map(function(opt) {
+            var active = selectedWager === opt.amount;
+            return '<button type="button" onclick="selectQuestionWager(' + opt.amount + ')" class="arcade-btn py-2 px-2 rounded-lg text-xs font-extrabold border cursor-pointer ' +
+              (active ? 'bg-amber-400 text-slate-950 border-amber-300' : 'bg-[#0B1120] hover:bg-slate-800 text-slate-200 border-[#23304C]') + '">' +
+              '<div>' + escapeHtml(opt.label) + '</div><div class="font-mono-num text-[10px] opacity-80">' + opt.amount + '</div></button>';
+          }).join('') +
+        '</div>';
+    }
+    function selectQuestionWager(amount) {
+      if (questionFeedbackShown) return;
+      playPopClickFx();
+      selectedWager = Math.max(0, Math.round(Number(amount) || 0));
+      renderWagerPicker();
+    }
+    function sendLiveReaction(kind) {
+      var now = Date.now();
+      if (now - lastReactionSentAt < 1800) { showToast('Tunggu sebentar sebelum kirim sorakan lagi.'); return; }
+      lastReactionSentAt = now;
+      playPopClickFx();
+      var spec = LIVE_REACTION_PRESETS.filter(function(r) { return r.kind === kind; })[0] || LIVE_REACTION_PRESETS[0];
+      var ev = {
+        id: 'rx-' + now,
+        senderDeviceId: myDeviceId,
+        senderName: (playerName || 'Peserta').slice(0, 20),
+        kind: spec.kind,
+        label: spec.label,
+        createdAt: now
+      };
+      liveReactions = liveReactions.filter(function(x) { return x.senderDeviceId !== myDeviceId && (now - (x.createdAt || 0)) <= 16000; }).concat([ev]);
+      renderLiveReactionsStream();
+      if (!isAutostartDemo && window.sendLiveReactionToCloud) {
+        window.sendLiveReactionToCloud(ev);
+      }
+    }
+    function renderLiveReactionsStream() {
+      var now = Date.now();
+      var fresh = (liveReactions || []).filter(function(r) { return r && (now - (r.createdAt || 0)) <= 16000; }).slice(-8);
+      var streamEl = document.getElementById('quiz-live-reaction-stream');
+      if (streamEl) {
+        if (fresh.length === 0) {
+          streamEl.classList.add('hidden');
+          streamEl.innerHTML = '';
+        } else {
+          streamEl.classList.remove('hidden');
+          streamEl.innerHTML = fresh.map(function(r) {
+            var sp = LIVE_REACTION_PRESETS.filter(function(x) { return x.kind === r.kind; })[0] || LIVE_REACTION_PRESETS[0];
+            return '<span class="anim-reaction-float inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ' + sp.badgeCls + '">' +
+              '<strong>' + escapeHtml(r.senderName) + ':</strong> ' + escapeHtml(r.label || sp.label) + '</span>';
+          }).join('');
+        }
+      }
+      var projRx = document.getElementById('projector-reactions-feed');
+      if (projRx && isAdminProjectorOpen) {
+        if (fresh.length === 0) {
+          projRx.classList.add('hidden');
+        } else {
+          projRx.classList.remove('hidden');
+          projRx.innerHTML = fresh.map(function(r) {
+            var sp = LIVE_REACTION_PRESETS.filter(function(x) { return x.kind === r.kind; })[0] || LIVE_REACTION_PRESETS[0];
+            return '<span class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ' + sp.badgeCls + '">' +
+              escapeHtml(r.senderName) + ': ' + escapeHtml(r.label || sp.label) + '</span>';
+          }).join('');
+        }
+      }
+    }
+
     function loadQuestion() {
       clearInterval(timerInterval);
       var q = playDeck[currentQuestionIndex];
@@ -2234,9 +2723,21 @@ export function buildGoogleSitesScripts(
       questionFeedbackShown = false;
       doubleScoreActive = false;
       powerupUsedThisQuestion = false;
+      hintRevealedThisQuestion = false;
       eliminatedIndices = [];
       selectedMultipleIndices = [];
+      orderSelection = q.type === 'ORDER' ? getShuffledIndicesNonIdentity((q.orderItems || []).length) : [];
+      var mLen = (q.matchPairs || []).length;
+      matchRightOrder = q.type === 'MATCH' ? getShuffledIndicesNonIdentity(mLen) : [];
+      matchSelection = [];
+      for (var mi = 0; mi < mLen; mi++) matchSelection.push(-1);
+      matchActiveLeft = q.type === 'MATCH' && mLen > 0 ? 0 : null;
       if (immuneQuestionsRemaining > 0) immuneQuestionsRemaining--;
+
+      currentQuestionIsBlitz = isBlitzQuestion(currentQuestionIndex, playDeck.length, q, settings);
+      currentQuestionIsWager = isWagerQuestion(currentQuestionIndex, playDeck.length, q, settings);
+      pendingWagerChoices = currentQuestionIsWager ? computeWagerOptions(score) : [];
+      selectedWager = 0;
 
       var qNum = currentQuestionIndex + 1;
       if (isMilestoneDropActive()) {
@@ -2252,17 +2753,27 @@ export function buildGoogleSitesScripts(
 
       document.getElementById('quiz-progress-text').textContent = qNum + ' / ' + playDeck.length;
       document.getElementById('quiz-category-badge').textContent = q.category;
-      var typeNames = { MC: 'Pilihan Ganda', TF: 'Benar / Salah', MS: 'Pilih Beberapa', TEXT: 'Isian Singkat' };
+      var typeNames = { MC: 'Pilihan Ganda', TF: 'Benar / Salah', MS: 'Pilih Beberapa', TEXT: 'Isian Singkat', ORDER: 'Susun Urutan', MATCH: 'Pasangkan Kartu' };
       document.getElementById('quiz-type-badge').textContent = typeNames[q.type] || q.type;
       document.getElementById('quiz-type-badge-mobile').textContent = typeNames[q.type] || q.type;
       document.getElementById('current-score').textContent = String(score);
       document.getElementById('score-pop-burst').classList.add('hidden');
       document.getElementById('question-text').textContent = q.question;
       document.getElementById('feedback-box').classList.add('hidden');
+      var hpWaitCard = document.getElementById('quiz-host-paced-waiting-card');
+      if (hpWaitCard) hpWaitCard.classList.add('hidden');
+
+      var blitzBanner = document.getElementById('quiz-blitz-banner');
+      if (blitzBanner) blitzBanner.classList.toggle('hidden', !currentQuestionIsBlitz);
+      var hpBanner = document.getElementById('quiz-host-paced-banner');
+      var hpActive = Boolean(settings.hostPaced && currentSessionMode === 'live_started');
+      if (hpBanner) hpBanner.classList.toggle('hidden', !hpActive);
+      var hpPhaseEl = document.getElementById('quiz-host-paced-phase');
+      if (hpPhaseEl) hpPhaseEl.textContent = (currentSessionState && currentSessionState.syncPhase === 'reveal') ? 'Pembahasan Dibuka' : 'Menjawab';
 
       var kbdHint = document.getElementById('quiz-kbd-hint');
       if (kbdHint) {
-        if (q.type === 'TEXT') kbdHint.classList.add('hidden');
+        if (q.type === 'TEXT' || q.type === 'ORDER' || q.type === 'MATCH') kbdHint.classList.add('hidden');
         else if (q.type === 'MS') { kbdHint.classList.remove('hidden'); kbdHint.textContent = 'Pintasan keyboard: 1–4 / A–D pilih opsi, Enter kirim'; }
         else { kbdHint.classList.remove('hidden'); kbdHint.textContent = 'Pintasan keyboard: tekan 1–' + (q.type === 'TF' ? '2 / A–B' : '4 / A–D'); }
       }
@@ -2284,10 +2795,16 @@ export function buildGoogleSitesScripts(
         imgEl.removeAttribute('src');
       }
 
-      timeLeft = q.time || 25;
+      timeLeft = getEffectiveQuestionTime(q, currentQuestionIsBlitz);
       updateTimerDisplay();
+      renderSurvivalHeartsHud();
+      renderFeverBadge();
+      renderBossRaidHud(false);
+      renderHintButtonAndDrawer(q);
+      renderWagerPicker();
       renderPowerupSlots();
       renderVoyageRoadmap();
+      renderLiveReactionsStream();
       var btnQuizLb = document.getElementById('btn-quiz-live-lb');
       if (btnQuizLb) btnQuizLb.classList.toggle('hidden', !settings.showLiveLeaderboardToPlayers);
 
@@ -2424,6 +2941,90 @@ export function buildGoogleSitesScripts(
             optContainer.appendChild(btn);
           })(m, currentOptionOrder[m]);
         }
+      } else if (q.type === 'ORDER') {
+        submitContainer.classList.remove('hidden');
+        var oItems = q.orderItems || [];
+        var noteEl = document.createElement('p');
+        noteEl.className = 'text-xs text-slate-400 mb-2';
+        noteEl.textContent = 'Susun item dari urutan pertama (#1) hingga terakhir menggunakan tombol panah.';
+        optContainer.appendChild(noteEl);
+        for (var oi = 0; oi < orderSelection.length; oi++) {
+          (function(pos, origIdx) {
+            var row = document.createElement('div');
+            row.className = 'rounded-xl border border-[#23304C] bg-[#0B1120] p-3 flex items-center justify-between gap-2.5';
+            row.innerHTML =
+              '<div class="flex items-center gap-2.5 min-w-0">' +
+                '<span class="w-7 h-7 rounded-lg bg-amber-400 text-slate-950 font-mono-num font-black text-xs flex items-center justify-center shrink-0">#' + (pos + 1) + '</span>' +
+                '<span class="text-sm font-bold text-white truncate">' + escapeHtml(oItems[origIdx]) + '</span>' +
+              '</div>' +
+              '<div class="flex items-center gap-1 shrink-0">' +
+                '<button type="button" ' + (pos === 0 || isFrozen || questionFeedbackShown ? 'disabled ' : '') + 'onclick="moveOrderItem(' + pos + ', -1)" class="px-2.5 py-1.5 rounded-lg bg-[#131C31] hover:bg-slate-800 border border-[#23304C] text-xs font-extrabold text-white cursor-pointer disabled:opacity-30">Naik</button>' +
+                '<button type="button" ' + (pos === orderSelection.length - 1 || isFrozen || questionFeedbackShown ? 'disabled ' : '') + 'onclick="moveOrderItem(' + pos + ', 1)" class="px-2.5 py-1.5 rounded-lg bg-[#131C31] hover:bg-slate-800 border border-[#23304C] text-xs font-extrabold text-white cursor-pointer disabled:opacity-30">Turun</button>' +
+              '</div>';
+            optContainer.appendChild(row);
+          })(oi, orderSelection[oi]);
+        }
+      } else if (q.type === 'MATCH') {
+        submitContainer.classList.remove('hidden');
+        var pairs = q.matchPairs || [];
+        var mHint = document.createElement('p');
+        mHint.className = 'text-xs text-slate-400 mb-2';
+        mHint.textContent = 'Klik kartu sebelah kiri lalu klik pasangannya di sebelah kanan.';
+        optContainer.appendChild(mHint);
+        var grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+        var leftCol = document.createElement('div');
+        leftCol.className = 'space-y-2';
+        var rightCol = document.createElement('div');
+        rightCol.className = 'space-y-2';
+        for (var li = 0; li < pairs.length; li++) {
+          (function(leftIdx) {
+            var pairedRightIdx = matchSelection[leftIdx];
+            var isAct = matchActiveLeft === leftIdx;
+            var lb = document.createElement('button');
+            lb.type = 'button';
+            lb.disabled = isFrozen || questionFeedbackShown;
+            lb.className = 'arcade-btn w-full text-left p-3 rounded-xl border text-xs sm:text-sm font-bold cursor-pointer ' +
+              (isAct ? 'bg-amber-400/20 border-amber-400 text-amber-100' : pairedRightIdx >= 0 ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-100' : 'bg-[#0B1120] border-[#23304C] text-white');
+            lb.innerHTML = '<div>' + escapeHtml(pairs[leftIdx].left) + '</div>' +
+              '<div class="text-[11px] font-semibold mt-0.5 ' + (pairedRightIdx >= 0 ? 'text-emerald-300' : 'text-slate-400') + '">' +
+                (pairedRightIdx >= 0 ? ('-> ' + escapeHtml(pairs[pairedRightIdx].right)) : 'Belum dipasangkan') +
+              '</div>';
+            lb.onclick = function() { playPopClickFx(); matchActiveLeft = leftIdx; renderQuestionOptions(); };
+            leftCol.appendChild(lb);
+          })(li);
+        }
+        for (var ri = 0; ri < matchRightOrder.length; ri++) {
+          (function(rightIdx) {
+            var usedByLeft = matchSelection.indexOf(rightIdx);
+            var rb = document.createElement('button');
+            rb.type = 'button';
+            rb.disabled = isFrozen || questionFeedbackShown;
+            rb.className = 'arcade-btn w-full text-left p-3 rounded-xl border text-xs sm:text-sm font-bold cursor-pointer ' +
+              (usedByLeft >= 0 ? 'bg-sky-500/20 border-sky-400/55 text-sky-100' : 'bg-[#0B1120] hover:bg-slate-800 border-[#23304C] text-slate-200');
+            rb.innerHTML = '<div>' + escapeHtml(pairs[rightIdx].right) + '</div>' +
+              (usedByLeft >= 0 ? ('<div class="text-[10px] text-sky-300 mt-0.5">Dipilih untuk: ' + escapeHtml(pairs[usedByLeft].left) + '</div>') : '');
+            rb.onclick = function() {
+              playPopClickFx();
+              var tgtLeft = matchActiveLeft;
+              if (tgtLeft === null || tgtLeft < 0 || tgtLeft >= pairs.length) {
+                tgtLeft = matchSelection.indexOf(-1);
+                if (tgtLeft === -1) tgtLeft = 0;
+              }
+              for (var k = 0; k < matchSelection.length; k++) {
+                if (matchSelection[k] === rightIdx) matchSelection[k] = -1;
+              }
+              matchSelection[tgtLeft] = rightIdx;
+              var nextEmpty = matchSelection.indexOf(-1);
+              matchActiveLeft = nextEmpty >= 0 ? nextEmpty : null;
+              renderQuestionOptions();
+            };
+            rightCol.appendChild(rb);
+          })(matchRightOrder[ri]);
+        }
+        grid.appendChild(leftCol);
+        grid.appendChild(rightCol);
+        optContainer.appendChild(grid);
       } else {
         submitContainer.classList.remove('hidden');
         var inp = document.createElement('input');
@@ -2440,6 +3041,16 @@ export function buildGoogleSitesScripts(
       updateSubmitComplexDisabled();
     }
 
+    function moveOrderItem(pos, delta) {
+      if (questionFeedbackShown || isFrozen) return;
+      var np = pos + delta;
+      if (np < 0 || np >= orderSelection.length) return;
+      playPopClickFx();
+      var tmp = orderSelection[pos];
+      orderSelection[pos] = orderSelection[np];
+      orderSelection[np] = tmp;
+      renderQuestionOptions();
+    }
     function toggleMultipleOption(origIdx) {
       if (questionFeedbackShown || isFrozen || preCountdownValue !== null) return;
       var pos = selectedMultipleIndices.indexOf(origIdx);
@@ -2453,6 +3064,8 @@ export function buildGoogleSitesScripts(
       if (!btn || !q) return;
       var dis = isFrozen || questionFeedbackShown;
       if (q.type === 'MS') dis = dis || selectedMultipleIndices.length === 0;
+      else if (q.type === 'ORDER') dis = dis || orderSelection.length === 0;
+      else if (q.type === 'MATCH') dis = dis || matchSelection.some(function(v) { return v < 0; });
       btn.disabled = dis;
     }
 
@@ -2578,6 +3191,22 @@ export function buildGoogleSitesScripts(
         var uTxt = sortedSel.map(function(i) { return (q.options || [])[i]; }).join(', ');
         var cTxt = sortedAns.map(function(i) { return (q.options || [])[i]; }).join(', ');
         finalizeQuestion(ok, uTxt, cTxt, false);
+      } else if (q.type === 'ORDER') {
+        if (orderSelection.length === 0) return;
+        clearInterval(timerInterval);
+        document.getElementById('submit-complex-container').classList.add('hidden');
+        var oItems = q.orderItems || [];
+        var okOrd = orderSelection.every(function(v, idx) { return v === idx; });
+        var uOrd = orderSelection.map(function(i) { return oItems[i]; }).join(' -> ');
+        finalizeQuestion(okOrd, uOrd, oItems.join(' -> '), false);
+      } else if (q.type === 'MATCH') {
+        var pairs = q.matchPairs || [];
+        if (matchSelection.length !== pairs.length || matchSelection.some(function(v) { return v < 0; })) return;
+        clearInterval(timerInterval);
+        document.getElementById('submit-complex-container').classList.add('hidden');
+        var okMatch = matchSelection.every(function(v, idx) { return v === idx; });
+        var uMatch = pairs.map(function(p, idx) { return p.left + '=' + (pairs[matchSelection[idx]] ? pairs[matchSelection[idx]].right : '-'); }).join(' | ');
+        finalizeQuestion(okMatch, uMatch, getCorrectAnswerDisplay(q), false);
       } else if (q.type === 'TEXT') {
         var inp = document.getElementById('text-answer-input');
         var raw = (inp ? inp.value : '').trim();
@@ -2613,24 +3242,125 @@ export function buildGoogleSitesScripts(
       finalizeQuestion(false, 'Waktu Habis', getCorrectAnswerDisplay(q), true);
     }
 
+    function openQuestionFeedbackPopup(isCorrect, correctAns, isTimeout, earned, q, meta) {
+      var box = document.getElementById('feedback-box');
+      var card = document.getElementById('feedback-card');
+      var inner = document.getElementById('feedback-inner');
+      var ico = document.getElementById('feedback-icon');
+      var title = document.getElementById('feedback-title');
+      var pts = document.getElementById('feedback-points');
+      var exp = document.getElementById('feedback-explanation');
+      var nextBtn = document.getElementById('btn-next-question');
+      var hpWaitDiv = document.getElementById('feedback-host-paced-wait');
+      var mechEl = document.getElementById('feedback-mechanics-badges');
+      var hpActive = Boolean(settings.hostPaced && currentSessionMode === 'live_started');
+      var isRevealPhase = !hpActive || (currentSessionState && currentSessionState.syncPhase === 'reveal');
+      var hpWaitCard = document.getElementById('quiz-host-paced-waiting-card');
+      if (hpWaitCard) hpWaitCard.classList.toggle('hidden', !hpActive || isRevealPhase);
+
+      if (!isRevealPhase) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      if (isCorrect) {
+        if (card) card.className = 'w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[#131C31] rounded-2xl border shadow-2xl border-emerald-400/50';
+        if (inner) inner.className = 'p-5 sm:p-6 bg-emerald-500/10';
+        ico.className = 'w-7 h-7 rounded-full flex items-center justify-center shrink-0 bg-emerald-400 text-slate-950 font-black';
+        ico.textContent = '✓';
+        title.className = 'font-extrabold text-sm sm:text-base text-emerald-300';
+        title.textContent = 'Jawaban Benar!';
+      } else {
+        if (card) card.className = 'w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[#131C31] rounded-2xl border shadow-2xl border-rose-400/50';
+        if (inner) inner.className = 'p-5 sm:p-6 bg-rose-500/10';
+        ico.className = 'w-7 h-7 rounded-full flex items-center justify-center shrink-0 bg-rose-500 text-white font-black';
+        ico.textContent = '✕';
+        title.className = 'font-extrabold text-sm sm:text-base text-rose-300';
+        title.textContent = isTimeout ? ('Waktu Habis! (Jawaban: ' + correctAns + ')') : ('Kurang Tepat (Jawaban: ' + correctAns + ')');
+      }
+      pts.textContent = '+' + earned + ' poin';
+
+      if (mechEl) {
+        var mb = [];
+        if (meta && meta.wagerDelta) {
+          mb.push('<span class="rounded-lg px-2.5 py-1 border font-mono-num ' + (meta.wagerDelta > 0 ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'bg-rose-500/20 border-rose-400/50 text-rose-200') + '">Taruhan: ' + (meta.wagerDelta > 0 ? ('+' + meta.wagerDelta) : meta.wagerDelta) + ' poin</span>');
+        }
+        if (meta && meta.bossDamageDealt > 0) {
+          mb.push('<span class="rounded-lg px-2.5 py-1 border bg-rose-500/20 border-rose-400/50 text-rose-200 font-mono-num">Damage Bos: -' + meta.bossDamageDealt + ' HP' + (meta.bossIsCrit ? ' (CRIT!)' : '') + '</span>');
+        }
+        if (meta && meta.lostLife) mb.push('<span class="rounded-lg px-2.5 py-1 border bg-rose-500/20 border-rose-400/50 text-rose-200">-1 Nyawa Hati</span>');
+        if (meta && meta.shieldedLife) mb.push('<span class="rounded-lg px-2.5 py-1 border bg-emerald-500/20 border-emerald-400/50 text-emerald-200">Perisai Menjaga Nyawamu!</span>');
+        if (meta && meta.healedLife) mb.push('<span class="rounded-lg px-2.5 py-1 border bg-emerald-500/20 border-emerald-400/50 text-emerald-200">Kombo 4x! +1 Nyawa Hati Pulih</span>');
+        if (mb.length > 0) {
+          mechEl.innerHTML = mb.join('');
+          mechEl.classList.remove('hidden');
+        } else {
+          mechEl.classList.add('hidden');
+        }
+      }
+
+      var speedBadgeEl = document.getElementById('feedback-speed-badge');
+      var qDur = (q && q.time) || 25;
+      var tTaken = (playerHistory[playerHistory.length - 1] && playerHistory[playerHistory.length - 1].timeTaken) || qDur;
+      var speedObj = getAnswerSpeedBadge(tTaken, qDur, isCorrect, isTimeout);
+      if (speedBadgeEl) {
+        if (speedObj) {
+          speedBadgeEl.textContent = speedObj.label;
+          speedBadgeEl.className = 'px-2 py-0.5 rounded text-[11px] font-extrabold border ' + (
+            speedObj.tier === 'lightning' ? 'bg-amber-400/20 text-amber-200 border-amber-400/50'
+              : speedObj.tier === 'fast' ? 'bg-sky-400/20 text-sky-200 border-sky-400/50'
+                : 'bg-emerald-400/15 text-emerald-200 border-emerald-400/40'
+          );
+          speedBadgeEl.classList.remove('hidden');
+        } else {
+          speedBadgeEl.classList.add('hidden');
+        }
+      }
+      exp.textContent = (q && q.explanation) || '';
+
+      if (hpWaitDiv && nextBtn) {
+        hpWaitDiv.classList.toggle('hidden', !hpActive);
+        nextBtn.classList.toggle('hidden', hpActive);
+      }
+      var vp = settings.gameplayMode === 'voyage' ? getVoyageProgressState(playerHistory.length, playDeck.length) : null;
+      var willDock = Boolean(vp && vp.dockedIsland && visitedIslands.indexOf(vp.dockedIsland.islandNumber) === -1);
+      if (nextBtn) nextBtn.textContent = willDock ? ('Berlabuh di ' + vp.dockedIsland.name) : ((currentQuestionIndex + 1 < playDeck.length) ? 'Lanjut Soal Berikutnya' : 'Lihat Hasil & Leaderboard');
+    }
+
     function finalizeQuestion(isCorrect, userAns, correctAns, isTimeout) {
       questionFeedbackShown = true;
       var isGlobal = isGlobalQuizTimerActive();
       var q = playDeck[currentQuestionIndex];
-      var qDur = q.time || 25;
+      var qDur = getEffectiveQuestionTime(q, currentQuestionIsBlitz);
       var total = isGlobal ? Math.max(1, totalGlobalSeconds) : qDur;
       var rem = isGlobal ? globalTimeLeft : timeLeft;
       var timeTaken = isTimeout ? total : (isGlobal ? Math.max(1, Math.min(qDur, 25)) : Math.max(1, qDur - timeLeft));
-      var earned = 0;
+      var gmNow = normalizeGameplayMode(settings.gameplayMode);
+
+      if (isCorrect) {
+        feverStreak++;
+      } else {
+        feverStreak = 0;
+      }
+      var fInfo = getFeverMultiplier(feverStreak, settings.feverEnabled !== false);
+
+      var baseEarned = 0;
       if (isCorrect) {
         var clamped = Math.max(0, Math.min(total, rem));
-        earned = isGlobal ? (850 + Math.round((clamped / total) * 150)) : (600 + Math.round((clamped / total) * 400));
-        if (doubleScoreActive) earned *= 2;
+        baseEarned = isGlobal ? (850 + Math.round((clamped / total) * 150)) : (600 + Math.round((clamped / total) * 400));
+        if (doubleScoreActive) baseEarned *= 2;
+        if (currentQuestionIsBlitz) baseEarned *= 2;
+        if (fInfo.multiplier > 1) baseEarned = Math.round(baseEarned * fInfo.multiplier);
       }
+
+      var wagerRes = currentQuestionIsWager ? applyWagerOutcome(score, baseEarned, selectedWager, isCorrect) : { nextScore: score + baseEarned, delta: 0 };
+      var earned = Math.max(0, baseEarned + (wagerRes.delta > 0 ? wagerRes.delta : 0));
+      if (wagerRes.delta > maxWagerWon) maxWagerWon = wagerRes.delta;
+
+      score = wagerRes.nextScore;
 
       if (isCorrect) {
         correctCount++;
-        score += earned;
         if (isStreakRewardActive()) {
           currentStreak++;
           if (currentStreak >= 2) playStreakComboFx(currentStreak);
@@ -2661,7 +3391,37 @@ export function buildGoogleSitesScripts(
         currentStreak = 0;
       }
 
+      // Boss Raid Damage
+      var bossDmgInfo = { damage: 0, isCrit: false };
+      if (gmNow === 'boss_raid' && isCorrect && bossState) {
+        bossDmgInfo = computeBossDamage(earned, feverStreak, currentQuestionIsBlitz);
+        damageDealt += bossDmgInfo.damage;
+        bossState = applyBossDamageToState(bossState, playerName, bossDmgInfo.damage, bossDmgInfo.isCrit, Date.now());
+        renderBossRaidHud(true);
+        if (!isAutostartDemo && window.applyBossDamageTransactionCloud) {
+          window.applyBossDamageTransactionCloud(playerName, bossDmgInfo.damage, bossDmgInfo.isCrit);
+        }
+      }
+
+      // Survival Battle Royale Lives
+      var survRes = { nextLives: livesLeft, lostLife: false, healedLife: false, eliminated: false, shielded: false };
+      if (gmNow === 'survival') {
+        survRes = applySurvivalOutcome(livesLeft, maxLives, isCorrect, immuneQuestionsRemaining > 0, feverStreak);
+        livesLeft = survRes.nextLives;
+        isEliminated = survRes.eliminated;
+        renderSurvivalHeartsHud();
+        if (isEliminated) {
+          var qCard = document.getElementById('quiz-card');
+          var specOv = document.getElementById('survival-spectator-overlay');
+          if (qCard) qCard.classList.add('hidden');
+          if (specOv) specOv.classList.remove('hidden');
+        }
+      }
+
       document.getElementById('current-score').textContent = String(score);
+      renderFeverBadge();
+      renderWagerPicker();
+      renderHintButtonAndDrawer(q);
       renderPowerupSlots();
 
       playerHistory.push({
@@ -2685,7 +3445,11 @@ export function buildGoogleSitesScripts(
         if (window.upsertActivePlayerCloud) {
           window.upsertActivePlayerCloud({
             deviceId: myDeviceId, name: playerName, teamName: resolvedTeam || undefined, avatarId: playerAvatarId, mode: currentSessionMode, score: score, correct: correctCount,
-            currentQuestion: currentQuestionIndex + 1, totalQuestions: playDeck.length, startedAt: Date.now(), lastSeen: Date.now()
+            currentQuestion: currentQuestionIndex + 1, totalQuestions: playDeck.length,
+            livesLeft: gmNow === 'survival' ? livesLeft : undefined,
+            isEliminated: gmNow === 'survival' ? isEliminated : undefined,
+            damageDealt: gmNow === 'boss_raid' ? damageDealt : undefined,
+            startedAt: Date.now(), lastSeen: Date.now()
           });
         }
         safeSetStorage(getInProgressKey(), JSON.stringify({
@@ -2698,53 +3462,20 @@ export function buildGoogleSitesScripts(
         }));
       }
 
-      var box = document.getElementById('feedback-box');
-      var card = document.getElementById('feedback-card');
-      var inner = document.getElementById('feedback-inner');
-      var ico = document.getElementById('feedback-icon');
-      var title = document.getElementById('feedback-title');
-      var pts = document.getElementById('feedback-points');
-      var exp = document.getElementById('feedback-explanation');
-      var nextBtn = document.getElementById('btn-next-question');
-      box.classList.remove('hidden');
-      if (isCorrect) {
-        if (card) card.className = 'w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[#131C31] rounded-2xl border shadow-2xl border-emerald-400/50';
-        if (inner) inner.className = 'p-5 sm:p-6 bg-emerald-500/10';
-        ico.className = 'w-7 h-7 rounded-full flex items-center justify-center shrink-0 bg-emerald-400 text-slate-950 font-black';
-        ico.textContent = '✓';
-        title.className = 'font-extrabold text-sm sm:text-base text-emerald-300';
-        title.textContent = 'Jawaban Benar!';
-      } else {
-        if (card) card.className = 'w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[#131C31] rounded-2xl border shadow-2xl border-rose-400/50';
-        if (inner) inner.className = 'p-5 sm:p-6 bg-rose-500/10';
-        ico.className = 'w-7 h-7 rounded-full flex items-center justify-center shrink-0 bg-rose-500 text-white font-black';
-        ico.textContent = '✕';
-        title.className = 'font-extrabold text-sm sm:text-base text-rose-300';
-        title.textContent = isTimeout ? ('Waktu Habis! (Jawaban: ' + correctAns + ')') : ('Kurang Tepat (Jawaban: ' + correctAns + ')');
-      }
-      pts.textContent = '+' + earned + ' poin';
-      var speedBadgeEl = document.getElementById('feedback-speed-badge');
-      var speedObj = getAnswerSpeedBadge(timeTaken, qDur, isCorrect, isTimeout);
-      if (speedBadgeEl) {
-        if (speedObj) {
-          speedBadgeEl.textContent = speedObj.label;
-          speedBadgeEl.className = 'px-2 py-0.5 rounded text-[11px] font-extrabold border ' + (
-            speedObj.tier === 'lightning'
-              ? 'bg-amber-400/20 text-amber-200 border-amber-400/50'
-              : speedObj.tier === 'fast'
-                ? 'bg-sky-400/20 text-sky-200 border-sky-400/50'
-                : 'bg-emerald-400/15 text-emerald-200 border-emerald-400/40'
-          );
-          speedBadgeEl.classList.remove('hidden');
-        } else {
-          speedBadgeEl.classList.add('hidden');
+      lastFeedbackMeta = {
+        isCorrect: isCorrect, correctAns: correctAns, isTimeout: isTimeout, earned: earned, q: q,
+        meta: {
+          wagerDelta: wagerRes.delta,
+          bossDamageDealt: bossDmgInfo.damage,
+          bossIsCrit: bossDmgInfo.isCrit,
+          lostLife: survRes.lostLife,
+          healedLife: survRes.healedLife,
+          shieldedLife: survRes.shielded
         }
+      };
+      if (!isEliminated) {
+        openQuestionFeedbackPopup(isCorrect, correctAns, isTimeout, earned, q, lastFeedbackMeta.meta);
       }
-      exp.textContent = q.explanation || '';
-
-      var vp = settings.gameplayMode === 'voyage' ? getVoyageProgressState(playerHistory.length, playDeck.length) : null;
-      var willDock = Boolean(vp && vp.dockedIsland && visitedIslands.indexOf(vp.dockedIsland.islandNumber) === -1);
-      nextBtn.textContent = willDock ? ('Berlabuh di ' + vp.dockedIsland.name) : ((currentQuestionIndex + 1 < playDeck.length) ? 'Lanjut Soal Berikutnya' : 'Lihat Hasil & Leaderboard');
     }
 
     function advanceAfterQuestion() {
@@ -2758,6 +3489,7 @@ export function buildGoogleSitesScripts(
     }
 
     function nextQuestion() {
+      if (settings.hostPaced && currentSessionMode === 'live_started') return;
       var vp = settings.gameplayMode === 'voyage' ? getVoyageProgressState(playerHistory.length, playDeck.length) : null;
       if (vp && vp.dockedIsland && visitedIslands.indexOf(vp.dockedIsland.islandNumber) === -1) {
         document.getElementById('feedback-box').classList.add('hidden');
@@ -2780,7 +3512,7 @@ export function buildGoogleSitesScripts(
       ttl.textContent = island.name;
       ov.classList.remove('hidden');
 
-      var kindIdx = island.islandIndex % 3;
+      var kindIdx = island.islandIndex % 4;
       if (kindIdx === 0) {
         desc.textContent = isGamificationActive()
           ? 'Pilih 1 dari 3 peti harta karun kuno untuk memperoleh Buff atau Debuff!'
@@ -2788,7 +3520,7 @@ export function buildGoogleSitesScripts(
         body.innerHTML = '<div class="grid grid-cols-3 gap-2.5">' +
           [0, 1, 2].map(function(idx) {
             return '<button type="button" onclick="resolveIslandMinigameReward(80)" class="arcade-btn bg-[#0B1120] hover:bg-amber-400/15 border border-[#23304C] hover:border-amber-400 rounded-xl p-4 flex flex-col items-center gap-1.5 cursor-pointer">' +
-              '<span class="text-2xl">🎁</span><span class="text-xs font-extrabold text-white">Peti #' + (idx + 1) + '</span></button>';
+              '<span class="text-xs font-mono-num text-amber-300 font-black">PETI</span><span class="text-xs font-extrabold text-white">Peti #' + (idx + 1) + '</span></button>';
           }).join('') + '</div>';
       } else if (kindIdx === 1) {
         desc.textContent = 'Hentikan jarum kemudi di zona tengah yang tenang untuk hadiah maksimal!';
@@ -2809,7 +3541,7 @@ export function buildGoogleSitesScripts(
           var n = document.getElementById('helm-needle-el');
           if (n) n.style.left = 'calc(' + pos + '% - 4px)';
         }, 48);
-      } else {
+      } else if (kindIdx === 2) {
         var dirs = ['Utara', 'Timur', 'Selatan', 'Barat'];
         var tgt = dirs[Math.floor(Math.random() * dirs.length)];
         window._compassTarget = tgt;
@@ -2817,6 +3549,22 @@ export function buildGoogleSitesScripts(
         body.innerHTML = '<div class="grid grid-cols-2 gap-2.5">' +
           dirs.map(function(d) {
             return '<button type="button" onclick="resolveCompassMinigame(\'' + d + '\')" class="arcade-btn bg-[#0B1120] hover:bg-sky-400/15 border border-[#23304C] hover:border-sky-400 rounded-xl p-3 text-xs font-extrabold text-white cursor-pointer">Arah ' + d + '</button>';
+          }).join('') + '</div>';
+      } else {
+        var windChallenge = [
+          { windLabel: 'Badai Monsoon Kencang', best: '15' },
+          { windLabel: 'Angin Musim Barat Sedang', best: '45' },
+          { windLabel: 'Angin Laut Tenang', best: '90' }
+        ][Math.floor(Math.random() * 3)];
+        window._tradeWindBest = windChallenge.best;
+        desc.textContent = 'Kondisi laut: ' + windChallenge.windLabel + '. Setel sudut layar kapal paling aman & cepat!';
+        body.innerHTML = '<div class="space-y-2">' +
+          [
+            { angle: '15', label: 'Layar Rapat (15 deg) · Tahan Badai' },
+            { angle: '45', label: 'Layar Serong (45 deg) · Angin Kencang' },
+            { angle: '90', label: 'Layar Terkembang Penuh (90 deg) · Angin Halus' }
+          ].map(function(opt) {
+            return '<button type="button" onclick="resolveTradeWindMinigame(\'' + opt.angle + '\')" class="arcade-btn w-full rounded-xl p-3.5 border bg-[#0B1120] hover:bg-slate-800 border-[#23304C] hover:border-sky-400 text-xs font-extrabold text-white cursor-pointer">' + escapeHtml(opt.label) + '</button>';
           }).join('') + '</div>';
       }
     }
@@ -2829,20 +3577,26 @@ export function buildGoogleSitesScripts(
     function resolveCompassMinigame(picked) {
       resolveIslandMinigameReward(picked === window._compassTarget ? 120 : 60);
     }
+    function resolveTradeWindMinigame(pickedAngle) {
+      resolveIslandMinigameReward(pickedAngle === window._tradeWindBest ? 140 : 75);
+    }
     function resolveIslandMinigameReward(bonusPts) {
       playChestRewardFx();
       var gamActive = isGamificationActive();
       var itemId = gamActive ? rollPowerup(null) : null;
       var spec = itemId ? getPowerupDisplaySpec(itemId, 'voyage') : null;
+      var pkg = rollIslandPackageReward(dockedIslandModal && dockedIslandModal.biome);
+      var totalBonus = bonusPts + (pkg ? pkg.bonusPoints : 0);
       var body = document.getElementById('island-minigame-body');
-      window._pendingIslandReward = { powerupId: itemId, bonusPoints: bonusPts };
+      window._pendingIslandReward = { powerupId: itemId, bonusPoints: totalBonus, extraHint: pkg.extraHint || 0, healHeart: Boolean(pkg.healHeart), packageTitle: pkg.title };
       var cardBorder = spec ? (spec.kind === 'buff' ? 'bg-emerald-500/10 border-emerald-400/50' : 'bg-rose-500/10 border-rose-400/50') : 'bg-emerald-500/10 border-emerald-400/40';
       body.innerHTML = '<div class="border-2 ' + cardBorder + ' rounded-xl p-4 space-y-2 text-left">' +
-        '<div class="text-xs font-bold uppercase text-amber-300">Harta Karun Ditemukan!</div>' +
+        '<div class="text-xs font-bold uppercase text-amber-300">' + escapeHtml(pkg.title) + '</div>' +
         '<div class="text-lg font-extrabold text-white">' + escapeHtml(spec ? spec.name : 'Harta Karun Ekspedisi') + '</div>' +
         '<p class="text-xs text-slate-200">' + escapeHtml(spec ? spec.desc : 'Ekspedisi pulau berhasil! Bonus poin langsung ditambahkan ke skor pelayaranmu.') + '</p>' +
+        (pkg.extraHint ? '<div class="text-[11px] font-bold text-sky-300">+ ' + pkg.extraHint + ' Petunjuk Soal Tambahan</div>' : '') +
         (spec ? ('<div class="text-[11px] font-bold text-slate-300">Kategori: <span class="' + (spec.kind === 'buff' ? 'text-emerald-300' : 'text-rose-300') + '">' + (spec.kind === 'buff' ? 'Buff Kapal (Keuntungan)' : 'Debuff Bajak Laut (Serang Lawan)') + '</span></div>') : '') +
-        '<div class="font-mono-num text-sm font-extrabold text-amber-300">+' + bonusPts + ' Poin Pelayaran</div>' +
+        '<div class="font-mono-num text-sm font-extrabold text-amber-300">+' + totalBonus + ' Poin Pelayaran</div>' +
       '</div>' +
       '<button type="button" onclick="claimIslandMinigameReward()" class="arcade-btn-amber w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold py-3 rounded-xl cursor-pointer">Lanjutkan Berlayar</button>';
     }
@@ -2855,6 +3609,7 @@ export function buildGoogleSitesScripts(
       dockedIslandModal = null;
       document.getElementById('modal-island-minigame').classList.add('hidden');
       score += rew.bonusPoints;
+      if (rew.extraHint) hintsLeft += rew.extraHint;
       if (rew.powerupId && isGamificationActive()) {
         grantPowerupToSlot(rew.powerupId, 'Berlabuh di ' + (docked ? docked.name : 'Pulau'));
       } else {
@@ -3068,11 +3823,15 @@ export function buildGoogleSitesScripts(
       recoverableProgress = null;
 
       var resolvedTeam = getResolvedTeamName();
+      var gmFin = normalizeGameplayMode(settings.gameplayMode);
       var rec = {
         id: myDeviceId, deviceId: myDeviceId, name: playerName,
         teamName: resolvedTeam || undefined,
         avatarId: playerAvatarId,
         score: score, correct: correctCount, totalQuestions: playDeck.length,
+        livesLeft: gmFin === 'survival' ? livesLeft : undefined,
+        isEliminated: gmFin === 'survival' ? isEliminated : undefined,
+        damageDealt: gmFin === 'boss_raid' ? damageDealt : undefined,
         history: playerHistory, completedAt: new Date().toISOString()
       };
       if (!isAutostartDemo) safeSetStorage(getCompletedRecordKey(), JSON.stringify(rec));
@@ -3383,19 +4142,37 @@ export function buildGoogleSitesScripts(
         if (perfBox) perfBox.classList.add('hidden');
       }
 
+      var bossOutBanner = document.getElementById('lb-boss-outcome-banner');
+      if (bossOutBanner) {
+        if (normalizeGameplayMode(settings.gameplayMode) === 'boss_raid' && bossState) {
+          var isDefeated = Boolean(bossState.defeatedAt || bossState.currentHp <= 0);
+          bossOutBanner.className = 'relative z-10 rounded-xl border p-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ' +
+            (isDefeated ? 'bg-emerald-500/15 border-emerald-400/50' : 'bg-rose-500/15 border-rose-400/45');
+          var boTitle = document.getElementById('lb-boss-outcome-title');
+          var boDesc = document.getElementById('lb-boss-outcome-desc');
+          var boDmg = document.getElementById('lb-boss-my-damage');
+          if (boTitle) boTitle.textContent = isDefeated ? ('Kemenangan Co-op! ' + bossState.bossName + ' Dikalahkan!') : (bossState.bossName + ' Masih Bertahan (' + bossState.currentHp + '/' + bossState.maxHp + ' HP)');
+          if (boDesc) boDesc.textContent = isDefeated ? 'Kerja sama tim berhasil menumbangkan bos Nusantara!' : 'Terus serang lebih cepat dan jaga Fever kombo pada ronde berikutnya.';
+          if (boDmg) boDmg.textContent = 'Kontribusi Damage: ' + damageDealt;
+          bossOutBanner.classList.remove('hidden');
+        } else {
+          bossOutBanner.classList.add('hidden');
+        }
+      }
+
       var podiumEl = document.getElementById('lb-podium');
       if (podiumEl) {
         if (!(hasTeams && lbStandingsTab === 'team') && sorted.length >= 2) {
           var slots = [
-            { entry: sorted[1], rank: 2, orderCls: 'order-2 sm:order-1', boxCls: 'bg-[#0B1120] border-slate-400/35 sm:pt-4', badgeCls: 'bg-slate-300 text-slate-950' },
-            { entry: sorted[0], rank: 1, orderCls: 'order-1 sm:order-2', boxCls: 'bg-gradient-to-b from-amber-500/15 to-[#0B1120] border-amber-400/60 shadow-lg sm:pb-6', badgeCls: 'bg-amber-400 text-slate-950' },
-            { entry: sorted[2], rank: 3, orderCls: 'order-3 sm:order-3', boxCls: 'bg-[#0B1120] border-amber-700/40 sm:pt-5', badgeCls: 'bg-amber-700 text-white' }
+            { entry: sorted[1], rank: 2, orderCls: 'order-2 sm:order-1', boxCls: 'bg-[#0B1120] border-slate-400/35 sm:pt-4', badgeCls: 'bg-slate-300 text-slate-950', delay: '140ms' },
+            { entry: sorted[0], rank: 1, orderCls: 'order-1 sm:order-2', boxCls: 'bg-gradient-to-b from-amber-500/15 to-[#0B1120] border-amber-400/60 shadow-lg sm:pb-6', badgeCls: 'bg-amber-400 text-slate-950', delay: '0ms' },
+            { entry: sorted[2], rank: 3, orderCls: 'order-3 sm:order-3', boxCls: 'bg-[#0B1120] border-amber-700/40 sm:pt-5', badgeCls: 'bg-amber-700 text-white', delay: '280ms' }
           ];
           podiumEl.classList.remove('hidden');
           podiumEl.innerHTML = slots.map(function(s) {
             if (!s.entry) return '<div class="hidden sm:block order-3"></div>';
             var isMePod = s.entry.deviceId === myDeviceId;
-            return '<div class="' + s.orderCls + ' rounded-xl border p-3.5 text-center space-y-1.5 ' + s.boxCls + '">' +
+            return '<div class="' + s.orderCls + ' anim-podium-rise rounded-xl border p-3.5 text-center space-y-1.5 ' + s.boxCls + '" style="animation-delay:' + s.delay + '">' +
               '<div class="flex items-center justify-center gap-2">' +
                 '<span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-black font-mono-num ' + s.badgeCls + '">#' + s.rank + '</span>' +
                 getAvatarBadgeSvgHtml(s.entry.avatarId || (isMePod ? playerAvatarId : 'garuda'), isVoy, 'w-7 h-7') +
@@ -3437,6 +4214,10 @@ export function buildGoogleSitesScripts(
             var statusLbl = p.status === 'finished'
               ? '<span class="text-emerald-400">Selesai</span>'
               : '<span class="text-sky-300">Bermain · Soal ' + p.currentQuestion + '/' + p.totalQuestions + '</span>';
+            var extraMeta = '';
+            if (p.isEliminated) extraMeta += '<span class="text-rose-400"> · Eliminasi</span>';
+            else if (typeof p.livesLeft === 'number') extraMeta += '<span class="text-rose-300"> · ' + p.livesLeft + ' Nyawa</span>';
+            if (p.damageDealt > 0) extraMeta += '<span class="text-amber-300"> · ' + p.damageDealt + ' Dmg</span>';
             return '<div class="grid grid-cols-12 items-center px-4 py-3 text-sm ' + (isMe ? 'bg-amber-400/10 font-bold' : '') + '">' +
               '<div class="col-span-2 flex justify-center font-mono-num">' + badge + '</div>' +
               '<div class="col-span-5 flex items-center gap-2.5 min-w-0 pr-2 text-white">' +
@@ -3444,7 +4225,7 @@ export function buildGoogleSitesScripts(
                 '<div class="min-w-0 flex-1"><div class="truncate">' + escapeHtml(p.name) + (isMe ? ' <span class="text-xs text-amber-300 font-semibold">(Kamu)</span>' : '') + '</div>' +
                 '<div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold truncate">' +
                   (p.teamName ? ('<span class="text-sky-300">Tim ' + escapeHtml(p.teamName) + ' ·</span>') : '') +
-                  '<span class="font-mono-num">' + statusLbl + '</span>' +
+                  '<span class="font-mono-num">' + statusLbl + extraMeta + '</span>' +
                 '</div></div></div>' +
               '<div class="col-span-2 text-center font-mono-num text-emerald-400 font-semibold">' + (p.correct || 0) + '/' + (p.totalQuestions || questions.length) + '</div>' +
               '<div class="col-span-3 text-right font-mono-num font-extrabold text-amber-400">' + (p.score || 0) + '</div>' +
@@ -3650,6 +4431,31 @@ export function buildGoogleSitesScripts(
       else if (currentSessionMode === 'ended') banner.innerHTML = 'Status: <strong class="text-rose-300">Sesi Diakhiri Admin</strong> — Hasil peserta telah dikumpulkan dan leaderboard tetap tersimpan. Klik <strong>Reset Mode</strong> untuk membuka sesi baru.';
       else banner.innerHTML = 'Status: <strong class="text-rose-400">' + (isSessionTimeExpired() ? 'Mode Live · Waktu Habis' : 'Live Berlangsung') + '</strong> — ' + flags.freshActiveCount + ' peserta aktif bermain.';
 
+      var hpPanel = document.getElementById('admin-host-paced-panel');
+      if (hpPanel) {
+        var hpShow = Boolean(settings.hostPaced && currentSessionMode === 'live_started');
+        hpPanel.classList.toggle('hidden', !hpShow);
+        if (hpShow) {
+          var hpIdx = Number(currentSessionState && currentSessionState.syncQuestionIndex) || 0;
+          var hpPhase = (currentSessionState && currentSessionState.syncPhase) || 'question';
+          var qBadge = document.getElementById('admin-host-q-badge');
+          var pLabel = document.getElementById('admin-host-phase-label');
+          var btnRev = document.getElementById('btn-host-reveal');
+          if (qBadge) qBadge.textContent = 'Soal #' + (hpIdx + 1);
+          if (pLabel) {
+            pLabel.textContent = hpPhase === 'reveal'
+              ? 'Fase: Pembahasan Dibuka — Klik Lanjut Soal Berikutnya saat siap.'
+              : 'Fase: Peserta Menjawab — Klik Buka Pembahasan setelah peserta menjawab.';
+          }
+          if (btnRev) {
+            btnRev.disabled = hpPhase === 'reveal';
+            btnRev.className = hpPhase === 'reveal'
+              ? 'arcade-btn bg-slate-800 text-slate-500 font-extrabold text-xs px-3.5 py-2 rounded-lg cursor-not-allowed'
+              : 'arcade-btn bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-3.5 py-2 rounded-lg cursor-pointer';
+          }
+        }
+      }
+
       // Live Monitor
       var fresh = filterFreshActivePlayers(activePlayers).sort(function(a, b) { return (b.score || 0) - (a.score || 0); });
       document.getElementById('admin-active-count-title').textContent = 'Pantau Live: Sedang Mengerjakan (' + fresh.length + ')';
@@ -3688,7 +4494,7 @@ export function buildGoogleSitesScripts(
 
     function renderAdminGamificationControls() {
       var gamActive = isGamificationActive();
-      var gm = settings.gameplayMode || 'classic';
+      var gm = normalizeGameplayMode(settings.gameplayMode);
       var pm = settings.participationMode || 'either';
       var effectiveCount = (Number(settings.questionLimit) > 0 && Number(settings.questionLimit) < questions.length) ? Number(settings.questionLimit) : questions.length;
       var islandCount = buildVoyageCheckpoints(effectiveCount).length;
@@ -3719,19 +4525,67 @@ export function buildGoogleSitesScripts(
       if (swText) swText.textContent = gamActive ? 'Gamifikasi ON' : 'Gamifikasi OFF';
 
       var islandBadge = document.getElementById('admin-voyage-island-badge');
-      if (islandBadge) islandBadge.textContent = islandCount + ' Pulau (' + effectiveCount + ' soal ÷ 5)';
+      if (islandBadge) islandBadge.textContent = gm === 'voyage' ? (islandCount + ' Pulau (' + effectiveCount + ' soal ÷ 5)') : getGameplayModeLabel(gm);
       var gmNote = document.getElementById('admin-gameplay-gamification-note');
       if (gmNote) {
-        gmNote.textContent = gamActive
+        if (gm === 'survival') gmNote.textContent = 'Mode Survival Battle Royale: tiap pemain memulai dengan nyawa hati, salah menjawab mengurangi 1 hati, streak 4x memulihkan 1 hati.';
+        else if (gm === 'boss_raid') gmNote.textContent = 'Mode Boss Raid Nusantara: seluruh pemain berkolaborasi menjatuhkan Bos lewat jawaban cepat, Blitz, dan kombo Fever.';
+        else gmNote.textContent = gamActive
           ? 'Pada mode Berlayar Harta Karun, setiap 5 soal kapal berlayar 3 langkah dan berlabuh di pulau minigame untuk meraih Buff atau Debuff.'
           : 'Mode Berlayar Harta Karun tetap menampilkan peta pelayaran & pulau minigame, namun hadiah hanya berupa bonus poin tanpa Buff/Debuff.';
       }
-      var btnGmC = document.getElementById('btn-gameplay-classic');
-      var btnGmV = document.getElementById('btn-gameplay-voyage');
-      if (btnGmC && btnGmV) {
-        btnGmC.className = 'px-3.5 py-2.5 rounded-lg text-xs font-bold border cursor-pointer ' + (gm === 'classic' ? 'bg-amber-400 text-slate-950 border-amber-300' : 'bg-[#131C31] text-slate-300 border-[#23304C]');
-        btnGmV.className = 'px-3.5 py-2.5 rounded-lg text-xs font-bold border cursor-pointer ' + (gm === 'voyage' ? 'bg-sky-400 text-slate-950 border-sky-300' : 'bg-[#131C31] text-slate-300 border-[#23304C]');
+      var modeStyleMap = {
+        classic: 'bg-amber-400 text-slate-950 border-amber-300',
+        voyage: 'bg-sky-400 text-slate-950 border-sky-300',
+        survival: 'bg-rose-500 text-white border-rose-400',
+        boss_raid: 'bg-rose-500 text-white border-amber-400'
+      };
+      ['classic', 'voyage', 'survival', 'boss_raid'].forEach(function(mKey) {
+        var bGm = document.getElementById('btn-gameplay-' + mKey);
+        if (bGm) {
+          bGm.className = 'px-3.5 py-2.5 rounded-lg text-xs font-bold border cursor-pointer ' +
+            (gm === mKey ? modeStyleMap[mKey] : 'bg-[#131C31] text-slate-300 border-[#23304C]');
+        }
+      });
+
+      var survWrap = document.getElementById('admin-survival-lives-wrap');
+      if (survWrap) {
+        survWrap.classList.toggle('hidden', gm !== 'survival');
+        var curLives = Math.max(1, Math.min(5, Math.round(Number(settings.startingLives) || 3)));
+        var lLbl = document.getElementById('admin-survival-lives-label');
+        if (lLbl) lLbl.textContent = curLives + ' Hati';
+        var lBtns = survWrap.querySelectorAll('[data-lives-val]');
+        for (var li = 0; li < lBtns.length; li++) {
+          var lv = Number(lBtns[li].getAttribute('data-lives-val'));
+          lBtns[li].className = 'flex-1 py-1.5 rounded-lg text-xs font-mono-num font-bold border cursor-pointer ' +
+            (curLives === lv ? 'bg-rose-500 text-white border-rose-400' : 'bg-[#131C31] text-slate-300 border-[#23304C]');
+        }
       }
+
+      var bossWrap = document.getElementById('admin-boss-preset-wrap');
+      if (bossWrap) {
+        bossWrap.classList.toggle('hidden', gm !== 'boss_raid');
+        var curBoss = settings.bossPresetId || 'naga_basuki';
+        ['buto_ijo', 'naga_basuki', 'kraken_jawa'].forEach(function(bk) {
+          var bb = document.getElementById('btn-boss-' + bk);
+          if (bb) {
+            bb.className = 'p-2.5 rounded-lg text-left text-xs font-bold border cursor-pointer ' +
+              (curBoss === bk ? 'bg-rose-500 text-white border-rose-400' : 'bg-[#131C31] text-slate-200 border-[#23304C]');
+          }
+        });
+      }
+
+      var hpChk = document.getElementById('setting-host-paced');
+      if (hpChk) hpChk.checked = Boolean(settings.hostPaced);
+      var wgChk = document.getElementById('setting-wager-enabled');
+      if (wgChk) wgChk.checked = Boolean(settings.wagerEnabled);
+      var blChk = document.getElementById('setting-blitz-enabled');
+      if (blChk) blChk.checked = Boolean(settings.blitzEnabled);
+      var fvChk = document.getElementById('setting-fever-enabled');
+      if (fvChk) fvChk.checked = settings.feverEnabled !== false;
+      var hSel = document.getElementById('setting-hints-per-game');
+      if (hSel) hSel.value = String(settings.hintsPerGame !== undefined ? settings.hintsPerGame : 2);
+
       var isVoy = gm === 'voyage';
       var partCard = document.getElementById('admin-part-card');
       var partNote = document.getElementById('admin-part-scope-note');
@@ -3741,7 +4595,7 @@ export function buildGoogleSitesScripts(
       if (partDesc) {
         partDesc.textContent = isVoy
           ? 'Atur apakah pelaut boleh memilih bermain Solo atau Tim / Kru di halaman beranda.'
-          : 'Saat memakai Kuis Klasik, seluruh peserta otomatis bermain individu dan pilihan Solo / Tim disembunyikan dari beranda.';
+          : 'Saat memakai mode selain Berlayar, seluruh peserta otomatis bermain individu dan pilihan Solo / Tim disembunyikan dari beranda.';
       }
       ['either', 'solo', 'team'].forEach(function(pKey) {
         var b = document.getElementById('btn-part-mode-' + pKey);
@@ -3935,7 +4789,10 @@ export function buildGoogleSitesScripts(
         sumGam.textContent = gActive ? ('Aktif (' + gCount + '/' + ALL_POWERUP_IDS.length + ' item)') : 'Nonaktif';
         sumGam.className = 'font-mono-num font-bold ' + (gActive ? 'text-emerald-400' : 'text-slate-400');
       }
-      if (sumPlay) sumPlay.textContent = settings.gameplayMode === 'voyage' ? ('Berlayar (' + islandCount + ' Pulau)') : 'Kuis Klasik';
+      if (sumPlay) {
+        var gmSum = normalizeGameplayMode(settings.gameplayMode);
+        sumPlay.textContent = gmSum === 'voyage' ? ('Berlayar (' + islandCount + ' Pulau)') : getGameplayModeLabel(gmSum);
+      }
       if (sumTimer) sumTimer.textContent = durMins > 0 ? ('Global ' + durMins + ' Menit') : 'Per-Soal';
       if (sumDisp) sumDisp.textContent = effectiveCount + ' Soal · ' + (settings.compactMode ? 'Ringkas' : 'Normal');
     }
@@ -4001,13 +4858,77 @@ export function buildGoogleSitesScripts(
       var next = Object.assign({}, settings);
       next[key] = Boolean(checked);
       saveAndSyncSettings(next);
+      renderAdminSessionControls();
     }
     function adminSetGameplayMode(mode) {
       playPopClickFx();
-      var next = Object.assign({}, settings, { gameplayMode: mode === 'voyage' ? 'voyage' : 'classic' });
+      var cleanMode = normalizeGameplayMode(mode);
+      var next = Object.assign({}, settings, { gameplayMode: cleanMode });
       saveAndSyncSettings(next);
       renderAdminGamificationControls();
-      showToast(next.gameplayMode === 'voyage' ? 'Mode Berlayar Harta Karun diaktifkan!' : 'Mode Kuis Klasik diaktifkan!');
+      renderAdminSettingsControls();
+      showToast('Mode ' + getGameplayModeLabel(cleanMode) + ' diaktifkan!');
+    }
+    function adminSetStartingLives(val) {
+      playPopClickFx();
+      var clean = Math.max(1, Math.min(5, Math.round(Number(val) || 3)));
+      var next = Object.assign({}, settings, { startingLives: clean });
+      saveAndSyncSettings(next);
+      renderAdminGamificationControls();
+      showToast('Nyawa Survival diatur ke ' + clean + ' hati.');
+    }
+    function adminSetBossPreset(presetId) {
+      playPopClickFx();
+      var clean = BOSS_PRESETS[presetId] ? presetId : 'naga_basuki';
+      var next = Object.assign({}, settings, { bossPresetId: clean });
+      saveAndSyncSettings(next);
+      renderAdminGamificationControls();
+      showToast('Bos Raid dipilih: ' + BOSS_PRESETS[clean].name + '!');
+    }
+    function adminSetHintsPerGame(val) {
+      playPopClickFx();
+      var clean = Math.max(0, Math.min(5, Math.round(Number(val) || 0)));
+      var next = Object.assign({}, settings, { hintsPerGame: clean });
+      saveAndSyncSettings(next);
+      showToast(clean > 0 ? ('Kuota petunjuk diatur ke ' + clean + ' per sesi.') : 'Tombol petunjuk dinonaktifkan.');
+    }
+    function adminRevealHostQuestion() {
+      playPopClickFx();
+      if (!adminRoomConfirmed || currentSessionMode !== 'live_started') return;
+      var curIdx = Number(currentSessionState && currentSessionState.syncQuestionIndex) || 0;
+      var nextState = Object.assign({}, currentSessionState, {
+        mode: 'live_started',
+        runId: currentLiveRunId,
+        syncQuestionIndex: curIdx,
+        syncPhase: 'reveal',
+        updatedAt: Date.now()
+      });
+      currentSessionState = nextState;
+      if (window.saveSessionStateToCloud) window.saveSessionStateToCloud(nextState);
+      renderAdminSessionControls();
+      showToast('Pembahasan Soal #' + (curIdx + 1) + ' dibuka untuk seluruh peserta.');
+    }
+    function adminAdvanceHostQuestion() {
+      playPopClickFx();
+      if (!adminRoomConfirmed || currentSessionMode !== 'live_started') return;
+      var curIdx = Number(currentSessionState && currentSessionState.syncQuestionIndex) || 0;
+      var nextIdx = curIdx + 1;
+      var effCount = (Number(settings.questionLimit) > 0 && Number(settings.questionLimit) < questions.length) ? Number(settings.questionLimit) : questions.length;
+      if (nextIdx >= effCount) {
+        adminEndSession();
+        return;
+      }
+      var nextState = Object.assign({}, currentSessionState, {
+        mode: 'live_started',
+        runId: currentLiveRunId,
+        syncQuestionIndex: nextIdx,
+        syncPhase: 'question',
+        updatedAt: Date.now()
+      });
+      currentSessionState = nextState;
+      if (window.saveSessionStateToCloud) window.saveSessionStateToCloud(nextState);
+      renderAdminSessionControls();
+      showToast('Melanjutkan seluruh peserta ke Soal #' + (nextIdx + 1) + '!');
     }
     function adminSetParticipationMode(mode) {
       playPopClickFx();
@@ -4481,6 +5402,7 @@ export function buildGoogleSitesScripts(
       if (!isAdminProjectorOpen) return;
       var url = getRoomInviteUrl();
       var isVoy = isTeamParticipationAvailable();
+      var gmProj = normalizeGameplayMode(settings.gameplayMode);
       var merged = mergeLiveAndFinishedLeaderboard(cloudLeaderboard, activePlayers, questions.length);
       var rBadge = document.getElementById('projector-room-badge');
       var mLbl = document.getElementById('projector-mode-label');
@@ -4492,9 +5414,11 @@ export function buildGoogleSitesScripts(
       var wList = document.getElementById('projector-waiting-list');
       var subEl = document.getElementById('projector-standings-subtitle');
       var stList = document.getElementById('projector-standings-list');
+      var projBoss = document.getElementById('projector-boss-hud');
+      var projPod = document.getElementById('projector-podium');
 
       if (rBadge) rBadge.textContent = 'Ruang: ' + (activeRoomCode ? ('#' + activeRoomCode) : 'Umum');
-      if (mLbl) mLbl.textContent = (isLiveSessionMode(currentSessionMode) ? 'Mode Live' : isFreeSessionMode(currentSessionMode) ? 'Mode Bebas' : 'Menunggu Mode') + ' · ' + (isVoy ? 'Berlayar' : 'Klasik');
+      if (mLbl) mLbl.textContent = (isLiveSessionMode(currentSessionMode) ? 'Mode Live' : isFreeSessionMode(currentSessionMode) ? 'Mode Bebas' : 'Menunggu Mode') + ' · ' + getGameplayModeLabel(gmProj);
       if (qrEl && qrEl.getAttribute('data-url') !== url) {
         qrEl.innerHTML = buildQrSvgHtml(url, 184);
         qrEl.setAttribute('data-url', url);
@@ -4507,6 +5431,41 @@ export function buildGoogleSitesScripts(
         wList.innerHTML = waitingPlayers.slice(0, 12).map(function(w) {
           return '<span class="px-2 py-0.5 rounded bg-[#0B1120] border border-[#23304C] text-[11px] font-semibold text-slate-200">' + escapeHtml(w.name) + '</span>';
         }).join('');
+      }
+      if (projBoss) {
+        if (gmProj === 'boss_raid' && bossState) {
+          var hpPctProj = bossState.maxHp > 0 ? Math.max(0, Math.min(100, Math.round((bossState.currentHp / bossState.maxHp) * 100))) : 0;
+          projBoss.classList.remove('hidden');
+          projBoss.innerHTML =
+            '<div class="flex items-center justify-between gap-2 text-xs font-extrabold">' +
+              '<span class="text-white">' + escapeHtml(bossState.bossName) + ' · Fase ' + (bossState.phase || 1) + '</span>' +
+              '<span class="font-mono-num text-rose-200">' + bossState.currentHp + ' / ' + bossState.maxHp + ' HP (' + hpPctProj + '%)</span>' +
+            '</div>' +
+            '<div class="h-3 rounded-full bg-[#0B1120] border border-rose-500/35 overflow-hidden"><div class="h-full bg-gradient-to-r from-rose-500 to-amber-400 transition-all" style="width:' + hpPctProj + '%"></div></div>' +
+            (bossState.lastAttackerName ? '<div class="text-[11px] text-amber-200">Serangan terakhir: <strong>' + escapeHtml(bossState.lastAttackerName) + '</strong> (-' + (bossState.lastDamage || 0) + ' HP)</div>' : '');
+        } else {
+          projBoss.classList.add('hidden');
+        }
+      }
+      if (projPod) {
+        if (merged.length >= 2) {
+          var pSlots = [
+            { entry: merged[1], rank: 2, cls: 'border-slate-400/40 bg-[#0B1120]', badge: 'bg-slate-300 text-slate-950', delay: '140ms' },
+            { entry: merged[0], rank: 1, cls: 'border-amber-400/60 bg-amber-400/10 pb-5', badge: 'bg-amber-400 text-slate-950', delay: '0ms' },
+            { entry: merged[2], rank: 3, cls: 'border-amber-700/45 bg-[#0B1120]', badge: 'bg-amber-700 text-white', delay: '280ms' }
+          ];
+          projPod.classList.remove('hidden');
+          projPod.innerHTML = pSlots.map(function(sl) {
+            if (!sl.entry) return '<div></div>';
+            return '<div class="anim-podium-rise rounded-xl border p-3 text-center space-y-1 ' + sl.cls + '" style="animation-delay:' + sl.delay + '">' +
+              '<div class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-black font-mono-num ' + sl.badge + '">#' + sl.rank + '</div>' +
+              '<div class="text-sm font-extrabold text-white truncate">' + escapeHtml(sl.entry.name) + '</div>' +
+              '<div class="font-mono-num text-base font-extrabold text-amber-400">' + (sl.entry.score || 0) + '</div>' +
+            '</div>';
+          }).join('');
+        } else {
+          projPod.classList.add('hidden');
+        }
       }
       if (subEl) subEl.textContent = merged.length > 0 ? (merged.length + ' peserta tercatat') : 'Menunggu peserta memulai...';
       if (stList) {
@@ -4528,6 +5487,7 @@ export function buildGoogleSitesScripts(
           }).join('');
         }
       }
+      renderLiveReactionsStream();
       refreshLiveCountdownBadges();
     }
 
@@ -4725,6 +5685,8 @@ export function buildGoogleSitesScripts(
               '<span class="font-mono-num font-bold text-white">#' + (idx + 1) + '</span><span>·</span>' +
               '<span class="text-amber-300 font-semibold">' + escapeHtml(q.category) + '</span><span>·</span>' +
               '<span class="font-mono-num">' + q.type + ' (' + (q.time || 25) + 'd)</span>' +
+              (q.isWagerRound ? '<span>·</span><span class="text-amber-300 font-bold">Taruhan</span>' : '') +
+              (q.isBlitz ? '<span>·</span><span class="text-rose-300 font-bold">Blitz 2x</span>' : '') +
               (q.imageUrl ? '<span>·</span><span class="text-sky-400 font-semibold">Bergambar</span>' : '') +
             '</div>' +
             '<p class="text-xs sm:text-sm font-semibold text-slate-100">' + escapeHtml(q.question) + '</p>' +
@@ -4745,6 +5707,19 @@ export function buildGoogleSitesScripts(
       updateLobbyUI();
     }
 
+    function adminAddBonusInteractiveQuestions() {
+      var missing = BONUS_INTERACTIVE_QUESTIONS.filter(function(bq) {
+        return !questions.some(function(ex) { return ex.id === bq.id || ex.question === bq.question; });
+      });
+      if (missing.length === 0) {
+        showToast('Seluruh 4 soal Urutan & Pasangan Nusantara sudah ada di Bank Soal!');
+        return;
+      }
+      var next = questions.concat(missing);
+      syncQuestionsToStorageAndCloud(next);
+      showToast(missing.length + ' soal Susun Urutan & Pasangkan Kartu berhasil ditambahkan!');
+    }
+
     function toggleCrudCustomCategory() {
       var val = document.getElementById('crud-category').value;
       document.getElementById('crud-custom-cat-wrap').classList.toggle('hidden', val !== '__CUSTOM__');
@@ -4756,6 +5731,10 @@ export function buildGoogleSitesScripts(
       document.getElementById('crud-answer-tf-wrap').classList.toggle('hidden', tp !== 'TF');
       document.getElementById('crud-answer-ms-wrap').classList.toggle('hidden', tp !== 'MS');
       document.getElementById('crud-answer-text-wrap').classList.toggle('hidden', tp !== 'TEXT');
+      var ordWrap = document.getElementById('crud-order-wrap');
+      var matWrap = document.getElementById('crud-match-wrap');
+      if (ordWrap) ordWrap.classList.toggle('hidden', tp !== 'ORDER');
+      if (matWrap) matWrap.classList.toggle('hidden', tp !== 'MATCH');
     }
 
     function openCrudModal(editIdx) {
@@ -4767,6 +5746,12 @@ export function buildGoogleSitesScripts(
       var catSel = document.getElementById('crud-category');
       catSel.innerHTML = cats.map(function(c) { return '<option value="' + escapeHtml(c.key) + '">' + escapeHtml(c.label) + '</option>'; }).join('') +
         '<option value="__CUSTOM__">+ Kategori Baru...</option>';
+
+      var ordEl = document.getElementById('crud-order-items');
+      var matEl = document.getElementById('crud-match-pairs');
+      var hintEl = document.getElementById('crud-hint');
+      var wagerChk = document.getElementById('crud-is-wager');
+      var blitzChk = document.getElementById('crud-is-blitz');
 
       if (editIdx >= 0 && questions[editIdx]) {
         var q = questions[editIdx];
@@ -4782,12 +5767,17 @@ export function buildGoogleSitesScripts(
         document.getElementById('crud-question').value = q.question || '';
         document.getElementById('crud-image-url').value = q.imageUrl || '';
         document.getElementById('crud-explanation').value = q.explanation || '';
+        if (hintEl) hintEl.value = q.hint || '';
+        if (wagerChk) wagerChk.checked = Boolean(q.isWagerRound);
+        if (blitzChk) blitzChk.checked = Boolean(q.isBlitz);
         for (var i = 0; i < 4; i++) document.getElementById('crud-opt-' + i).value = (q.options && q.options[i]) || '';
         document.getElementById('crud-answer-mc').value = String(q.type === 'MC' ? (q.answer || 0) : 0);
         document.getElementById('crud-answer-tf').value = String(q.type === 'TF' ? (q.answer || 0) : 0);
         var chks = document.querySelectorAll('.crud-ms-chk');
         for (var k = 0; k < chks.length; k++) chks[k].checked = q.type === 'MS' && Array.isArray(q.answer) && q.answer.indexOf(Number(chks[k].value)) !== -1;
         document.getElementById('crud-answer-text').value = q.type === 'TEXT' ? (q.acceptedAnswers || []).join(', ') : '';
+        if (ordEl) ordEl.value = q.type === 'ORDER' ? (q.orderItems || []).join('\n') : '';
+        if (matEl) matEl.value = q.type === 'MATCH' ? (q.matchPairs || []).map(function(p) { return p.left + ' = ' + p.right; }).join('\n') : '';
       } else {
         catSel.value = cats[0] ? cats[0].key : '__CUSTOM__';
         document.getElementById('crud-custom-category').value = '';
@@ -4796,12 +5786,17 @@ export function buildGoogleSitesScripts(
         document.getElementById('crud-question').value = '';
         document.getElementById('crud-image-url').value = '';
         document.getElementById('crud-explanation').value = '';
+        if (hintEl) hintEl.value = '';
+        if (wagerChk) wagerChk.checked = false;
+        if (blitzChk) blitzChk.checked = false;
         for (var j = 0; j < 4; j++) document.getElementById('crud-opt-' + j).value = '';
         document.getElementById('crud-answer-mc').value = '0';
         document.getElementById('crud-answer-tf').value = '0';
         var chks2 = document.querySelectorAll('.crud-ms-chk');
         for (var m = 0; m < chks2.length; m++) chks2[m].checked = false;
         document.getElementById('crud-answer-text').value = '';
+        if (ordEl) ordEl.value = '';
+        if (matEl) matEl.value = '';
       }
       toggleCrudCustomCategory();
       toggleCrudTypeFields();
@@ -4827,12 +5822,18 @@ export function buildGoogleSitesScripts(
       var tp = document.getElementById('crud-type').value;
       var timeVal = Math.max(10, Math.min(120, Number(document.getElementById('crud-time').value) || 25));
       var expText = (document.getElementById('crud-explanation').value || '').trim() || 'Jawaban sesuai kunci yang ditetapkan admin.';
+      var hintTxt = ((document.getElementById('crud-hint') && document.getElementById('crud-hint').value) || '').trim();
+      var isWager = Boolean(document.getElementById('crud-is-wager') && document.getElementById('crud-is-wager').checked);
+      var isBlitz = Boolean(document.getElementById('crud-is-blitz') && document.getElementById('crud-is-blitz').checked);
 
       var entry = {
         id: (editIdx >= 0 && questions[editIdx] && questions[editIdx].id) ? questions[editIdx].id : ('custom-' + Date.now()),
         category: resolvedCat, type: tp, time: timeVal, question: qText, explanation: expText
       };
       if (cleanImg) entry.imageUrl = cleanImg;
+      if (hintTxt) entry.hint = hintTxt;
+      if (isWager) entry.isWagerRound = true;
+      if (isBlitz) entry.isBlitz = true;
 
       if (tp === 'MC') {
         var opts = [0, 1, 2, 3].map(function(i) { return (document.getElementById('crud-opt-' + i).value || '').trim(); });
@@ -4850,6 +5851,22 @@ export function buildGoogleSitesScripts(
         if (msOpts.some(function(o) { return !o; }) || msAns.length === 0) return fail('Isi semua opsi A–D dan pilih minimal 1 jawaban benar.');
         entry.options = msOpts;
         entry.answer = msAns.sort(function(a, b) { return a - b; });
+      } else if (tp === 'ORDER') {
+        var ordRaw = (document.getElementById('crud-order-items') && document.getElementById('crud-order-items').value) || '';
+        var ordItems = ordRaw.split(/\r?\n/).map(function(s) { return s.trim(); }).filter(Boolean).slice(0, 6);
+        if (ordItems.length < 2) return fail('Masukkan 2–6 item urutan yang benar (1 baris per item).');
+        entry.orderItems = ordItems;
+      } else if (tp === 'MATCH') {
+        var matRaw = (document.getElementById('crud-match-pairs') && document.getElementById('crud-match-pairs').value) || '';
+        var pairs = matRaw.split(/\r?\n/).map(function(l) {
+          var idxEq = l.indexOf('=');
+          if (idxEq === -1) return null;
+          var left = l.slice(0, idxEq).trim();
+          var right = l.slice(idxEq + 1).trim();
+          return (left && right) ? { left: left, right: right } : null;
+        }).filter(Boolean).slice(0, 6);
+        if (pairs.length < 2) return fail('Masukkan 2–6 pasangan Kiri = Kanan (1 baris per pasangan).');
+        entry.matchPairs = pairs;
       } else {
         var acc = (document.getElementById('crud-answer-text').value || '').split(',').map(function(s) { return s.trim(); }).filter(Boolean);
         if (acc.length === 0) return fail('Masukkan minimal 1 kata kunci jawaban.');
@@ -4920,7 +5937,13 @@ export function buildGoogleSitesScripts(
       if (v === 'TF' || v === 'BS' || v === 'BENAR SALAH' || v === 'BENAR/SALAH' || v === 'TRUE FALSE' || v === 'TRUE/FALSE' || v === 'TRUE OR FALSE') return 'TF';
       if (v === 'MS' || v === 'PGK' || v === 'PILIH BEBERAPA' || v === 'MULTIPLE SELECT' || v === 'CHECKBOX') return 'MS';
       if (v === 'TEXT' || v === 'ISIAN' || v === 'ISIAN SINGKAT' || v === 'ESSAY' || v === 'JAWABAN SINGKAT') return 'TEXT';
+      if (v === 'ORDER' || v === 'URUT' || v === 'URUTAN' || v === 'SUSUN URUTAN' || v === 'TIMELINE') return 'ORDER';
+      if (v === 'MATCH' || v === 'PASANGAN' || v === 'PASANGKAN' || v === 'PASANGKAN KARTU' || v === 'MENJODOHKAN') return 'MATCH';
       return null;
+    }
+    function parseCsvBoolean(v) {
+      var l = String(v || '').trim().toLowerCase();
+      return l === '1' || l === 'true' || l === 'ya' || l === 'yes' || l === 'y';
     }
     function parseQuestionsImportClient(rawText) {
       var trimmed = String(rawText || '').trim();
@@ -4945,9 +5968,18 @@ export function buildGoogleSitesScripts(
             };
             var img = sanitizeImageUrl(item.imageUrl || item.gambar || '');
             if (img) ent.imageUrl = img;
+            if (typeof item.hint === 'string' && item.hint.trim()) ent.hint = item.hint.trim();
+            if (item.isWagerRound) ent.isWagerRound = true;
+            if (item.isBlitz) ent.isBlitz = true;
             if (qTp === 'TEXT') {
               ent.acceptedAnswers = Array.isArray(item.acceptedAnswers) ? item.acceptedAnswers.map(function(s) { return String(s).trim(); }).filter(Boolean) : [];
               if (ent.acceptedAnswers.length === 0) { je.push({ rowNumber: i + 1, message: 'Soal TEXT wajib memiliki acceptedAnswers.' }); return; }
+            } else if (qTp === 'ORDER') {
+              ent.orderItems = Array.isArray(item.orderItems) ? item.orderItems.map(function(s) { return String(s).trim(); }).filter(Boolean).slice(0, 6) : [];
+              if (ent.orderItems.length < 2) { je.push({ rowNumber: i + 1, message: 'Soal ORDER wajib memiliki minimal 2 orderItems.' }); return; }
+            } else if (qTp === 'MATCH') {
+              ent.matchPairs = Array.isArray(item.matchPairs) ? item.matchPairs.filter(function(pr) { return pr && pr.left && pr.right; }).slice(0, 6) : [];
+              if (ent.matchPairs.length < 2) { je.push({ rowNumber: i + 1, message: 'Soal MATCH wajib memiliki minimal 2 matchPairs.' }); return; }
             } else {
               ent.options = Array.isArray(item.options) ? item.options.map(function(s) { return String(s).trim(); }).filter(Boolean) : ['Benar (True)', 'Salah (False)'];
               ent.answer = qTp === 'MS' ? (Array.isArray(item.answer) ? item.answer.map(Number) : [0]) : (Number(item.answer) || 0);
@@ -4978,7 +6010,10 @@ export function buildGoogleSitesScripts(
         c: fc(['opsi_c', 'opsi3', 'pilihan_c', 'c', 'option_c'], 6), d: fc(['opsi_d', 'opsi4', 'pilihan_d', 'd', 'option_d'], 7),
         ans: fc(['jawaban', 'kunci', 'kunci_jawaban', 'answer', 'correct'], 8),
         exp: fc(['pembahasan', 'penjelasan', 'explanation', 'keterangan'], 9),
-        img: fc(['gambar', 'image', 'image_url', 'url_gambar', 'foto'], 10)
+        img: fc(['gambar', 'image', 'image_url', 'url_gambar', 'foto'], 10),
+        hint: fc(['petunjuk', 'hint', 'clue'], 11),
+        wager: fc(['taruhan', 'wager', 'is_wager'], 12),
+        blitz: fc(['blitz', 'is_blitz', 'cepat'], 13)
       };
 
       var outQ = [], outE = [], lMap = { A: 0, B: 1, C: 2, D: 3 };
@@ -5002,11 +6037,17 @@ export function buildGoogleSitesScripts(
         var tm = (isFinite(tmRaw) && tmRaw > 0) ? Math.max(10, Math.min(120, Math.round(tmRaw))) : 25;
         var exp = g(cols.exp) || 'Jawaban sesuai kunci yang ditetapkan admin.';
         var imgUrl = sanitizeImageUrl(g(cols.img));
+        var hintVal = g(cols.hint);
+        var wagerVal = parseCsvBoolean(g(cols.wager));
+        var blitzVal = parseCsvBoolean(g(cols.blitz));
         var rAns = g(cols.ans);
         var oA = g(cols.a), oB = g(cols.b), oC = g(cols.c), oD = g(cols.d);
 
         var entry = { id: 'imp-' + Date.now() + '-' + r, category: cat, type: pt, time: tm, question: qt, explanation: exp };
         if (imgUrl) entry.imageUrl = imgUrl;
+        if (hintVal) entry.hint = hintVal;
+        if (wagerVal) entry.isWagerRound = true;
+        if (blitzVal) entry.isBlitz = true;
 
         if (pt === 'MC') {
           var opts = [oA, oB, oC, oD].filter(Boolean);
@@ -5031,6 +6072,23 @@ export function buildGoogleSitesScripts(
           idxs.sort(function(a, b) { return a - b; });
           if (msOpts.length < 2 || idxs.length === 0) { outE.push({ rowNumber: rn, message: 'Soal MS wajib minimal 2 opsi & kunci valid.' }); continue; }
           entry.options = msOpts; entry.answer = idxs;
+        } else if (pt === 'ORDER') {
+          var ordList = (rAns ? rAns.split(/[|>;]+/) : [oA, oB, oC, oD]).map(function(s) { return s.trim(); }).filter(Boolean).slice(0, 6);
+          if (ordList.length < 2) { outE.push({ rowNumber: rn, message: 'Soal ORDER wajib minimal 2 item dipisah |.' }); continue; }
+          entry.orderItems = ordList;
+        } else if (pt === 'MATCH') {
+          var rawPairs = (rAns ? rAns.split(/[|;\n]+/) : [oA, oB, oC, oD]).map(function(s) { return s.trim(); }).filter(Boolean);
+          var mPairs = rawPairs.map(function(tok) {
+            var eqIdx = tok.indexOf('=');
+            var colIdx = tok.indexOf(':');
+            var sepIdx = eqIdx >= 0 ? eqIdx : colIdx;
+            if (sepIdx <= 0) return null;
+            var left = tok.slice(0, sepIdx).trim();
+            var right = tok.slice(sepIdx + 1).trim();
+            return (left && right) ? { left: left, right: right } : null;
+          }).filter(Boolean).slice(0, 6);
+          if (mPairs.length < 2) { outE.push({ rowNumber: rn, message: 'Soal MATCH wajib minimal 2 pasangan Kiri=Kanan.' }); continue; }
+          entry.matchPairs = mPairs;
         } else {
           var acc = rAns.split(/[;|,]+/).map(function(s) { return s.trim(); }).filter(Boolean);
           if (acc.length === 0) { outE.push({ rowNumber: rn, message: 'Soal TEXT wajib mengisi kunci jawaban.' }); continue; }
@@ -5110,7 +6168,7 @@ export function buildGoogleSitesScripts(
     }
 
     function exportQuestionsToCsvString(qList) {
-      var headers = ['kategori', 'tipe', 'waktu', 'pertanyaan', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'jawaban', 'pembahasan', 'gambar'];
+      var headers = ['kategori', 'tipe', 'waktu', 'pertanyaan', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'jawaban', 'pembahasan', 'gambar', 'petunjuk', 'taruhan', 'blitz'];
       var letters = ['A', 'B', 'C', 'D'];
       function esc(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
       var rows = qList.map(function(q) {
@@ -5118,12 +6176,16 @@ export function buildGoogleSitesScripts(
         var ans = '';
         if (q.type === 'MC' || q.type === 'TF') ans = letters[q.answer] || 'A';
         else if (q.type === 'MS') ans = (q.answer || []).map(function(i) { return letters[i]; }).filter(Boolean).join(',');
+        else if (q.type === 'ORDER') ans = (q.orderItems || []).join(' | ');
+        else if (q.type === 'MATCH') ans = (q.matchPairs || []).map(function(p) { return p.left + '=' + p.right; }).join(' | ');
         else ans = (q.acceptedAnswers || []).join('; ');
+        var blankOpts = q.type === 'TEXT' || q.type === 'ORDER' || q.type === 'MATCH';
         return [
           esc(q.category), esc(q.type), q.time || 25, esc(q.question),
-          esc(q.type === 'TEXT' ? '' : (opts[0] || '')), esc(q.type === 'TEXT' ? '' : (opts[1] || '')),
-          esc(q.type === 'TEXT' ? '' : (opts[2] || '')), esc(q.type === 'TEXT' ? '' : (opts[3] || '')),
-          esc(ans), esc(q.explanation || ''), esc(q.imageUrl || '')
+          esc(blankOpts ? '' : (opts[0] || '')), esc(blankOpts ? '' : (opts[1] || '')),
+          esc(blankOpts ? '' : (opts[2] || '')), esc(blankOpts ? '' : (opts[3] || '')),
+          esc(ans), esc(q.explanation || ''), esc(q.imageUrl || ''),
+          esc(q.hint || ''), q.isWagerRound ? '1' : '', q.isBlitz ? '1' : ''
         ].join(',');
       });
       return '\uFEFF' + [headers.join(',')].concat(rows).join('\n');
@@ -5143,7 +6205,9 @@ export function buildGoogleSitesScripts(
     function downloadQuestionCsvTemplate() {
       var tpl = [
         { category: 'Wawasan Nusantara', type: 'MC', time: 25, question: 'Apa nama ibu kota Provinsi Kalimantan Timur?', options: ['Balikpapan', 'Samarinda', 'Pontianak', 'Banjarmasin'], answer: 1, explanation: 'Samarinda adalah ibu kota resmi Kalimantan Timur.' },
-        { category: 'Manusia & Hewan', type: 'TF', time: 20, question: 'Lumba-lumba bernapas menggunakan paru-paru.', options: ['Benar (True)', 'Salah (False)'], answer: 0, explanation: 'Lumba-lumba adalah mamalia laut.' }
+        { category: 'Manusia & Hewan', type: 'TF', time: 20, question: 'Lumba-lumba bernapas menggunakan paru-paru.', options: ['Benar (True)', 'Salah (False)'], answer: 0, explanation: 'Lumba-lumba adalah mamalia laut.' },
+        BONUS_INTERACTIVE_QUESTIONS[0],
+        BONUS_INTERACTIVE_QUESTIONS[2]
       ];
       triggerCsvDownload(exportQuestionsToCsvString(tpl), 'template_soal_kuis.csv');
       showToast('Template CSV soal berhasil diunduh!');
@@ -5216,10 +6280,46 @@ export function buildGoogleSitesScripts(
       if (s.mode === 'unconfigured' || s.mode === 'free_waiting' || s.mode === 'live_waiting') {
         autoFinishTriggered = false;
       }
+      if (activeScreen === 'quiz' && settings.hostPaced && s.mode === 'live_started' && !isEliminated) {
+        var hpBadge = document.getElementById('quiz-host-paced-phase');
+        if (hpBadge) hpBadge.textContent = s.syncPhase === 'reveal' ? 'Pembahasan' : 'Menjawab';
+        if (typeof s.syncQuestionIndex === 'number' && s.syncQuestionIndex !== currentQuestionIndex) {
+          if (s.syncQuestionIndex >= playDeck.length) {
+            finishQuiz();
+            return;
+          }
+          currentQuestionIndex = s.syncQuestionIndex;
+          hostPacedSyncedIndex = s.syncQuestionIndex;
+          hostPacedSyncedPhase = s.syncPhase || 'question';
+          var fbBox = document.getElementById('feedback-box');
+          if (fbBox) fbBox.classList.add('hidden');
+          loadQuestion();
+          startQuestionTimer();
+        } else if (s.syncPhase === 'reveal' && hostPacedSyncedPhase !== 'reveal') {
+          hostPacedSyncedPhase = 'reveal';
+          if (questionFeedbackShown && lastFeedbackMeta && lastFeedbackMeta.q) {
+            openQuestionFeedbackPopup(lastFeedbackMeta.isCorrect, lastFeedbackMeta.correctAns, lastFeedbackMeta.isTimeout, lastFeedbackMeta.earned, lastFeedbackMeta.q, lastFeedbackMeta.meta);
+          } else if (!questionFeedbackShown) {
+            handleTimeout();
+          }
+        }
+      }
       ensureSessionCountdownInterval();
       handleSessionClockTick();
       updateLobbyUI();
       renderAdminProjector();
+    };
+    window.onCloudBossState = function(bState) {
+      if (!bState || isAutostartDemo) return;
+      bossState = bState;
+      if (activeScreen === 'quiz') renderBossRaidHud(false);
+      if (activeScreen === 'leaderboard') renderLeaderboardScreen();
+      renderAdminProjector();
+    };
+    window.onCloudLiveReactions = function(items) {
+      liveReactions = Array.isArray(items) ? items : [];
+      if (activeScreen === 'quiz') renderLiveReactionsStream();
+      if (isAdminProjectorOpen) renderLiveReactionsStream();
     };
     window.onCloudSettings = function(cfg) {
       if (isAutostartDemo || !cfg || typeof cfg !== 'object') return;
@@ -5262,6 +6362,14 @@ export function buildGoogleSitesScripts(
     updateMuteButtonsUI();
     if (isAutostartDemo) {
       if (readUrlParam('voyage') === '1') settings.gameplayMode = 'voyage';
+      var modeParam = readUrlParam('mode');
+      if (modeParam) settings.gameplayMode = normalizeGameplayMode(modeParam);
+      if (readUrlParam('wager') === '1') settings.wagerEnabled = true;
+      if (readUrlParam('blitz') === '1') settings.blitzEnabled = true;
+      if (readUrlParam('fever') === '0') settings.feverEnabled = false;
+      if (readUrlParam('host_paced') === '1') settings.hostPaced = true;
+      var livesParam = Number(readUrlParam('lives') || 0);
+      if (livesParam >= 1 && livesParam <= 5) settings.startingLives = livesParam;
       var tParam = Number(readUrlParam('timer') || 0);
       if (isFinite(tParam) && tParam > 0) settings.quizDurationMinutes = tParam;
       currentSessionState = createStartedSessionState('free', 'autostart', settings.quizDurationMinutes, Date.now());
@@ -5282,7 +6390,7 @@ export function buildGoogleSitesScripts(
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInAnonymously, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, collection, doc, getDoc, setDoc, deleteDoc, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, collection, doc, getDoc, setDoc, deleteDoc, getDocs, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     var db = null;
     var auth = null;
@@ -5393,6 +6501,15 @@ export function buildGoogleSitesScripts(
         var list = [];
         snap.forEach(function(d) { list.push(d.data()); });
         if (window.onCloudActive) window.onCloudActive(list);
+      }, function() {}));
+      activeUnsubs.push(onSnapshot(doc(db, base[0], base[1], base[2], base[3], 'config', 'boss_state'), function(snap) {
+        if (snap.exists() && window.onCloudBossState) window.onCloudBossState(snap.data());
+      }, function() {}));
+      activeUnsubs.push(onSnapshot(collection(db, base[0], base[1], base[2], base[3], 'live_reactions'), function(snap) {
+        var rList = [];
+        snap.forEach(function(d) { rList.push(d.data()); });
+        rList.sort(function(a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+        if (window.onCloudLiveReactions) window.onCloudLiveReactions(rList);
       }, function() {}));
       activeUnsubs.push(onSnapshot(doc(db, base[0], base[1], base[2], base[3], 'sabotage', window.myDeviceId), function(snap) {
         if (snap.exists()) {
@@ -5541,6 +6658,47 @@ export function buildGoogleSitesScripts(
     window.saveCompletedClassToCloud = async function(summary) {
       if (!db || !isCloudAuthVerified || !summary || !summary.id) return;
       try { await setDoc(doc(db, 'artifacts', ${JSON.stringify(defaultAppId)}, 'public', 'data', 'class_gallery', summary.id), stripUndefined(Object.assign({}, summary, { hostUid: getUid() }))); } catch (e) {}
+    };
+    window.initBossRaidStateToCloud = async function(bState) {
+      if (!db || !isCloudParticipant || !bState) return;
+      try {
+        var ref = doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'config', 'boss_state');
+        var snap = await getDoc(ref);
+        if (!snap.exists() || (snap.data() && snap.data().runId !== bState.runId)) {
+          await setDoc(ref, stripUndefined(bState));
+        }
+      } catch (e) {}
+    };
+    window.applyBossDamageTransactionCloud = async function(attackerName, dmg, isCrit) {
+      if (!db || !isCloudParticipant || dmg <= 0) return;
+      try {
+        var ref = doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'config', 'boss_state');
+        await runTransaction(db, async function(tx) {
+          var snap = await tx.get(ref);
+          if (!snap.exists()) return;
+          var cur = snap.data();
+          var nextHp = Math.max(0, (Number(cur.currentHp) || 0) - dmg);
+          var ratio = cur.maxHp > 0 ? nextHp / cur.maxHp : 0;
+          var nextPhase = ratio <= 0.33 ? 3 : ratio <= 0.66 ? 2 : 1;
+          var nextData = Object.assign({}, cur, {
+            currentHp: nextHp,
+            phase: nextPhase,
+            totalHits: (Number(cur.totalHits) || 0) + 1,
+            lastAttackerName: attackerName,
+            lastDamage: dmg,
+            lastDamageAt: Date.now()
+          });
+          if (nextPhase > (cur.phase || 1)) nextData.bossCounterAttackAt = Date.now();
+          if (nextHp === 0 && !cur.defeatedAt) nextData.defeatedAt = Date.now();
+          tx.set(ref, stripUndefined(nextData));
+        });
+      } catch (e) {}
+    };
+    window.sendLiveReactionToCloud = async function(item) {
+      if (!db || !isCloudParticipant || !item || !item.deviceId) return;
+      try {
+        await setDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'live_reactions', item.deviceId), stripUndefined(Object.assign({}, item, { ownerUid: getUid() })));
+      } catch (e) {}
     };
   </script>
 </body>`;

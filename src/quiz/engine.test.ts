@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   aggregateTeamLeaderboard,
+  applyBossDamageToState,
+  applySurvivalOutcome,
+  applyWagerOutcome,
   buildCompletedClassSummary,
   buildCsvContent,
   buildUserQuizHistoryEntry,
@@ -11,11 +14,15 @@ import {
   cloneSharedPackToPersonalPack,
   computeAdminQuestionInsights,
   computeAdminStats,
+  computeBossDamage,
   computePlayerPerformanceStats,
   computeUserProfileStats,
+  computeWagerOptions,
+  createInitialBossState,
   createStartedSessionState,
   duplicateQuestionPack,
   evaluateAnswer,
+  evaluateEarnedBadges,
   extractJoinedRoomsFromHistory,
   filterCompletedClassSummaries,
   filterOwnedRooms,
@@ -26,17 +33,24 @@ import {
   generateDefaultRoomCode,
   generateQuestionPackShareCode,
   generateSafeDocId,
+  generateSmartHint,
   getAnswerSpeedBadge,
   getDebuffMilestones,
   getEffectiveParticipationMode,
+  getEffectiveQuestionTime,
   getEnabledPowerups,
+  getFeverMultiplier,
+  getGameplayModeLabel,
   getPowerupDisplaySpec,
   getSessionLockFlags,
   getSessionRemainingSeconds,
+  getShuffledMatchRightIndices,
+  getShuffledOrderQuestionIndices,
   getStreakRewardTarget,
   getVoyageProgressState,
   getWaitingReactions,
   grantPowerupToSlots,
+  isBlitzQuestion,
   isCloudParticipantUser,
   isFreeSessionMode,
   isFreshWaitingReaction,
@@ -50,21 +64,30 @@ import {
   isStreakRewardActive,
   isTeamParticipationAvailable,
   isVerifiedAccountUser,
+  isWagerQuestion,
   mergeCompletedClassSummaries,
   mergeLiveAndFinishedLeaderboard,
+  mergeUserLifetimeStats,
+  normalizeGameplayMode,
   parseClassGateInput,
   pickSabotageTarget,
   rollAllowedPowerup,
+  rollIslandPackageReward,
   rollIslandRewardPowerup,
   rollWeightedPowerup,
   sanitizeRoomCode,
   sanitizeShareCode,
   STALE_ACTIVE_PLAYER_MS,
   togglePowerupInList,
+  VOYAGE_ISLAND_THEMES,
 } from './engine';
 import { AVATAR_PRESETS, getAvatarPreset } from './avatars';
 import { buildQrSvgPath, generateQrMatrix } from './qrCode';
-import { ALL_POWERUP_IDS, DEFAULT_QUESTIONS } from './questions';
+import {
+  ALL_POWERUP_IDS,
+  BONUS_INTERACTIVE_QUESTIONS,
+  DEFAULT_QUESTIONS,
+} from './questions';
 import { generateGoogleSitesHtml } from './googleSitesExport';
 import {
   buildQuestionCsvTemplate,
@@ -607,6 +630,30 @@ test('generateGoogleSitesHtml embeds current questions, Voyage/Timer/Tornado par
   assert.ok(html.includes('signInAnonymously'));
   assert.ok(html.includes('signInWithPopup'));
 
+  // New gameplay modes, ORDER/MATCH, Fever/Hints/Wager/Blitz, Host-Paced, Live Reactions, Podium & Boss Raid parity
+  assert.ok(html.includes('survival-hearts-hud'));
+  assert.ok(html.includes('boss-raid-hud'));
+  assert.ok(html.includes('quiz-wager-picker'));
+  assert.ok(html.includes('quiz-blitz-banner'));
+  assert.ok(html.includes('btn-quiz-hint'));
+  assert.ok(html.includes('quiz-fever-badge'));
+  assert.ok(html.includes('quiz-live-reaction-bar'));
+  assert.ok(html.includes('admin-host-paced-panel'));
+  assert.ok(html.includes('BONUS_INTERACTIVE_QUESTIONS'));
+  assert.ok(html.includes('Susun Urutan (ORDER)'));
+  assert.ok(html.includes('Pasangkan Kartu (MATCH)'));
+  assert.ok(html.includes('applyBossDamageTransactionCloud'));
+  assert.ok(html.includes('sendLiveReactionToCloud'));
+  assert.ok(html.includes('anim-podium-rise'));
+  assert.ok(html.includes('anim-boss-hit'));
+  assert.ok(html.includes('resolveTradeWindMinigame'));
+  assert.ok(html.includes('rollIslandPackageReward'));
+  assert.ok(html.includes('buto_ijo'));
+  assert.ok(html.includes('naga_basuki'));
+  assert.ok(html.includes('kraken_jawa'));
+  assert.ok(html.includes('projector-boss-hud'));
+  assert.ok(html.includes('projector-podium'));
+
   assert.ok(!html.includes('className='));
   assert.ok(!html.includes('Publish &amp; Embed'));
   assert.ok(!html.includes('Publish & Embed'));
@@ -617,6 +664,38 @@ test('generateGoogleSitesHtml embeds current questions, Voyage/Timer/Tornado par
   assert.ok(scriptMatches.length >= 1);
   // Ensure the inline quiz script parses cleanly with zero SyntaxError
   new Function(scriptMatches[0][1]);
+
+  // Also verify Boss Raid / Survival / Host-Paced / Wager / Blitz settings embed cleanly
+  const bossHtml = generateGoogleSitesHtml(
+    DEFAULT_QUESTIONS,
+    {
+      allowReplay: false,
+      shuffleQuestions: true,
+      shuffleOptions: true,
+      questionLimit: 10,
+      compactMode: true,
+      adminPin: '9988',
+      quizDurationMinutes: 0,
+      gameplayMode: 'boss_raid',
+      startingLives: 3,
+      bossPresetId: 'naga_basuki',
+      hostPaced: true,
+      wagerEnabled: true,
+      blitzEnabled: true,
+      feverEnabled: true,
+      hintsPerGame: 2,
+      participationMode: 'solo',
+      showLiveLeaderboardToPlayers: true,
+      gamificationEnabled: true,
+    },
+    'BOSS8A'
+  );
+  assert.ok(bossHtml.includes('BOSS8A'));
+  assert.ok(bossHtml.includes('naga_basuki'));
+  assert.match(bossHtml, /"hostPaced":\s*true/);
+  const bossScripts = [...bossHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.ok(bossScripts.length >= 1);
+  new Function(bossScripts[0][1]);
 });
 
 test('generateDefaultRoomCode generates valid uppercase room codes', () => {
@@ -666,11 +745,13 @@ test('parseQuestionsImport handles comma CSV, Indonesian semicolon CSV, TSV past
   assert.equal(resTsv.questions.length, 1);
   assert.equal(resTsv.questions[0].answer, 1);
 
-  // 4. Template & round-trip export
+  // 4. Template & round-trip export (6 types: MC, TF, MS, TEXT, ORDER, MATCH)
   const tpl = buildQuestionCsvTemplate();
   const parsedTpl = parseQuestionsImport(tpl);
-  assert.equal(parsedTpl.questions.length, 4);
+  assert.equal(parsedTpl.questions.length, 6);
   assert.equal(parsedTpl.errors.length, 0);
+  assert.equal(parsedTpl.questions[4].type, 'ORDER');
+  assert.equal(parsedTpl.questions[5].type, 'MATCH');
 
   const exportedAll = exportQuestionsToCsv(DEFAULT_QUESTIONS);
   const reimported = parseQuestionsImport(exportedAll);
@@ -1182,3 +1263,175 @@ test('multi-account ownership check, share code helpers, cloning, profile stats,
   assert.equal(dupPack.questionCount, 2);
   assert.notEqual(dupPack.items, cloned.items);
 });
+
+test('ORDER & MATCH evaluation, shufflers, smart hints, and CSV/JSON round-trip work cleanly', () => {
+  const orderQ = BONUS_INTERACTIVE_QUESTIONS[0];
+  assert.equal(evaluateAnswer(orderQ, [0, 1, 2, 3]).isCorrect, true);
+  assert.equal(evaluateAnswer(orderQ, [1, 0, 2, 3]).isCorrect, false);
+  assert.equal(evaluateAnswer(orderQ, -1).userAnswerText, 'Tidak dijawab');
+
+  const shuffledOrder = getShuffledOrderQuestionIndices(4, () => 0.15);
+  assert.equal(shuffledOrder.length, 4);
+  assert.ok(!shuffledOrder.every((v, i) => v === i));
+
+  const matchQ = BONUS_INTERACTIVE_QUESTIONS[2];
+  assert.equal(evaluateAnswer(matchQ, [0, 1, 2, 3]).isCorrect, true);
+  assert.equal(evaluateAnswer(matchQ, [1, 0, 2, 3]).isCorrect, false);
+  const shuffledMatch = getShuffledMatchRightIndices(4, () => 0.2);
+  assert.equal(shuffledMatch.length, 4);
+
+  // Smart hints cover all 6 question types deterministically
+  assert.ok(generateSmartHint(DEFAULT_QUESTIONS[0]).length > 10);
+  assert.ok(generateSmartHint(DEFAULT_QUESTIONS[1]).length > 10);
+  assert.ok(generateSmartHint(DEFAULT_QUESTIONS[2]).length > 10);
+  assert.ok(generateSmartHint(DEFAULT_QUESTIONS[3]).length > 10);
+  assert.ok(generateSmartHint(orderQ).includes('Sumatera'));
+  assert.ok(generateSmartHint(matchQ).includes('Tongkonan'));
+
+  // JSON import & CSV export round-trip for BONUS_INTERACTIVE_QUESTIONS
+  const jsonText = JSON.stringify(BONUS_INTERACTIVE_QUESTIONS);
+  const resJson = parseQuestionsImport(jsonText);
+  assert.equal(resJson.format, 'json');
+  assert.equal(resJson.errors.length, 0);
+  assert.equal(resJson.questions.length, BONUS_INTERACTIVE_QUESTIONS.length);
+  assert.equal(resJson.questions[0].type, 'ORDER');
+  assert.equal(resJson.questions[2].type, 'MATCH');
+
+  const csvOut = exportQuestionsToCsv(BONUS_INTERACTIVE_QUESTIONS);
+  const resCsv = parseQuestionsImport(csvOut);
+  assert.equal(resCsv.errors.length, 0);
+  assert.equal(resCsv.questions.length, BONUS_INTERACTIVE_QUESTIONS.length);
+  assert.deepEqual(resCsv.questions[0].orderItems, orderQ.orderItems);
+  assert.deepEqual(resCsv.questions[2].matchPairs, matchQ.matchPairs);
+});
+
+test('Fever, Blitz, Wager, Boss Raid, Survival Battle Royale, Voyage themes, and Badges behave deterministically', () => {
+  assert.equal(normalizeGameplayMode('boss_raid'), 'boss_raid');
+  assert.equal(normalizeGameplayMode('survival'), 'survival');
+  assert.equal(normalizeGameplayMode('unknown'), 'classic');
+  assert.equal(getGameplayModeLabel('boss_raid'), 'Boss Raid Nusantara');
+
+  // Fever tiers & Blitz + Wager calculation
+  assert.equal(getFeverMultiplier(2, true).multiplier, 1);
+  assert.equal(getFeverMultiplier(3, true).multiplier, 1.5);
+  assert.equal(getFeverMultiplier(5, true).multiplier, 2);
+  assert.equal(getFeverMultiplier(6, false).multiplier, 1);
+
+  assert.equal(isBlitzQuestion(4, 10, null, { blitzEnabled: true }), true);
+  assert.equal(isBlitzQuestion(1, 10, { isBlitz: true }, { blitzEnabled: false }), true);
+  assert.equal(getEffectiveQuestionTime({ time: 30 }, true), 18);
+  assert.equal(getEffectiveQuestionTime({ time: 10 }, true), 8);
+
+  assert.equal(isWagerQuestion(5, 10, null, { wagerEnabled: true }), true);
+  const opts = computeWagerOptions(1000);
+  assert.deepEqual(opts.map((o) => o.amount), [0, 250, 500, 1000]);
+  assert.deepEqual(applyWagerOutcome(1000, 800, 500, true), { nextScore: 2300, delta: 1300 });
+  assert.deepEqual(applyWagerOutcome(1000, 0, 500, false), { nextScore: 500, delta: -500 });
+  assert.deepEqual(applyWagerOutcome(200, 0, 500, false), { nextScore: 0, delta: -200 });
+
+  // Blitz (2x) + Super Fever (2x) = 4x points
+  assert.equal(calculateEarnedPoints(true, 25, 25, false, false, 2, true), 4000);
+
+  // Boss Raid HP phases & counter-attack escalation
+  const boss0 = createInitialBossState('run-1', 'naga_basuki', 2, 10, 1000);
+  assert.equal(boss0.maxHp, 3750);
+  assert.equal(boss0.phase, 1);
+  const hitCrit = computeBossDamage(2000, 4, false);
+  assert.equal(hitCrit.isCrit, true);
+  assert.ok(hitCrit.damage > 800);
+  const bossMid = applyBossDamageToState(boss0, 'Budi', 1800, true, 2000);
+  assert.equal(bossMid.phase, 2);
+  assert.equal(bossMid.bossCounterAttackAt, 2000);
+  const bossDead = applyBossDamageToState(bossMid, 'Sari', 5000, true, 3000);
+  assert.equal(bossDead.currentHp, 0);
+  assert.equal(bossDead.defeatedAt, 3000);
+
+  // Survival 3 hearts + shield immunity + 4-streak heal
+  assert.deepEqual(applySurvivalOutcome(3, 3, false, true, 0), {
+    nextLives: 3,
+    lostLife: false,
+    healedLife: false,
+    eliminated: false,
+    shielded: true,
+  });
+  assert.deepEqual(applySurvivalOutcome(1, 3, false, false, 0), {
+    nextLives: 0,
+    lostLife: true,
+    healedLife: false,
+    eliminated: true,
+    shielded: false,
+  });
+  assert.deepEqual(applySurvivalOutcome(2, 3, true, false, 4), {
+    nextLives: 3,
+    lostLife: false,
+    healedLife: true,
+    eliminated: false,
+    shielded: false,
+  });
+
+  // Voyage 12 unique Nusantara island themes & package rewards
+  assert.equal(VOYAGE_ISLAND_THEMES.length, 12);
+  const cp60 = buildVoyageCheckpoints(60);
+  assert.equal(cp60.length, 12);
+  assert.equal(cp60[0].name, 'Pulau Rempah Maluku');
+  assert.equal(cp60[11].name, 'Pulau Harta Karun Nusantara');
+  assert.equal(rollIslandPackageReward('treasure').bonusPoints, 300);
+
+  // Badges & lifetime stats progression
+  const bossRecord: PlayerRecord = {
+    id: 'D1',
+    deviceId: 'D1',
+    name: 'Andi',
+    score: 3600,
+    correct: 5,
+    totalQuestions: 5,
+    livesLeft: 3,
+    damageDealt: 1850,
+    bestStreak: 5,
+    completedAt: '2026-12-03T00:00:00.000Z',
+    history: Array.from({ length: 5 }, (_, idx) => ({
+      questionIndex: idx,
+      question: `Q${idx + 1}`,
+      category: 'Wawasan Nusantara',
+      userAnswer: 'A',
+      correctAnswer: 'A',
+      isCorrect: true,
+      timeTaken: 3,
+      maxTime: 25,
+      pointsEarned: 900,
+      explanation: '',
+    })),
+  };
+  const badgeEval = evaluateEarnedBadges({
+    existingBadges: [],
+    record: bossRecord,
+    gameplayMode: 'boss_raid',
+    rank: 1,
+    totalParticipants: 4,
+    bossDefeated: true,
+    maxWagerWon: 400,
+    totalPacksCreated: 2,
+    now: 50_000,
+  });
+  assert.ok(badgeEval.newlyUnlocked.includes('first_voyage'));
+  assert.ok(badgeEval.newlyUnlocked.includes('speed_lightning'));
+  assert.ok(badgeEval.newlyUnlocked.includes('dragon_combo'));
+  assert.ok(badgeEval.newlyUnlocked.includes('perfect_accuracy'));
+  assert.ok(badgeEval.newlyUnlocked.includes('champion_rank1'));
+  assert.ok(badgeEval.newlyUnlocked.includes('boss_slayer'));
+  assert.ok(badgeEval.newlyUnlocked.includes('high_roller'));
+  assert.ok(badgeEval.newlyUnlocked.includes('question_architect'));
+
+  const stats = mergeUserLifetimeStats(undefined, {
+    record: bossRecord,
+    gameplayMode: 'boss_raid',
+    rank: 1,
+    bossDefeated: true,
+  });
+  assert.equal(stats.totalRuns, 1);
+  assert.equal(stats.totalWins, 1);
+  assert.equal(stats.bossesDefeated, 1);
+  assert.equal(stats.bestStreak, 5);
+  assert.equal(stats.totalDamageDealt, 1850);
+});
+

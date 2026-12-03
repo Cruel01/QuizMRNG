@@ -46,7 +46,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'uid', 'email', 'displayName', 'photoURL',
           'bio', 'institution', 'defaultAvatarId',
-          'role', 'lastRoomCode', 'updatedAt'
+          'role', 'lastRoomCode', 'badges', 'lifetimeStats', 'updatedAt'
         ]) &&
         data.uid == userId &&
         data.uid == request.auth.uid &&
@@ -57,6 +57,8 @@ service cloud.firestore {
         (!('institution' in data) || (data.institution is string && data.institution.size() <= 80)) &&
         (!('defaultAvatarId' in data) || (data.defaultAvatarId is string && data.defaultAvatarId.size() <= 32)) &&
         (!('lastRoomCode' in data) || (data.lastRoomCode is string && data.lastRoomCode.size() <= 20)) &&
+        (!('badges' in data) || (data.badges is list && data.badges.size() <= 40)) &&
+        (!('lifetimeStats' in data) || data.lifetimeStats is map) &&
         data.role in ['player', 'admin'] &&
         data.updatedAt is string && data.updatedAt.size() <= 64;
     }
@@ -71,7 +73,7 @@ service cloud.firestore {
         data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 80 &&
         data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
         (!('description' in data) || (data.description is string && data.description.size() <= 240)) &&
-        data.gameplayMode in ['classic', 'voyage'] &&
+        data.gameplayMode in ['classic', 'voyage', 'survival', 'boss_raid'] &&
         data.questionCount is number && data.questionCount >= 1 && data.questionCount <= 250 &&
         data.createdAt is number &&
         data.updatedAt is number;
@@ -128,7 +130,7 @@ service cloud.firestore {
           'id', 'ownerUid', 'roomCode', 'displayRoom', 'playerName', 'teamName',
           'avatarId', 'gameplayMode', 'score', 'correct', 'totalQuestions',
           'accuracyPct', 'bestStreak', 'avgTimeSec', 'rank', 'totalParticipants',
-          'history', 'completedAt', 'createdAt'
+          'damageDealt', 'survived', 'history', 'completedAt', 'createdAt'
         ]) &&
         data.id == recordId &&
         isValidId(data.id) &&
@@ -139,11 +141,13 @@ service cloud.firestore {
         data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 40 &&
         (!('teamName' in data) || (data.teamName is string && data.teamName.size() <= 40)) &&
         (!('avatarId' in data) || (data.avatarId is string && data.avatarId.size() <= 32)) &&
-        data.gameplayMode in ['classic', 'voyage'] &&
+        data.gameplayMode in ['classic', 'voyage', 'survival', 'boss_raid'] &&
         data.score is number && data.correct is number && data.totalQuestions is number &&
         data.accuracyPct is number && data.bestStreak is number && data.avgTimeSec is number &&
         (!('rank' in data) || data.rank is number) &&
         (!('totalParticipants' in data) || data.totalParticipants is number) &&
+        (!('damageDealt' in data) || data.damageDealt is number) &&
+        (!('survived' in data) || data.survived is bool) &&
         data.history is list && data.history.size() <= 250 &&
         data.completedAt is string && data.completedAt.size() <= 64 &&
         data.createdAt is number;
@@ -151,7 +155,11 @@ service cloud.firestore {
 
     function isValidRoomSession(data) {
       return data.keys().hasAll(['mode', 'runId', 'updatedAt']) &&
-        data.keys().hasOnly(['mode', 'runId', 'hostUid', 'updatedAt', 'startedAt', 'durationMinutes', 'endsAt', 'endedAt']) &&
+        data.keys().hasOnly([
+          'mode', 'runId', 'hostUid', 'updatedAt', 'startedAt',
+          'durationMinutes', 'endsAt', 'endedAt',
+          'hostPaced', 'syncQuestionIndex', 'syncPhase', 'syncQuestionStartedAt', 'syncQuestionEndsAt'
+        ]) &&
         data.mode in ['unconfigured', 'free_waiting', 'free', 'live_waiting', 'live_started', 'ended'] &&
         data.runId is string && data.runId.size() >= 1 && data.runId.size() <= 64 &&
         (!('hostUid' in data) || isValidId(data.hostUid)) &&
@@ -159,7 +167,12 @@ service cloud.firestore {
         (!('startedAt' in data) || data.startedAt is number) &&
         (!('durationMinutes' in data) || data.durationMinutes is number) &&
         (!('endsAt' in data) || data.endsAt is number) &&
-        (!('endedAt' in data) || data.endedAt is number);
+        (!('endedAt' in data) || data.endedAt is number) &&
+        (!('hostPaced' in data) || data.hostPaced is bool) &&
+        (!('syncQuestionIndex' in data) || data.syncQuestionIndex is number) &&
+        (!('syncPhase' in data) || data.syncPhase in ['question', 'reveal']) &&
+        (!('syncQuestionStartedAt' in data) || data.syncQuestionStartedAt is number) &&
+        (!('syncQuestionEndsAt' in data) || data.syncQuestionEndsAt is number);
     }
 
     function isValidRoomSettings(data) {
@@ -168,7 +181,9 @@ service cloud.firestore {
           'allowReplay', 'shuffleQuestions', 'shuffleOptions', 'questionLimit',
           'compactMode', 'adminPin', 'quizDurationMinutes', 'gameplayMode',
           'participationMode', 'showLiveLeaderboardToPlayers', 'gamificationEnabled',
-          'enabledPowerups', 'streakEnabled', 'milestoneDropsEnabled', 'updatedAt'
+          'enabledPowerups', 'streakEnabled', 'milestoneDropsEnabled',
+          'hostPaced', 'startingLives', 'wagerEnabled', 'blitzEnabled',
+          'hintsPerGame', 'feverEnabled', 'bossPresetId', 'updatedAt'
         ]) &&
         data.allowReplay is bool &&
         (!('shuffleQuestions' in data) || data.shuffleQuestions is bool) &&
@@ -177,13 +192,20 @@ service cloud.firestore {
         (!('compactMode' in data) || data.compactMode is bool) &&
         data.adminPin is string && data.adminPin.size() >= 1 && data.adminPin.size() <= 20 &&
         data.quizDurationMinutes is number &&
-        data.gameplayMode in ['classic', 'voyage'] &&
+        data.gameplayMode in ['classic', 'voyage', 'survival', 'boss_raid'] &&
         (!('participationMode' in data) || data.participationMode in ['solo', 'team', 'either']) &&
         (!('showLiveLeaderboardToPlayers' in data) || data.showLiveLeaderboardToPlayers is bool) &&
         (!('gamificationEnabled' in data) || data.gamificationEnabled is bool) &&
         (!('enabledPowerups' in data) || (data.enabledPowerups is list && data.enabledPowerups.size() <= 10)) &&
         (!('streakEnabled' in data) || data.streakEnabled is bool) &&
         (!('milestoneDropsEnabled' in data) || data.milestoneDropsEnabled is bool) &&
+        (!('hostPaced' in data) || data.hostPaced is bool) &&
+        (!('startingLives' in data) || data.startingLives is number) &&
+        (!('wagerEnabled' in data) || data.wagerEnabled is bool) &&
+        (!('blitzEnabled' in data) || data.blitzEnabled is bool) &&
+        (!('hintsPerGame' in data) || data.hintsPerGame is number) &&
+        (!('feverEnabled' in data) || data.feverEnabled is bool) &&
+        (!('bossPresetId' in data) || data.bossPresetId in ['buto_ijo', 'naga_basuki', 'kraken_jawa']) &&
         (!('updatedAt' in data) || data.updatedAt is number);
     }
 
@@ -196,7 +218,12 @@ service cloud.firestore {
 
     function isValidLeaderboardEntry(data) {
       return data.keys().hasAll(['id', 'deviceId', 'ownerUid', 'name', 'score', 'correct', 'totalQuestions', 'history', 'completedAt']) &&
-        data.keys().hasOnly(['id', 'deviceId', 'ownerUid', 'name', 'teamName', 'avatarId', 'score', 'correct', 'totalQuestions', 'history', 'completedAt']) &&
+        data.keys().hasOnly([
+          'id', 'deviceId', 'ownerUid', 'name', 'teamName', 'avatarId',
+          'score', 'correct', 'totalQuestions', 'livesLeft', 'maxLives',
+          'eliminated', 'damageDealt', 'bestStreak', 'badgesUnlocked',
+          'history', 'completedAt'
+        ]) &&
         data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
         isValidId(data.deviceId) &&
         isValidId(data.ownerUid) &&
@@ -204,6 +231,12 @@ service cloud.firestore {
         (!('teamName' in data) || (data.teamName is string && data.teamName.size() <= 40)) &&
         (!('avatarId' in data) || (data.avatarId is string && data.avatarId.size() <= 32)) &&
         data.score is number && data.correct is number && data.totalQuestions is number &&
+        (!('livesLeft' in data) || data.livesLeft is number) &&
+        (!('maxLives' in data) || data.maxLives is number) &&
+        (!('eliminated' in data) || data.eliminated is bool) &&
+        (!('damageDealt' in data) || data.damageDealt is number) &&
+        (!('bestStreak' in data) || data.bestStreak is number) &&
+        (!('badgesUnlocked' in data) || (data.badgesUnlocked is list && data.badgesUnlocked.size() <= 30)) &&
         data.history is list && data.history.size() <= 250 &&
         data.completedAt is string && data.completedAt.size() <= 64;
     }
@@ -223,7 +256,12 @@ service cloud.firestore {
 
     function isValidActiveEntry(data) {
       return data.keys().hasAll(['deviceId', 'ownerUid', 'name', 'mode', 'startedAt']) &&
-        data.keys().hasOnly(['deviceId', 'ownerUid', 'name', 'teamName', 'avatarId', 'mode', 'score', 'correct', 'currentQuestion', 'totalQuestions', 'startedAt', 'lastSeen']) &&
+        data.keys().hasOnly([
+          'deviceId', 'ownerUid', 'name', 'teamName', 'avatarId', 'mode',
+          'score', 'correct', 'currentQuestion', 'totalQuestions',
+          'livesLeft', 'maxLives', 'eliminated', 'damageDealt', 'streak', 'syncAnsweredIndex',
+          'startedAt', 'lastSeen'
+        ]) &&
         isValidId(data.deviceId) &&
         isValidId(data.ownerUid) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
@@ -234,8 +272,49 @@ service cloud.firestore {
         (!('correct' in data) || data.correct is number) &&
         (!('currentQuestion' in data) || data.currentQuestion is number) &&
         (!('totalQuestions' in data) || data.totalQuestions is number) &&
+        (!('livesLeft' in data) || data.livesLeft is number) &&
+        (!('maxLives' in data) || data.maxLives is number) &&
+        (!('eliminated' in data) || data.eliminated is bool) &&
+        (!('damageDealt' in data) || data.damageDealt is number) &&
+        (!('streak' in data) || data.streak is number) &&
+        (!('syncAnsweredIndex' in data) || data.syncAnsweredIndex is number) &&
         data.startedAt is number &&
         (!('lastSeen' in data) || data.lastSeen is number);
+    }
+
+    function isValidBossState(data) {
+      return data.keys().hasAll(['runId', 'bossId', 'bossName', 'maxHp', 'currentHp', 'phase', 'totalHits', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'runId', 'bossId', 'bossName', 'maxHp', 'currentHp', 'phase', 'totalHits',
+          'lastAttackerName', 'lastDamage', 'lastIsCrit', 'bossCounterAttackAt',
+          'defeatedAt', 'updatedAt'
+        ]) &&
+        data.runId is string && data.runId.size() >= 1 && data.runId.size() <= 64 &&
+        data.bossId in ['buto_ijo', 'naga_basuki', 'kraken_jawa'] &&
+        data.bossName is string && data.bossName.size() >= 1 && data.bossName.size() <= 60 &&
+        data.maxHp is number && data.maxHp >= 100 && data.maxHp <= 1000000 &&
+        data.currentHp is number && data.currentHp >= 0 && data.currentHp <= data.maxHp &&
+        data.phase in [1, 2, 3] &&
+        data.totalHits is number && data.totalHits >= 0 &&
+        (!('lastAttackerName' in data) || (data.lastAttackerName is string && data.lastAttackerName.size() <= 40)) &&
+        (!('lastDamage' in data) || data.lastDamage is number) &&
+        (!('lastIsCrit' in data) || data.lastIsCrit is bool) &&
+        (!('bossCounterAttackAt' in data) || data.bossCounterAttackAt is number) &&
+        (!('defeatedAt' in data) || data.defeatedAt is number) &&
+        data.updatedAt is number;
+    }
+
+    function isValidLiveReaction(data, reactionId) {
+      return data.keys().hasAll(['id', 'senderDeviceId', 'senderUid', 'senderName', 'kind', 'label', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'senderDeviceId', 'senderUid', 'senderName', 'kind', 'label', 'createdAt']) &&
+        data.id == reactionId &&
+        isValidId(data.id) &&
+        isValidId(data.senderDeviceId) &&
+        isValidId(data.senderUid) &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 40 &&
+        data.kind in ['cheer', 'fire', 'clap', 'shock', 'boss_alert'] &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 32 &&
+        data.createdAt is number;
     }
 
     function isValidSabotage(data) {
@@ -262,7 +341,7 @@ service cloud.firestore {
         (!('roomCode' in data) || (data.roomCode is string && data.roomCode.size() <= 20)) &&
         data.displayRoom is string && data.displayRoom.size() >= 1 && data.displayRoom.size() <= 32 &&
         data.runId is string && data.runId.size() >= 1 && data.runId.size() <= 64 &&
-        data.gameplayMode in ['classic', 'voyage'] &&
+        data.gameplayMode in ['classic', 'voyage', 'survival', 'boss_raid'] &&
         (!('durationMinutes' in data) || data.durationMinutes is number) &&
         (!('totalQuestions' in data) || data.totalQuestions is number) &&
         data.participantCount is number &&
@@ -297,7 +376,7 @@ service cloud.firestore {
         isValidUserProfile(incoming(), userId) &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'displayName', 'photoURL', 'bio', 'institution',
-          'defaultAvatarId', 'lastRoomCode', 'updatedAt', 'role'
+          'defaultAvatarId', 'lastRoomCode', 'badges', 'lifetimeStats', 'updatedAt', 'role'
         ]) &&
         incoming().uid == existing().uid &&
         (incoming().role == existing().role || isAdmin());
@@ -375,7 +454,8 @@ service cloud.firestore {
         allow update: if isSignedIn() && isValidId(appId) &&
           isValidRoomSession(incoming()) &&
           incoming().diff(existing()).affectedKeys().hasOnly([
-            'mode', 'runId', 'hostUid', 'updatedAt', 'startedAt', 'durationMinutes', 'endsAt', 'endedAt'
+            'mode', 'runId', 'hostUid', 'updatedAt', 'startedAt', 'durationMinutes', 'endsAt', 'endedAt',
+            'hostPaced', 'syncQuestionIndex', 'syncPhase', 'syncQuestionStartedAt', 'syncQuestionEndsAt'
           ]) &&
           (isAdmin() || ('hostUid' in existing() && existing().hostUid == request.auth.uid)) &&
           (!('hostUid' in existing()) || incoming().hostUid == existing().hostUid || isAdmin());
@@ -395,6 +475,26 @@ service cloud.firestore {
         allow create, update: if isSignedIn() && isValidId(appId) &&
           isValidQuestionBank(incoming()) &&
           (isAdmin() || isRoomHost(appId));
+        allow delete: if (isAdmin() || isRoomHost(appId)) && isValidId(appId);
+      }
+
+      match /config/boss_state {
+        allow get: if isCloudParticipant() && isValidId(appId);
+        allow create: if isSignedIn() && isValidId(appId) &&
+          isValidBossState(incoming()) &&
+          (isAdmin() || isRoomHost(appId));
+        allow update: if isCloudParticipant() && isValidId(appId) &&
+          isValidBossState(incoming()) &&
+          (
+            isAdmin() ||
+            isRoomHost(appId) ||
+            (
+              incoming().runId == existing().runId &&
+              incoming().maxHp == existing().maxHp &&
+              incoming().currentHp <= existing().currentHp &&
+              incoming().totalHits >= existing().totalHits
+            )
+          );
         allow delete: if (isAdmin() || isRoomHost(appId)) && isValidId(appId);
       }
 
@@ -449,6 +549,16 @@ service cloud.firestore {
           isValidSabotage(incoming()) &&
           incoming().attackerUid == request.auth.uid;
         allow delete: if isSignedIn() && isValidId(appId) && isValidId(targetId) &&
+          (isAdmin() || isRoomHost(appId));
+      }
+
+      match /live_reactions/{reactionId} {
+        allow get: if isCloudParticipant() && isValidId(appId) && isValidId(reactionId);
+        allow list: if isCloudParticipant() && isValidId(appId);
+        allow create, update: if isCloudParticipant() && isValidId(appId) && isValidId(reactionId) &&
+          isValidLiveReaction(incoming(), reactionId) &&
+          incoming().senderUid == request.auth.uid;
+        allow delete: if isSignedIn() && isValidId(appId) && isValidId(reactionId) &&
           (isAdmin() || isRoomHost(appId));
       }
 

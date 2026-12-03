@@ -13,6 +13,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import {
+  getGameplayModeLabel,
   getWaitingReactions,
   isFreshWaitingReaction,
 } from '../quiz/engine';
@@ -120,13 +121,13 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
           <span className="hidden sm:inline-flex items-center gap-1 text-slate-300">
             {isVoyage ? (
               <>
-                <Ship className="w-3.5 h-3.5 text-sky-300" /> Berlayar Harta
-                Karun
+                <Ship className="w-3.5 h-3.5 text-sky-300" /> {getGameplayModeLabel(gameplayMode)}
               </>
-            ) : isFreeWaiting ? (
-              'Kuis Mandiri'
             ) : (
-              'Kuis Klasik Serentak'
+              <>
+                {getGameplayModeLabel(gameplayMode)} ·{' '}
+                {isFreeWaiting ? 'Mandiri' : 'Serentak'}
+              </>
             )}
           </span>
         </div>

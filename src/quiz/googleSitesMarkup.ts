@@ -266,7 +266,7 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
           <div id="lobby-categories-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
           <div id="category-hint-drawer" class="hidden bg-[#0B1120] border border-[#23304C] rounded-xl px-4 py-3 text-xs text-slate-300 flex items-center justify-between gap-2">
             <span id="category-hint-text"></span>
-            <span class="text-[11px] text-slate-400 shrink-0 font-mono-num">MC · TF · MS · Isian</span>
+            <span class="text-[11px] text-slate-400 shrink-0 font-mono-num">MC · TF · MS · Isian · Urutan · Pasangan</span>
           </div>
         </div>
 
@@ -494,7 +494,9 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
           <span id="quiz-type-badge" class="text-slate-400 hidden sm:inline">Pilihan Ganda</span>
         </div>
 
-        <div class="flex items-center gap-3 shrink-0">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0">
+          <div id="survival-hearts-hud" class="hidden inline-flex items-center gap-1 rounded-lg bg-[#0B1120] border border-rose-400/40 px-2.5 py-1 text-xs font-extrabold text-rose-300" aria-label="Sisa nyawa hati"></div>
+          <div id="quiz-fever-badge" class="hidden inline-flex items-center gap-1 rounded-lg bg-amber-400/20 border border-amber-400/55 px-2.5 py-1 text-xs font-extrabold text-amber-200 anim-fever-pulse"></div>
           <div id="quiz-active-buffs" class="hidden flex items-center gap-2 text-xs font-bold"></div>
           <div id="quiz-timer-box" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold font-mono-num text-slate-300">
             <svg id="quiz-hourglass-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="w-4 h-4 text-amber-300 anim-hourglass-flip">
@@ -528,6 +530,19 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
 
       <!-- Roadmap Peta Pelayaran Harta Karun (Tampil di Mode Voyage) -->
       <div id="voyage-roadmap-box" class="hidden surface-card rounded-xl p-3.5 sm:px-4 space-y-2.5"></div>
+
+      <!-- HUD Boss Raid Nusantara -->
+      <div id="boss-raid-hud" class="hidden rounded-2xl border-2 border-rose-500/45 bg-gradient-to-br from-rose-950/55 via-[#131C31] to-[#0B1120] p-4 shadow-xl space-y-2.5"></div>
+
+      <!-- Banner Ronde Blitz & Mode Serentak -->
+      <div id="quiz-blitz-banner" class="hidden rounded-xl border border-amber-400/55 bg-gradient-to-r from-amber-500/20 via-rose-500/15 to-amber-500/20 px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-amber-100">
+        <span class="font-extrabold inline-flex items-center gap-1.5 text-amber-300">RONDE BLITZ CEPAT! · Poin 2x lipat &amp; waktu dipercepat!</span>
+        <span class="font-mono-num font-black px-2 py-0.5 rounded bg-amber-400 text-slate-950 shrink-0">2X SKOR</span>
+      </div>
+      <div id="quiz-host-paced-banner" class="hidden rounded-xl border border-sky-400/45 bg-sky-500/15 px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-sky-100">
+        <span class="font-bold">Mode Serentak Dikontrol Host · Soal disinkronkan langsung oleh Admin</span>
+        <span id="quiz-host-paced-phase" class="font-mono-num font-extrabold text-sky-300 shrink-0">Menjawab</span>
+      </div>
 
       <!-- Banner Debuff Puting Beliung -->
       <div id="tornado-banner" role="alert" class="hidden bg-rose-950/90 border border-rose-400/60 rounded-xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-rose-100 shadow-lg">
@@ -577,10 +592,20 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
           <div id="freeze-countdown-text" class="bg-sky-300 text-slate-950 font-extrabold px-4 py-1.5 rounded-lg text-xs sm:text-sm font-mono-num">Mencair dalam 4 detik...</div>
         </div>
 
-        <div class="flex items-center justify-between gap-2 mb-3 text-xs text-slate-400">
-          <span id="quiz-type-badge-mobile" class="sm:hidden">Pilihan Ganda</span>
-          <span id="quiz-kbd-hint" class="hidden sm:inline text-[11px] text-slate-500">Pintasan keyboard: tekan 1–4 / A–D</span>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs text-slate-400">
+          <div class="flex items-center gap-2">
+            <span id="quiz-type-badge-mobile" class="sm:hidden">Pilihan Ganda</span>
+            <span id="quiz-kbd-hint" class="hidden sm:inline text-[11px] text-slate-500">Pintasan keyboard: tekan 1–4 / A–D</span>
+          </div>
+          <button id="btn-quiz-hint" type="button" onclick="revealQuestionHint()" class="hidden arcade-btn inline-flex items-center gap-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/45 px-2.5 py-1 text-xs font-extrabold text-sky-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+            <span>Petunjuk (<span id="quiz-hints-left" class="font-mono-num">2</span>)</span>
+          </button>
         </div>
+
+        <div id="quiz-hint-drawer" class="hidden mb-4 rounded-xl border border-sky-400/40 bg-sky-500/10 px-3.5 py-2.5 text-xs text-sky-100"></div>
+
+        <!-- Panel Taruhan Poin (Opsional di Ronde Taruhan) -->
+        <div id="quiz-wager-picker" class="hidden mb-5 rounded-xl border-2 border-amber-400/50 bg-amber-400/10 p-3.5 sm:p-4 space-y-2.5"></div>
 
         <h2 id="question-text" class="text-lg sm:text-2xl font-bold leading-snug text-white mb-5"></h2>
 
@@ -604,6 +629,39 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
             Kirim Jawaban
           </button>
         </div>
+
+        <div id="quiz-host-paced-waiting-card" class="hidden mt-5 rounded-xl bg-sky-500/15 border border-sky-400/50 p-4 flex items-center gap-3 text-xs sm:text-sm text-sky-100">
+          <div>
+            <div class="font-extrabold text-white">Jawabanmu sudah terkunci!</div>
+            <p class="text-xs text-sky-200/90 mt-0.5">Menunggu Host / Admin membuka pembahasan dan nilai untuk seluruh peserta...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode Penonton Survival Battle Royale -->
+      <div id="survival-spectator-overlay" class="hidden rounded-2xl border-2 border-rose-500/50 bg-gradient-to-b from-rose-950/60 to-[#131C31] p-5 sm:p-6 text-center space-y-4">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-rose-300">Tereliminasi · Mode Penonton Survival</div>
+        <h3 id="spectator-title" class="text-xl sm:text-2xl font-extrabold text-white">Nyawamu Habis!</h3>
+        <p id="spectator-desc" class="text-xs sm:text-sm text-slate-300 max-w-md mx-auto">Skor akhirmu sudah diamankan. Kamu tetap bisa menyemangati peserta yang bertahan atau langsung melihat papan peringkat.</p>
+        <div class="flex flex-wrap items-center justify-center gap-2.5">
+          <button type="button" onclick="openLiveLeaderboardModal()" class="arcade-btn bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-amber-300 font-bold text-xs px-4 py-2.5 rounded-xl cursor-pointer">Pantau Klasemen Live</button>
+          <button type="button" onclick="finishQuiz()" class="arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-4 py-2.5 rounded-xl cursor-pointer">Lihat Papan Peringkat</button>
+        </div>
+      </div>
+
+      <!-- Bilah Reaksi & Sorakan Langsung -->
+      <div id="quiz-live-reaction-bar" class="surface-card rounded-xl px-3.5 py-2.5 space-y-2">
+        <div id="quiz-live-reaction-stream" class="hidden flex flex-wrap gap-1.5"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-slate-400">Sorakan Live:</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="sendLiveReaction('cheer')" class="arcade-btn px-2.5 py-1 rounded-lg bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-[11px] font-bold text-emerald-300 cursor-pointer">Semangat!</button>
+            <button type="button" onclick="sendLiveReaction('fire')" class="arcade-btn px-2.5 py-1 rounded-lg bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-[11px] font-bold text-amber-300 cursor-pointer">Panas!</button>
+            <button type="button" onclick="sendLiveReaction('clap')" class="arcade-btn px-2.5 py-1 rounded-lg bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-[11px] font-bold text-sky-300 cursor-pointer">Keren!</button>
+            <button type="button" onclick="sendLiveReaction('shock')" class="arcade-btn px-2.5 py-1 rounded-lg bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-[11px] font-bold text-fuchsia-300 cursor-pointer">Gokil!</button>
+            <button type="button" onclick="sendLiveReaction('boss_alert')" class="arcade-btn px-2.5 py-1 rounded-lg bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-[11px] font-bold text-rose-300 cursor-pointer">Serang!</button>
+          </div>
+        </div>
       </div>
 
       <!-- Popup Feedback & Pembahasan di Tengah Layar -->
@@ -620,7 +678,11 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
                 <span id="feedback-points" class="font-mono-num font-bold text-xs sm:text-sm text-amber-300 shrink-0"></span>
               </div>
             </div>
+            <div id="feedback-mechanics-badges" class="hidden mb-3 flex flex-wrap gap-2 text-xs font-bold"></div>
             <p id="feedback-explanation" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+            <div id="feedback-host-paced-wait" class="hidden mt-5 rounded-xl bg-[#0B1120] border border-[#23304C] py-3 px-4 text-center text-xs font-bold text-sky-300">
+              Menunggu Host melanjutkan ke soal berikutnya...
+            </div>
             <button id="btn-next-question" type="button" onclick="playPopClickFx(); nextQuestion()" class="arcade-btn mt-5 w-full bg-white hover:bg-slate-200 text-slate-950 font-extrabold text-sm sm:text-base py-3 rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer">
               Lanjut Soal Berikutnya
             </button>
@@ -657,6 +719,14 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
             class="arcade-btn p-2 rounded-lg bg-[#0B1120] border border-[#23304C] text-slate-200 hover:bg-slate-800 cursor-pointer">
           </button>
         </div>
+      </div>
+
+      <div id="lb-boss-outcome-banner" class="hidden relative z-10 rounded-xl border p-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div id="lb-boss-outcome-title" class="text-sm sm:text-base font-extrabold text-white"></div>
+          <p id="lb-boss-outcome-desc" class="text-xs text-slate-300 mt-0.5"></p>
+        </div>
+        <div id="lb-boss-my-damage" class="font-mono-num text-sm font-extrabold text-amber-300 shrink-0"></div>
       </div>
 
       <div id="lb-player-summary" class="hidden relative z-10 bg-[#0B1120] border border-amber-400/35 rounded-xl p-4 sm:p-5 mb-5 space-y-4">
@@ -845,6 +915,19 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
             <button id="btn-mode-reset" type="button" onclick="adminResetSessionMode()" class="px-4 py-2.5 rounded-lg text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 cursor-pointer whitespace-nowrap">Reset Mode</button>
           </div>
           <div id="admin-session-status-banner" class="bg-[#131C31] border border-[#23304C] rounded-lg px-4 py-3 text-xs text-slate-300"></div>
+          <div id="admin-host-paced-panel" class="hidden mt-4 pt-4 border-t border-[#23304C] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-0.5">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold text-sky-300">Kontrol Host-Paced Serentak</span>
+                <span id="admin-host-q-badge" class="px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/40 text-[11px] font-mono-num font-bold text-sky-200">Soal #1</span>
+              </div>
+              <p id="admin-host-phase-label" class="text-[11px] text-slate-400">Fase: Peserta Menjawab — Klik Buka Pembahasan setelah selesai menjawab.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button id="btn-host-reveal" type="button" onclick="adminRevealHostQuestion()" class="arcade-btn bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-3.5 py-2 rounded-lg cursor-pointer">Buka Pembahasan</button>
+              <button id="btn-host-advance" type="button" onclick="adminAdvanceHostQuestion()" class="arcade-btn bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs px-3.5 py-2 rounded-lg cursor-pointer">Lanjut Soal Berikutnya</button>
+            </div>
+          </div>
         </div>
 
         <!-- Ruang Tunggu & Monitor Live (2 Kolom Seimbang) -->
@@ -902,31 +985,88 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="bg-[#0B1120] border border-[#23304C] rounded-xl p-5 space-y-3">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-sm font-bold text-white">Mode Gameplay</span>
+              <span class="text-sm font-bold text-white">Mode Gameplay (4 Mode)</span>
               <span id="admin-voyage-island-badge" class="text-[11px] font-mono-num text-sky-300 font-bold"></span>
             </div>
             <div class="grid grid-cols-2 gap-2.5">
               <button id="btn-gameplay-classic" type="button" onclick="adminSetGameplayMode('classic')" class="px-3.5 py-2.5 rounded-lg text-xs font-bold border cursor-pointer bg-amber-400 text-slate-950 border-amber-300">Kuis Klasik</button>
               <button id="btn-gameplay-voyage" type="button" onclick="adminSetGameplayMode('voyage')" class="px-3.5 py-2.5 rounded-lg text-xs font-bold border cursor-pointer bg-[#131C31] text-slate-300 border-[#23304C]">Berlayar Harta Karun</button>
+              <button id="btn-gameplay-survival" type="button" onclick="adminSetGameplayMode('survival')" class="px-3.5 py-2.5 rounded-lg text-xs font-bold border cursor-pointer bg-[#131C31] text-slate-300 border-[#23304C]">Survival Battle Royale</button>
+              <button id="btn-gameplay-boss_raid" type="button" onclick="adminSetGameplayMode('boss_raid')" class="px-3.5 py-2.5 rounded-lg text-xs font-bold border cursor-pointer bg-[#131C31] text-slate-300 border-[#23304C]">Boss Raid Nusantara</button>
             </div>
             <p id="admin-gameplay-gamification-note" class="text-xs text-slate-400 leading-relaxed">
-              Pada mode Berlayar Harta Karun, setiap 5 soal kapal berlayar 3 langkah dan berlabuh di pulau minigame untuk meraih Buff atau Debuff.
+              Pilih gaya bermain kelas: Kuis Klasik, Pelayaran 12 Pulau, Survival 3 Nyawa Hati, atau Co-op Boss Raid Nusantara.
             </p>
+            <div id="admin-survival-lives-wrap" class="hidden pt-2 border-t border-[#23304C] space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-rose-300">Jumlah Nyawa Awal (Survival)</span>
+                <span id="admin-survival-lives-label" class="font-mono-num text-white font-bold">3 Hati</span>
+              </div>
+              <div class="flex gap-1.5">
+                <button type="button" data-lives-val="1" onclick="adminSetStartingLives(1)" class="flex-1 py-1.5 rounded-lg text-xs font-mono-num font-bold border bg-[#131C31] text-slate-300 border-[#23304C] cursor-pointer">1</button>
+                <button type="button" data-lives-val="2" onclick="adminSetStartingLives(2)" class="flex-1 py-1.5 rounded-lg text-xs font-mono-num font-bold border bg-[#131C31] text-slate-300 border-[#23304C] cursor-pointer">2</button>
+                <button type="button" data-lives-val="3" onclick="adminSetStartingLives(3)" class="flex-1 py-1.5 rounded-lg text-xs font-mono-num font-bold border bg-rose-500 text-white border-rose-400 cursor-pointer">3</button>
+                <button type="button" data-lives-val="4" onclick="adminSetStartingLives(4)" class="flex-1 py-1.5 rounded-lg text-xs font-mono-num font-bold border bg-[#131C31] text-slate-300 border-[#23304C] cursor-pointer">4</button>
+                <button type="button" data-lives-val="5" onclick="adminSetStartingLives(5)" class="flex-1 py-1.5 rounded-lg text-xs font-mono-num font-bold border bg-[#131C31] text-slate-300 border-[#23304C] cursor-pointer">5</button>
+              </div>
+            </div>
+            <div id="admin-boss-preset-wrap" class="hidden pt-2 border-t border-[#23304C] space-y-2">
+              <div class="text-xs font-bold text-rose-300">Pilih Bos Nusantara (Boss Raid Co-op)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button id="btn-boss-buto_ijo" type="button" onclick="adminSetBossPreset('buto_ijo')" class="p-2.5 rounded-lg text-left text-xs font-bold border bg-[#131C31] text-slate-200 border-[#23304C] cursor-pointer">Buto Ijo · 2200 HP</button>
+                <button id="btn-boss-naga_basuki" type="button" onclick="adminSetBossPreset('naga_basuki')" class="p-2.5 rounded-lg text-left text-xs font-bold border bg-rose-500 text-white border-rose-400 cursor-pointer">Naga Basuki · 2800 HP</button>
+                <button id="btn-boss-kraken_jawa" type="button" onclick="adminSetBossPreset('kraken_jawa')" class="p-2.5 rounded-lg text-left text-xs font-bold border bg-[#131C31] text-slate-200 border-[#23304C] cursor-pointer">Kraken Jawa · 3400 HP</button>
+              </div>
+            </div>
           </div>
 
-          <div id="admin-part-card" class="bg-[#0B1120] border border-[#23304C] rounded-xl p-5 space-y-3 transition-opacity">
-            <div class="flex items-center justify-between gap-2">
-              <div class="text-sm font-bold text-white">Kepesertaan (Solo / Tim)</div>
-              <span id="admin-part-scope-note" class="text-[11px] font-mono-num text-slate-400">Khusus Mode Berlayar</span>
+          <div class="space-y-4">
+            <div id="admin-part-card" class="bg-[#0B1120] border border-[#23304C] rounded-xl p-5 space-y-3 transition-opacity">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-sm font-bold text-white">Kepesertaan (Solo / Tim)</div>
+                <span id="admin-part-scope-note" class="text-[11px] font-mono-num text-slate-400">Khusus Mode Berlayar</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <button id="btn-part-mode-either" type="button" onclick="adminSetParticipationMode('either')" class="px-3 py-2.5 rounded-lg text-xs font-bold border cursor-pointer bg-emerald-400 text-slate-950 border-emerald-300">Bebas</button>
+                <button id="btn-part-mode-solo" type="button" onclick="adminSetParticipationMode('solo')" class="px-3 py-2.5 rounded-lg text-xs font-bold border cursor-pointer bg-[#131C31] text-slate-300 border-[#23304C]">Solo Saja</button>
+                <button id="btn-part-mode-team" type="button" onclick="adminSetParticipationMode('team')" class="px-3 py-2.5 rounded-lg text-xs font-bold border cursor-pointer bg-[#131C31] text-slate-300 border-[#23304C]">Tim Saja</button>
+              </div>
+              <p id="admin-part-desc" class="text-xs text-slate-400 leading-relaxed">
+                Saat memakai Kuis Klasik, seluruh peserta otomatis bermain individu dan pilihan Solo / Tim disembunyikan dari beranda.
+              </p>
             </div>
-            <div class="grid grid-cols-3 gap-2">
-              <button id="btn-part-mode-either" type="button" onclick="adminSetParticipationMode('either')" class="px-3 py-2.5 rounded-lg text-xs font-bold border cursor-pointer bg-emerald-400 text-slate-950 border-emerald-300">Bebas</button>
-              <button id="btn-part-mode-solo" type="button" onclick="adminSetParticipationMode('solo')" class="px-3 py-2.5 rounded-lg text-xs font-bold border cursor-pointer bg-[#131C31] text-slate-300 border-[#23304C]">Solo Saja</button>
-              <button id="btn-part-mode-team" type="button" onclick="adminSetParticipationMode('team')" class="px-3 py-2.5 rounded-lg text-xs font-bold border cursor-pointer bg-[#131C31] text-slate-300 border-[#23304C]">Tim Saja</button>
+
+            <div class="bg-[#0B1120] border border-[#23304C] rounded-xl p-5 space-y-2.5">
+              <div class="text-sm font-bold text-white">Mekanik Tambahan &amp; Ritme Kuis</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#131C31] border border-[#23304C] cursor-pointer text-xs">
+                  <span class="font-bold text-white">Mode Serentak (Host)</span>
+                  <input id="setting-host-paced" type="checkbox" onchange="adminToggleSetting('hostPaced', this.checked)" class="accent-sky-400 w-4 h-4 cursor-pointer">
+                </label>
+                <label class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#131C31] border border-[#23304C] cursor-pointer text-xs">
+                  <span class="font-bold text-white">Ronde Taruhan Poin</span>
+                  <input id="setting-wager-enabled" type="checkbox" onchange="adminToggleSetting('wagerEnabled', this.checked)" class="accent-amber-400 w-4 h-4 cursor-pointer">
+                </label>
+                <label class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#131C31] border border-[#23304C] cursor-pointer text-xs">
+                  <span class="font-bold text-white">Ronde Blitz Cepat 2x</span>
+                  <input id="setting-blitz-enabled" type="checkbox" onchange="adminToggleSetting('blitzEnabled', this.checked)" class="accent-amber-400 w-4 h-4 cursor-pointer">
+                </label>
+                <label class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#131C31] border border-[#23304C] cursor-pointer text-xs">
+                  <span class="font-bold text-white">Mode Fever Kombo</span>
+                  <input id="setting-fever-enabled" type="checkbox" onchange="adminToggleSetting('feverEnabled', this.checked)" class="accent-amber-400 w-4 h-4 cursor-pointer">
+                </label>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-1 text-xs">
+                <span class="font-bold text-slate-200">Kuota Tombol Petunjuk / Game</span>
+                <select id="setting-hints-per-game" onchange="adminSetHintsPerGame(this.value)" class="px-2.5 py-1.5 rounded-lg bg-[#131C31] border border-[#23304C] text-white font-mono-num font-bold text-xs">
+                  <option value="0">0 (Nonaktif)</option>
+                  <option value="1">1 Petunjuk</option>
+                  <option value="2">2 Petunjuk</option>
+                  <option value="3">3 Petunjuk</option>
+                  <option value="5">5 Petunjuk</option>
+                </select>
+              </div>
             </div>
-            <p id="admin-part-desc" class="text-xs text-slate-400 leading-relaxed">
-              Saat memakai Kuis Klasik, seluruh peserta otomatis bermain individu dan pilihan Solo / Tim disembunyikan dari beranda.
-            </p>
           </div>
         </div>
 
@@ -1134,6 +1274,9 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
             <p class="text-xs text-slate-400">Target streak &amp; milestone debuff otomatis menyesuaikan jumlah soal.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="playPopClickFx(); adminAddBonusInteractiveQuestions()" class="arcade-btn bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 font-bold text-xs sm:text-sm py-2.5 px-3.5 rounded-lg cursor-pointer whitespace-nowrap">
+              +4 Soal Urutan/Pasangan
+            </button>
             <button type="button" onclick="playPopClickFx(); openImportModal()" class="arcade-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-3.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
               Impor CSV / Excel
             </button>
@@ -1162,6 +1305,8 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
               <option value="TF">Benar/Salah (TF)</option>
               <option value="MS">Pilih Beberapa (MS)</option>
               <option value="TEXT">Isian Singkat (TEXT)</option>
+              <option value="ORDER">Susun Urutan (ORDER)</option>
+              <option value="MATCH">Pasangkan Kartu (MATCH)</option>
             </select>
           </div>
         </div>
@@ -1304,6 +1449,8 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
               <option value="TF">True or False</option>
               <option value="MS">Multiple Select</option>
               <option value="TEXT">Isian Singkat</option>
+              <option value="ORDER">Susun Urutan (ORDER)</option>
+              <option value="MATCH">Pasangkan Kartu (MATCH)</option>
             </select>
           </div>
           <div>
@@ -1357,6 +1504,28 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
           <label for="crud-answer-text" class="block text-xs font-semibold text-slate-300 mb-1">Kata Kunci Diterima (pisahkan koma)</label>
           <input id="crud-answer-text" type="text" placeholder="Contoh: jakarta, dki jakarta" class="w-full px-3.5 py-2 rounded-lg bg-white text-slate-950 text-xs font-semibold">
         </div>
+        <div id="crud-order-wrap" class="hidden">
+          <label for="crud-order-items" class="block text-xs font-semibold text-slate-300 mb-1">Daftar Item Urutan Benar (1 baris = 1 item, dari pertama ke terakhir, 2–6 item)</label>
+          <textarea id="crud-order-items" rows="4" placeholder="Sumatera&#10;Jawa&#10;Kalimantan&#10;Papua" class="w-full px-3.5 py-2 rounded-lg bg-white text-slate-950 text-xs font-semibold"></textarea>
+        </div>
+        <div id="crud-match-wrap" class="hidden">
+          <label for="crud-match-pairs" class="block text-xs font-semibold text-slate-300 mb-1">Pasangan Kartu Benar (format Kiri = Kanan, 1 baris = 1 pasangan, 2–6 pasangan)</label>
+          <textarea id="crud-match-pairs" rows="4" placeholder="Rumah Gadang = Sumatera Barat&#10;Joglo = Jawa Tengah &amp; DIY" class="w-full px-3.5 py-2 rounded-lg bg-white text-slate-950 text-xs font-semibold"></textarea>
+        </div>
+        <div>
+          <label for="crud-hint" class="block text-xs font-semibold text-slate-300 mb-1">Petunjuk Soal / Hint (Opsional)</label>
+          <input id="crud-hint" type="text" placeholder="Kosongkan untuk memakai petunjuk otomatis..." class="w-full px-3.5 py-2 rounded-lg bg-[#0B1120] border border-[#23304C] text-white text-xs">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex items-center gap-2 p-2.5 rounded-lg bg-[#0B1120] border border-[#23304C] cursor-pointer text-xs">
+            <input id="crud-is-wager" type="checkbox" class="accent-amber-400 w-4 h-4">
+            <span class="font-bold text-amber-200">Ronde Taruhan Poin</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-lg bg-[#0B1120] border border-[#23304C] cursor-pointer text-xs">
+            <input id="crud-is-blitz" type="checkbox" class="accent-amber-400 w-4 h-4">
+            <span class="font-bold text-sky-200">Ronde Blitz Cepat (2x)</span>
+          </label>
+        </div>
         <div>
           <label for="crud-explanation" class="block text-xs font-semibold text-slate-300 mb-1">Penjelasan / Pembahasan</label>
           <textarea id="crud-explanation" rows="2" placeholder="Penjelasan singkat jawaban benar..." class="w-full px-3.5 py-2 rounded-lg bg-white text-slate-950 text-xs font-medium"></textarea>
@@ -1394,7 +1563,7 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
         </button>
       </div>
       <div class="text-[11px] text-slate-400 bg-[#0B1120]/70 border border-[#23304C] rounded-lg px-3.5 py-2.5 leading-relaxed">
-        Urutan kolom: <code class="text-slate-200 font-mono-num">kategori, tipe, waktu, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban, pembahasan, gambar</code>. Kolom <strong class="text-slate-200">gambar</strong> bersifat opsional (URL).
+        Urutan kolom: <code class="text-slate-200 font-mono-num">kategori, tipe, waktu, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban, pembahasan, gambar, petunjuk, taruhan, blitz</code>. Tipe mendukung <strong class="text-slate-200">MC, TF, MS, TEXT, ORDER</strong> (isi jawaban urut dipisah <code class="text-amber-300">|</code>), dan <strong class="text-slate-200">MATCH</strong> (pasangan <code class="text-amber-300">Kiri=Kanan | Kiri2=Kanan2</code>).
       </div>
       <div>
         <label for="csv-import-textarea" class="block text-xs font-semibold text-slate-300 mb-1.5">Atau tempel isi CSV / salinan sel Excel &amp; Google Sheets di sini</label>
@@ -1516,11 +1685,14 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
         </div>
 
         <div class="lg:col-span-8 surface-card rounded-2xl p-6 flex flex-col space-y-4">
+          <div id="projector-boss-hud" class="hidden rounded-xl border border-rose-500/45 bg-rose-950/35 p-4 space-y-2"></div>
+          <div id="projector-podium" class="hidden grid grid-cols-3 gap-2.5 items-end"></div>
           <div class="flex items-center justify-between">
             <h3 class="text-lg sm:text-xl font-extrabold text-white">Klasemen Langsung (Top 8)</h3>
             <span id="projector-standings-subtitle" class="text-xs text-slate-400 font-mono-num">Menunggu peserta memulai...</span>
           </div>
           <div id="projector-standings-list" class="space-y-2.5 flex-1"></div>
+          <div id="projector-reactions-feed" class="hidden pt-2 border-t border-[#23304C] flex flex-wrap gap-1.5"></div>
         </div>
       </div>
     </div>
