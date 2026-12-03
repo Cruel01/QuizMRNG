@@ -15,9 +15,11 @@ import {
   Hourglass,
   KeyRound,
   Lock,
+  Maximize2,
   Pencil,
   Play,
   Plus,
+  QrCode,
   RotateCcw,
   Scissors,
   Search,
@@ -41,6 +43,7 @@ import {
   aggregateTeamLeaderboard,
   buildCsvContent,
   buildVoyageCheckpoints,
+  computeAdminQuestionInsights,
   computeAdminStats,
   filterFreshActivePlayers,
   filterQuestionsForAdmin,
@@ -53,6 +56,7 @@ import {
   getPowerupDisplaySpec,
   getSessionLockFlags,
   getStreakRewardTarget,
+  isFreshWaitingReaction,
   isGamificationActive,
   isSessionTimeExpired,
   mergeLiveAndFinishedLeaderboard,
@@ -60,6 +64,8 @@ import {
   sanitizeRoomCode,
   togglePowerupInList,
 } from '../quiz/engine';
+import { PlayerAvatarBadge } from './PlayerAvatarBadge';
+import { QrCodeSvg } from './QrCodeSvg';
 import { ALL_POWERUP_IDS, POWERUP_CATALOG } from '../quiz/questions';
 import {
   buildQuestionCsvTemplate,
@@ -200,6 +206,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [crudError, setCrudError] = useState('');
 
   const [copiedSitesHtml, setCopiedSitesHtml] = useState(false);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [projectorOpen, setProjectorOpen] = useState(false);
 
   // Bulk Import CSV / Spreadsheet Modal State
   const [importOpen, setImportOpen] = useState(false);
@@ -239,6 +247,50 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     () => computeAdminStats(sortedLeaderboard, questions),
     [sortedLeaderboard, questions]
   );
+
+  const questionInsights = useMemo(
+    () =>
+      computeAdminQuestionInsights(
+        stats.questionStats,
+        sortedLeaderboard,
+        questions
+      ),
+    [stats.questionStats, sortedLeaderboard, questions]
+  );
+
+  const projectorStandings = useMemo(
+    () =>
+      mergeLiveAndFinishedLeaderboard(
+        sortedLeaderboard,
+        freshActivePlayers,
+        questions.length
+      ),
+    [sortedLeaderboard, freshActivePlayers, questions.length]
+  );
+
+  const roomInviteUrl = useMemo(() => {
+    const clean = sanitizeRoomCode(roomDraft || roomCode);
+    try {
+      const url = new URL(window.location.href);
+      if (clean) url.searchParams.set('room', clean);
+      else url.searchParams.delete('room');
+      return url.toString();
+    } catch {
+      return clean ? `?room=${clean}` : '?';
+    }
+  }, [roomCode, roomDraft]);
+
+  useEffect(() => {
+    if (!projectorOpen && !qrModalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setProjectorOpen(false);
+        setQrModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [projectorOpen, qrModalOpen]);
 
   const lockFlags = useMemo(
     () =>
@@ -636,6 +688,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            data-testid="open-projector-btn"
+            onClick={() => {
+              playPopClickFx();
+              setProjectorOpen(true);
+            }}
+            className="arcade-btn bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-3.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Maximize2 className="w-4 h-4" /> Mode Proyektor
+          </button>
+          <button
+            type="button"
             onClick={() => {
               playPopClickFx();
               handleExportCsv();
@@ -735,16 +798,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </span>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  playPopClickFx();
-                  handleCopyRoomLink();
-                }}
-                className="bg-[#0B1120] hover:bg-slate-800 text-slate-200 border border-[#23304C] font-bold text-xs px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <Copy className="w-3.5 h-3.5" /> Salin Link Ruang
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="open-qr-btn"
+                  onClick={() => {
+                    playPopClickFx();
+                    setQrModalOpen(true);
+                  }}
+                  className="bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/35 font-bold text-xs px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <QrCode className="w-3.5 h-3.5" /> QR Code
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playPopClickFx();
+                    handleCopyRoomLink();
+                  }}
+                  className="bg-[#0B1120] hover:bg-slate-800 text-slate-200 border border-[#23304C] font-bold text-xs px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <Copy className="w-3.5 h-3.5" /> Salin Link Ruang
+                </button>
+              </div>
             </div>
 
             <p className="text-xs text-slate-400 mb-3 leading-relaxed">
@@ -2163,6 +2239,54 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           </div>
 
+          {/* Sorotan Soal Paling Sulit & Tercepat Dijawab */}
+          {(questionInsights.hardestQuestion ||
+            questionInsights.fastestQuestion) && (
+            <div
+              data-testid="admin-question-insights"
+              className="grid grid-cols-1 md:grid-cols-2 gap-3"
+            >
+              {questionInsights.hardestQuestion && (
+                <div className="bg-[#0B1120] border border-rose-400/35 rounded-xl p-4">
+                  <div className="flex items-center justify-between gap-2 text-xs mb-1">
+                    <span className="font-extrabold text-rose-300">
+                      Soal Paling Sulit · #{questionInsights.hardestQuestion.index + 1}
+                    </span>
+                    <span className="font-mono-num font-bold text-rose-300">
+                      {questionInsights.hardestQuestion.accuracyPct}% tepat
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm font-semibold text-white line-clamp-2">
+                    {questionInsights.hardestQuestion.question}
+                  </p>
+                  <div className="text-[11px] text-slate-400 mt-1">
+                    {questionInsights.hardestQuestion.category} ·{' '}
+                    {questionInsights.hardestQuestion.answeredCount} jawaban tercatat
+                  </div>
+                </div>
+              )}
+
+              {questionInsights.fastestQuestion && (
+                <div className="bg-[#0B1120] border border-sky-400/35 rounded-xl p-4">
+                  <div className="flex items-center justify-between gap-2 text-xs mb-1">
+                    <span className="font-extrabold text-sky-300">
+                      Soal Tercepat Dijawab · #{questionInsights.fastestQuestion.index + 1}
+                    </span>
+                    <span className="font-mono-num font-bold text-sky-300">
+                      Rata-rata {questionInsights.fastestQuestion.avgTimeSec} dtk
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm font-semibold text-white line-clamp-2">
+                    {questionInsights.fastestQuestion.question}
+                  </p>
+                  <div className="text-[11px] text-slate-400 mt-1">
+                    {questionInsights.fastestQuestion.category}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Ketepatan Per Soal */}
           <div>
             <h3 className="text-sm font-bold text-white mb-3">
@@ -2240,9 +2364,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           #{idx + 1}
                         </td>
                         <td className="py-3 px-4 font-bold text-white">
-                          <div>{p.name}</div>
+                          <div className="flex items-center gap-2">
+                            <PlayerAvatarBadge
+                              avatarId={p.avatarId}
+                              gameplayMode={settings.gameplayMode}
+                              size="xs"
+                            />
+                            <span>{p.name}</span>
+                          </div>
                           {p.teamName && (
-                            <div className="text-[11px] text-sky-300 font-semibold">
+                            <div className="text-[11px] text-sky-300 font-semibold mt-0.5">
                               Tim {p.teamName}
                             </div>
                           )}
@@ -3296,6 +3427,267 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               >
                 Batal
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Modal QR Code Undangan Ruangan */}
+      {qrModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="QR Code Undangan Ruangan"
+          data-testid="qr-code-modal"
+          onClick={() => setQrModalOpen(false)}
+          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#131C31] border border-[#23304C] rounded-2xl p-6 max-w-sm w-full shadow-2xl text-center space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-extrabold text-white">
+                <QrCode className="w-4 h-4 text-amber-300" />
+                <span>QR Code Undangan Kelas</span>
+              </div>
+              <button
+                type="button"
+                aria-label="Tutup QR Code"
+                onClick={() => setQrModalOpen(false)}
+                className="p-1.5 rounded-lg bg-[#0B1120] border border-[#23304C] text-slate-300 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex justify-center">
+              <QrCodeSvg value={roomInviteUrl} size={216} />
+            </div>
+
+            <div className="bg-[#0B1120] border border-[#23304C] rounded-xl px-3.5 py-2.5 text-left space-y-1">
+              <div className="text-[11px] text-slate-400">
+                Kode Kelas Aktif:{' '}
+                <strong className="font-mono-num text-sky-300">
+                  {sanitizeRoomCode(roomDraft || roomCode)
+                    ? `#${sanitizeRoomCode(roomDraft || roomCode)}`
+                    : 'UMUM'}
+                </strong>
+              </div>
+              <div className="text-[11px] font-mono text-slate-300 break-all">
+                {roomInviteUrl}
+              </div>
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  playPopClickFx();
+                  handleCopyRoomLink();
+                }}
+                className="flex-1 bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs py-2.5 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Copy className="w-3.5 h-3.5" /> Salin Link
+              </button>
+              <button
+                type="button"
+                onClick={() => setQrModalOpen(false)}
+                className="bg-[#0B1120] hover:bg-slate-800 text-white font-semibold text-xs px-4 py-2.5 rounded-xl border border-[#23304C] cursor-pointer"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Layar Penuh Mode Proyektor untuk Ditampilkan di Depan Kelas */}
+      {projectorOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mode Proyektor Kelas"
+          data-testid="projector-overlay"
+          className="fixed inset-0 z-50 bg-[#0B1120] text-slate-100 p-5 sm:p-8 overflow-y-auto"
+        >
+          <div className="max-w-6xl mx-auto space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#23304C] pb-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="px-3 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-300 font-mono-num font-extrabold text-sm">
+                  {roomCode ? `KELAS #${roomCode}` : 'KELAS UMUM'}
+                </span>
+                <span className="text-sm sm:text-base font-bold text-white">
+                  {sessionMode === 'live_waiting'
+                    ? 'Ruang Tunggu Live · Menunggu Start'
+                    : sessionMode === 'live_started'
+                      ? 'Sesi Live Sedang Berlangsung'
+                      : sessionMode === 'free_waiting'
+                        ? 'Mode Bebas Siap · Menunggu Start'
+                        : sessionMode === 'free'
+                          ? 'Mode Bebas Aktif'
+                          : sessionMode === 'ended'
+                            ? 'Sesi Telah Diakhiri'
+                            : 'Menunggu Admin Memilih Mode'}
+                </span>
+                {(sessionMode === 'free' || sessionMode === 'live_started') &&
+                  typeof sessionRemainingSeconds === 'number' && (
+                    <span className="px-3 py-1 rounded-lg bg-amber-400/15 border border-amber-400/40 text-amber-200 font-mono-num text-sm font-extrabold">
+                      Sisa: {formatRemainingTimePhrase(sessionRemainingSeconds)}
+                    </span>
+                  )}
+              </div>
+
+              <button
+                type="button"
+                data-testid="close-projector-btn"
+                onClick={() => setProjectorOpen(false)}
+                className="bg-[#131C31] hover:bg-slate-800 border border-[#23304C] text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <X className="w-4 h-4" /> Keluar Mode Proyektor
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Kolom Kiri: QR Join & Kode Kelas */}
+              <div className="lg:col-span-4 bg-[#131C31] border border-[#23304C] rounded-2xl p-6 text-center space-y-4">
+                <div className="text-xs font-bold uppercase tracking-widest text-amber-300">
+                  Pindai untuk Gabung Kuis
+                </div>
+                <div className="flex justify-center">
+                  <QrCodeSvg value={roomInviteUrl} size={236} />
+                </div>
+                <div>
+                  <div className="text-xs text-slate-400">Kode Kelas</div>
+                  <div className="text-3xl font-mono-num font-extrabold text-sky-300 tracking-wider mt-0.5">
+                    {roomCode || 'UMUM'}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#23304C] text-left">
+                  <div className="rounded-xl bg-[#0B1120] border border-[#23304C] p-3">
+                    <div className="text-[11px] text-slate-400">Standby</div>
+                    <div className="font-mono-num text-xl font-extrabold text-amber-300">
+                      {waitingPlayers.length}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[#0B1120] border border-[#23304C] p-3">
+                    <div className="text-[11px] text-slate-400">Bermain / Selesai</div>
+                    <div className="font-mono-num text-xl font-extrabold text-emerald-400">
+                      {projectorStandings.length}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Kolom Kanan: Ruang Tunggu & Klasemen Langsung */}
+              <div className="lg:col-span-8 space-y-5">
+                <div className="bg-[#131C31] border border-[#23304C] rounded-2xl p-5">
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <h3 className="text-base font-extrabold text-white inline-flex items-center gap-2">
+                      <Users className="w-4 h-4 text-sky-400" />
+                      <span>Peserta di Ruang Tunggu ({waitingPlayers.length})</span>
+                    </h3>
+                  </div>
+                  {waitingPlayers.length === 0 ? (
+                    <p className="text-xs text-slate-400 py-3">
+                      Belum ada peserta standby di ruang tunggu.
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2 max-h-44 overflow-y-auto">
+                      {waitingPlayers.map((p) => {
+                        const freshReaction = isFreshWaitingReaction(p)
+                          ? p.reaction
+                          : null;
+                        return (
+                          <span
+                            key={p.deviceId}
+                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0B1120] border border-[#23304C] text-sm font-bold text-white"
+                          >
+                            <PlayerAvatarBadge
+                              avatarId={p.avatarId}
+                              gameplayMode={settings.gameplayMode}
+                              size="xs"
+                            />
+                            <span>
+                              {p.name}
+                              {p.teamName ? ` · ${p.teamName}` : ''}
+                            </span>
+                            {freshReaction && (
+                              <span className="px-1.5 py-0.5 rounded bg-sky-400/20 border border-sky-400/35 text-[11px] text-sky-200 font-extrabold">
+                                {freshReaction}
+                              </span>
+                            )}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <div className="bg-[#131C31] border border-[#23304C] rounded-2xl p-5">
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <h3 className="text-base font-extrabold text-white inline-flex items-center gap-2">
+                      <Trophy className="w-4 h-4 text-amber-400" />
+                      <span>Klasemen Langsung (Top 8)</span>
+                    </h3>
+                    <span className="text-xs font-mono-num text-slate-400">
+                      {questions.length} Soal ·{' '}
+                      {settings.gameplayMode === 'voyage'
+                        ? 'Mode Berlayar'
+                        : 'Mode Klasik'}
+                    </span>
+                  </div>
+
+                  {projectorStandings.length === 0 ? (
+                    <p className="text-xs text-slate-400 py-4 text-center">
+                      Klasemen akan otomatis muncul begitu peserta mulai menjawab soal.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-[#23304C]/70">
+                      {projectorStandings.slice(0, 8).map((row, idx) => (
+                        <div
+                          key={row.deviceId || idx}
+                          className="py-2.5 flex items-center justify-between gap-3"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span
+                              className={`w-7 text-center font-mono-num font-extrabold text-sm ${
+                                idx === 0
+                                  ? 'text-amber-300'
+                                  : idx === 1
+                                    ? 'text-slate-200'
+                                    : idx === 2
+                                      ? 'text-amber-500'
+                                      : 'text-slate-400'
+                              }`}
+                            >
+                              #{idx + 1}
+                            </span>
+                            <PlayerAvatarBadge
+                              avatarId={row.avatarId}
+                              gameplayMode={settings.gameplayMode}
+                              size="sm"
+                            />
+                            <div className="min-w-0">
+                              <div className="font-bold text-sm sm:text-base text-white truncate">
+                                {row.name}
+                                {row.teamName ? ` · Tim ${row.teamName}` : ''}
+                              </div>
+                              <div className="text-[11px] font-mono-num text-slate-400">
+                                {row.status === 'finished'
+                                  ? `Selesai · ${row.correct}/${row.totalQuestions} benar`
+                                  : `Soal ${row.currentQuestion}/${row.totalQuestions}`}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="font-mono-num font-extrabold text-base sm:text-lg text-amber-400 shrink-0">
+                            {row.score}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         </div>

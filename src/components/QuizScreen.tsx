@@ -19,6 +19,7 @@ import {
   VolumeX,
   X,
   Zap,
+  ZoomIn,
 } from 'lucide-react';
 import { ALL_POWERUP_IDS } from '../quiz/questions';
 import {
@@ -27,6 +28,7 @@ import {
   getPowerupDisplaySpec,
   getStreakRewardTarget,
   sanitizeImageUrl,
+  type AnswerSpeedBadge,
 } from '../quiz/engine';
 import { playPopClickFx } from '../quiz/soundFx';
 import type {
@@ -46,6 +48,7 @@ export interface QuestionFeedbackState {
   correctAnswer: string;
   pointsEarned: number;
   explanation: string;
+  speedBadge?: AnswerSpeedBadge | null;
 }
 
 interface QuizScreenProps {
@@ -61,6 +64,8 @@ interface QuizScreenProps {
   gameplayMode: GameplayMode;
   voyageProgress: VoyageProgressState | null;
   teamName?: string;
+  avatarId?: string;
+  sabotageTarget?: { deviceId: string; name: string; score: number } | null;
   activePlayers: ActivePlayer[];
   selfDeviceId: string;
   showLiveLeaderboardToPlayers: boolean;
@@ -145,6 +150,8 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
   gameplayMode,
   voyageProgress,
   teamName,
+  avatarId,
+  sabotageTarget = null,
   activePlayers,
   selfDeviceId,
   showLiveLeaderboardToPlayers,
@@ -183,11 +190,13 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
 }) => {
   const textInputRef = useRef<HTMLInputElement | null>(null);
   const [imgError, setImgError] = useState(false);
+  const [imageZoomOpen, setImageZoomOpen] = useState(false);
 
   const safeImgUrl = sanitizeImageUrl(question.imageUrl);
 
   useEffect(() => {
     setImgError(false);
+    setImageZoomOpen(false);
   }, [questionIndex, safeImgUrl]);
 
   useEffect(() => {
@@ -198,11 +207,19 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
   }, [questionIndex, question.type, feedback, isFrozen]);
 
   // Keyboard shortcuts:
+  // - Escape closes zoomed question image
   // - MC / TF: 1-4 or A-D picks & submits immediately
   // - MS: 1-4 or A-D toggles option; Enter submits when >= 1 selected
   // - Feedback shown: Enter goes to next question
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (imageZoomOpen) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          setImageZoomOpen(false);
+        }
+        return;
+      }
       if (isFrozen) return;
       const target = e.target as HTMLElement | null;
       const isTyping =
@@ -262,6 +279,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
   }, [
     eliminatedIndices,
     feedback,
+    imageZoomOpen,
     isFrozen,
     onNextQuestion,
     onSelectSingle,
@@ -469,6 +487,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           answeredCount={answeredCount}
           totalQuestions={totalQuestions}
           teamName={teamName}
+          avatarId={avatarId}
           activePlayers={activePlayers}
           selfDeviceId={selfDeviceId}
         />
@@ -689,6 +708,13 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                         </span>
                         <span className="text-slate-300">{spec.shortEffect}</span>
                       </div>
+                      {!isBuff && (
+                        <div className="mt-1 text-[11px] font-semibold text-rose-200/90 truncate">
+                          {sabotageTarget
+                            ? `Target: ${sabotageTarget.name} (${sabotageTarget.score} poin)`
+                            : 'Mode Solo: +100 poin bonus'}
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -827,11 +853,19 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           {question.question}
         </h2>
 
-        {/* Opsional Gambar Pendukung Soal */}
+        {/* Opsional Gambar Pendukung Soal + Klik untuk Perbesar */}
         {safeImgUrl && (
           <div className="mb-5">
             {!imgError ? (
-              <div className="rounded-xl overflow-hidden border border-[#23304C] bg-[#0B1120] max-h-60 flex items-center justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  playPopClickFx();
+                  setImageZoomOpen(true);
+                }}
+                aria-label="Perbesar ilustrasi soal"
+                className="group relative w-full rounded-xl overflow-hidden border border-[#23304C] hover:border-sky-400/60 bg-[#0B1120] max-h-60 flex items-center justify-center cursor-zoom-in transition"
+              >
                 <img
                   src={safeImgUrl}
                   alt={`Ilustrasi soal ${questionIndex + 1}`}
@@ -839,7 +873,10 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                   onError={() => setImgError(true)}
                   className="max-h-60 w-auto object-contain mx-auto"
                 />
-              </div>
+                <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg bg-slate-950/85 border border-slate-700/80 px-2.5 py-1 text-[11px] font-semibold text-slate-200 group-hover:text-sky-300">
+                  <ZoomIn className="w-3.5 h-3.5" /> Perbesar
+                </span>
+              </button>
             ) : (
               <div className="rounded-xl border border-dashed border-[#23304C] bg-[#0B1120] p-4 flex items-center justify-center gap-2 text-xs text-slate-400">
                 <ImageOff className="w-4 h-4 text-slate-500" />
@@ -1057,9 +1094,26 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                           : `Kurang Tepat (Jawaban: ${feedback.correctAnswer})`}
                     </h3>
                   </div>
-                  <span className="font-mono-num font-bold text-xs sm:text-sm text-amber-300 shrink-0">
-                    +{feedback.pointsEarned} poin
-                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {feedback.isCorrect && feedback.speedBadge && (
+                      <span
+                        data-testid="feedback-speed-badge"
+                        className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-extrabold border ${
+                          feedback.speedBadge.tier === 'lightning'
+                            ? 'bg-amber-400/20 border-amber-400/50 text-amber-200'
+                            : feedback.speedBadge.tier === 'fast'
+                              ? 'bg-sky-400/20 border-sky-400/45 text-sky-200'
+                              : 'bg-emerald-400/15 border-emerald-400/40 text-emerald-200'
+                        }`}
+                      >
+                        <Zap className="w-3 h-3" />
+                        {feedback.speedBadge.label}
+                      </span>
+                    )}
+                    <span className="font-mono-num font-bold text-xs sm:text-sm text-amber-300">
+                      +{feedback.pointsEarned} poin
+                    </span>
+                  </div>
                 </div>
 
                 <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
@@ -1085,6 +1139,50 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                 </button>
               </div>
             </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Lightbox Perbesar Ilustrasi Soal */}
+      <AnimatePresence>
+        {imageZoomOpen && safeImgUrl && !imgError && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Ilustrasi soal ${questionIndex + 1} diperbesar`}
+            onClick={() => setImageZoomOpen(false)}
+            className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative max-w-4xl w-full bg-[#0B1120] border border-[#23304C] rounded-2xl p-3 sm:p-4 shadow-2xl"
+            >
+              <div className="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-[#23304C]">
+                <span className="text-xs font-bold text-slate-300">
+                  Ilustrasi Soal {questionIndex + 1} · {question.category}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setImageZoomOpen(false)}
+                  aria-label="Tutup pratinjau gambar"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#131C31] hover:bg-slate-800 border border-[#23304C] px-2.5 py-1 text-xs font-bold text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" /> Tutup
+                </button>
+              </div>
+              <div className="max-h-[76vh] flex items-center justify-center overflow-auto">
+                <img
+                  src={safeImgUrl}
+                  alt={`Ilustrasi soal ${questionIndex + 1} ukuran penuh`}
+                  referrerPolicy="no-referrer"
+                  className="max-h-[74vh] w-auto object-contain rounded-lg"
+                />
+              </div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

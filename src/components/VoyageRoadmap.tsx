@@ -1,5 +1,6 @@
 import React from 'react';
 import { Anchor, Compass, Flag, MapPin, Users, Wind } from 'lucide-react';
+import { getAvatarPreset } from '../quiz/avatars';
 import type { ActivePlayer, VoyageProgressState } from '../quiz/types';
 
 interface VoyageRoadmapProps {
@@ -7,6 +8,7 @@ interface VoyageRoadmapProps {
   answeredCount: number;
   totalQuestions: number;
   teamName?: string;
+  avatarId?: string;
   activePlayers: ActivePlayer[];
   selfDeviceId: string;
 }
@@ -19,9 +21,11 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
   answeredCount,
   totalQuestions,
   teamName,
+  avatarId,
   activePlayers,
   selfDeviceId,
 }) => {
+  const sailPreset = getAvatarPreset(avatarId);
   const {
     checkpoints,
     completedIslands,
@@ -257,19 +261,19 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
                 strokeLinecap="round"
               />
               {/* Pennant */}
-              <path d="M18 5 L 24 7 L 18 9 Z" fill="#38bdf8" />
+              <path d="M18 5 L 24 7 L 18 9 Z" fill={sailPreset.sailColor} />
               {/* Billowing main sail */}
               <g className="anim-sail-billow" style={{ transformOrigin: '18px 14px' }}>
                 <path
                   d="M19 8 Q 29 13 27 21 L 19 21 Z"
-                  fill="#fbbf24"
-                  stroke="#fef3c7"
+                  fill={sailPreset.sailColor}
+                  stroke={sailPreset.trimColor}
                   strokeWidth="0.7"
                 />
                 <path
                   d="M17 10 Q 10 15 11 21 L 17 21 Z"
-                  fill="#f59e0b"
-                  fillOpacity="0.92"
+                  fill={sailPreset.trimColor}
+                  fillOpacity="0.9"
                 />
               </g>
               {/* Wooden hull */}

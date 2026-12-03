@@ -1,0 +1,580 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account profile stored privately per UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "institution": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "defaultAvatarId": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "role": {
+          "type": "string",
+          "enum": ["player", "admin"]
+        },
+        "lastRoomCode": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "updatedAt"]
+    },
+    "OwnedRoom": {
+      "title": "OwnedRoom",
+      "description": "Classroom registry entry owned by an authenticated Gmail creator.",
+      "type": "object",
+      "properties": {
+        "roomCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9_-]+$"
+        },
+        "hostUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hostName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "gameplayMode": {
+          "type": "string",
+          "enum": ["classic", "voyage"]
+        },
+        "questionCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      },
+      "required": ["roomCode", "hostUid", "hostName", "title", "gameplayMode", "questionCount", "createdAt", "updatedAt"]
+    },
+    "QuestionPack": {
+      "title": "QuestionPack",
+      "description": "Personal reusable question pack owned by a user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "categoryTag": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "items": {
+          "type": "array"
+        },
+        "questionCount": {
+          "type": "number"
+        },
+        "isShared": {
+          "type": "boolean"
+        },
+        "shareCode": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      },
+      "required": ["id", "ownerUid", "title", "items", "questionCount", "createdAt", "updatedAt"]
+    },
+    "SharedQuestionPack": {
+      "title": "SharedQuestionPack",
+      "description": "Shareable read-only snapshot of a question pack accessible by shareCode.",
+      "type": "object",
+      "properties": {
+        "shareCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9_-]+$"
+        },
+        "packId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "categoryTag": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "items": {
+          "type": "array"
+        },
+        "questionCount": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      },
+      "required": ["shareCode", "packId", "authorUid", "authorName", "title", "items", "questionCount", "updatedAt"]
+    },
+    "UserQuizHistory": {
+      "title": "UserQuizHistory",
+      "description": "Personal quiz attempt archive and certificate record for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomCode": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "displayRoom": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "playerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "teamName": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "avatarId": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "gameplayMode": {
+          "type": "string",
+          "enum": ["classic", "voyage"]
+        },
+        "score": {
+          "type": "number"
+        },
+        "correct": {
+          "type": "number"
+        },
+        "totalQuestions": {
+          "type": "number"
+        },
+        "accuracyPct": {
+          "type": "number"
+        },
+        "bestStreak": {
+          "type": "number"
+        },
+        "avgTimeSec": {
+          "type": "number"
+        },
+        "rank": {
+          "type": "number"
+        },
+        "totalParticipants": {
+          "type": "number"
+        },
+        "history": {
+          "type": "array"
+        },
+        "completedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "displayRoom",
+        "playerName",
+        "gameplayMode",
+        "score",
+        "correct",
+        "totalQuestions",
+        "accuracyPct",
+        "bestStreak",
+        "avgTimeSec",
+        "history",
+        "completedAt",
+        "createdAt"
+      ]
+    },
+    "RoomSession": {
+      "title": "RoomSession",
+      "description": "Real-time session lifecycle state for a classroom room.",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "unconfigured",
+            "free_waiting",
+            "free",
+            "live_waiting",
+            "live_started",
+            "ended"
+          ]
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hostUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "number"
+        },
+        "startedAt": {
+          "type": "number"
+        },
+        "durationMinutes": {
+          "type": "number"
+        },
+        "endsAt": {
+          "type": "number"
+        },
+        "endedAt": {
+          "type": "number"
+        }
+      },
+      "required": ["mode", "runId", "updatedAt"]
+    },
+    "RoomSettings": {
+      "title": "RoomSettings",
+      "description": "Quiz configuration, gamification options, and gameplay mode per room.",
+      "type": "object",
+      "properties": {
+        "allowReplay": { "type": "boolean" },
+        "shuffleQuestions": { "type": "boolean" },
+        "shuffleOptions": { "type": "boolean" },
+        "questionLimit": { "type": "number" },
+        "compactMode": { "type": "boolean" },
+        "adminPin": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "quizDurationMinutes": { "type": "number" },
+        "gameplayMode": { "type": "string", "enum": ["classic", "voyage"] },
+        "participationMode": { "type": "string", "enum": ["solo", "team", "either"] },
+        "showLiveLeaderboardToPlayers": { "type": "boolean" },
+        "gamificationEnabled": { "type": "boolean" },
+        "enabledPowerups": { "type": "array" },
+        "streakEnabled": { "type": "boolean" },
+        "milestoneDropsEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["allowReplay", "gameplayMode", "quizDurationMinutes", "adminPin"]
+    },
+    "QuestionBank": {
+      "title": "QuestionBank",
+      "description": "Custom or default question list published by the room organizer.",
+      "type": "object",
+      "properties": {
+        "items": { "type": "array" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["items", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Completed participant score record in a classroom room.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "deviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "teamName": { "type": "string", "maxLength": 40 },
+        "avatarId": { "type": "string", "maxLength": 32 },
+        "score": { "type": "number" },
+        "correct": { "type": "number" },
+        "totalQuestions": { "type": "number" },
+        "history": { "type": "array" },
+        "completedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "deviceId", "ownerUid", "name", "score", "correct", "totalQuestions", "history", "completedAt"]
+    },
+    "WaitingRoomEntry": {
+      "title": "WaitingRoomEntry",
+      "description": "Participant standing by in the live waiting room.",
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "teamName": { "type": "string", "maxLength": 40 },
+        "avatarId": { "type": "string", "maxLength": 32 },
+        "reaction": { "type": "string", "maxLength": 32 },
+        "reactionAt": { "type": "number" },
+        "joinedAt": { "type": "number" }
+      },
+      "required": ["deviceId", "ownerUid", "name", "joinedAt"]
+    },
+    "ActivePlayerEntry": {
+      "title": "ActivePlayerEntry",
+      "description": "Live in-progress participant telemetry for real-time leaderboard and ship map.",
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "teamName": { "type": "string", "maxLength": 40 },
+        "avatarId": { "type": "string", "maxLength": 32 },
+        "mode": { "type": "string", "maxLength": 32 },
+        "score": { "type": "number" },
+        "correct": { "type": "number" },
+        "currentQuestion": { "type": "number" },
+        "totalQuestions": { "type": "number" },
+        "startedAt": { "type": "number" },
+        "lastSeen": { "type": "number" }
+      },
+      "required": ["deviceId", "ownerUid", "name", "mode", "startedAt"]
+    },
+    "SabotageMessage": {
+      "title": "SabotageMessage",
+      "description": "Targeted debuff event sent during active multiplayer quiz sessions.",
+      "type": "object",
+      "properties": {
+        "targetDeviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "attackerDeviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "attackerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "attackerName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "type": {
+          "type": "string",
+          "enum": ["FREEZE_LEADER", "GLITCH_SHUFFLE", "TORNADO"]
+        },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["targetDeviceId", "targetName", "attackerDeviceId", "attackerUid", "attackerName", "type", "createdAt"]
+    },
+    "CompletedClassEntry": {
+      "title": "CompletedClassEntry",
+      "description": "Archived summary card of a completed classroom session.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "hostUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomCode": { "type": "string", "maxLength": 20 },
+        "displayRoom": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "runId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "gameplayMode": { "type": "string", "enum": ["classic", "voyage"] },
+        "durationMinutes": { "type": "number" },
+        "totalQuestions": { "type": "number" },
+        "participantCount": { "type": "number" },
+        "topScore": { "type": "number" },
+        "avgScore": { "type": "number" },
+        "topPlayerName": { "type": "string", "maxLength": 40 },
+        "topPlayers": { "type": "array" },
+        "finishedAt": { "type": "number" }
+      },
+      "required": ["id", "hostUid", "displayRoom", "runId", "gameplayMode", "participantCount", "finishedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private authenticated user profile documents keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/question_packs/{packId}": {
+      "schema": { "$ref": "#/entities/QuestionPack" },
+      "description": "Personal reusable question packs owned by a user."
+    },
+    "/users/{userId}/quiz_history/{recordId}": {
+      "schema": { "$ref": "#/entities/UserQuizHistory" },
+      "description": "Personal quiz attempt history and certificate archive owned by a user."
+    },
+    "/rooms/{roomCode}": {
+      "schema": { "$ref": "#/entities/OwnedRoom" },
+      "description": "Owned classroom registry entries ensuring unique room ownership per creator."
+    },
+    "/shared_packs/{shareCode}": {
+      "schema": { "$ref": "#/entities/SharedQuestionPack" },
+      "description": "Share-by-code question pack snapshots accessible to verified users."
+    },
+    "/artifacts/{appId}/public/data/config/session": {
+      "schema": { "$ref": "#/entities/RoomSession" },
+      "description": "Room session state document."
+    },
+    "/artifacts/{appId}/public/data/config/settings": {
+      "schema": { "$ref": "#/entities/RoomSettings" },
+      "description": "Room quiz settings document."
+    },
+    "/artifacts/{appId}/public/data/config/questions_v2": {
+      "schema": { "$ref": "#/entities/QuestionBank" },
+      "description": "Room question bank document."
+    },
+    "/artifacts/{appId}/public/data/leaderboard/{participantId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Completed score records in a room."
+    },
+    "/artifacts/{appId}/public/data/waiting_room/{participantId}": {
+      "schema": { "$ref": "#/entities/WaitingRoomEntry" },
+      "description": "Waiting room standby entries."
+    },
+    "/artifacts/{appId}/public/data/active_players/{participantId}": {
+      "schema": { "$ref": "#/entities/ActivePlayerEntry" },
+      "description": "Live in-progress player entries."
+    },
+    "/artifacts/{appId}/public/data/sabotage/{targetId}": {
+      "schema": { "$ref": "#/entities/SabotageMessage" },
+      "description": "Latest debuff targeting a participant."
+    },
+    "/artifacts/{appId}/public/data/class_gallery/{summaryId}": {
+      "schema": { "$ref": "#/entities/CompletedClassEntry" },
+      "description": "Archived completed class cards."
+    }
+  }
+}

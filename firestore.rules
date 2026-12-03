@@ -1,0 +1,466 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isCloudParticipant() {
+      return request.auth != null;
+    }
+
+    function isSignedIn() {
+      return request.auth != null &&
+        request.auth.token.firebase.sign_in_provider != 'anonymous' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email.lower() == 'ryandradvn@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isRoomHost(appId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/config/session) &&
+        get(/databases/$(database)/documents/artifacts/$(appId)/public/data/config/session).data.hostUid == request.auth.uid;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL',
+          'bio', 'institution', 'defaultAvatarId',
+          'role', 'lastRoomCode', 'updatedAt'
+        ]) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 512)) &&
+        (!('bio' in data) || (data.bio is string && data.bio.size() <= 160)) &&
+        (!('institution' in data) || (data.institution is string && data.institution.size() <= 80)) &&
+        (!('defaultAvatarId' in data) || (data.defaultAvatarId is string && data.defaultAvatarId.size() <= 32)) &&
+        (!('lastRoomCode' in data) || (data.lastRoomCode is string && data.lastRoomCode.size() <= 20)) &&
+        data.role in ['player', 'admin'] &&
+        data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidOwnedRoom(data, roomId) {
+      return data.keys().hasAll(['roomCode', 'hostUid', 'hostName', 'title', 'gameplayMode', 'questionCount', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['roomCode', 'hostUid', 'hostName', 'title', 'description', 'gameplayMode', 'questionCount', 'createdAt', 'updatedAt']) &&
+        data.roomCode == roomId &&
+        data.roomCode is string && data.roomCode.size() >= 2 && data.roomCode.size() <= 20 &&
+        data.roomCode.matches('^[A-Z0-9_\\-]+$') &&
+        isValidId(data.hostUid) &&
+        data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 80 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 240)) &&
+        data.gameplayMode in ['classic', 'voyage'] &&
+        data.questionCount is number && data.questionCount >= 1 && data.questionCount <= 250 &&
+        data.createdAt is number &&
+        data.updatedAt is number;
+    }
+
+    function isValidQuestionPack(data, userId, packId) {
+      return data.keys().hasAll(['id', 'ownerUid', 'title', 'items', 'questionCount', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'title', 'description', 'categoryTag',
+          'items', 'questionCount', 'isShared', 'shareCode', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == packId &&
+        isValidId(data.id) &&
+        data.ownerUid == userId &&
+        isValidId(data.ownerUid) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 240)) &&
+        (!('categoryTag' in data) || (data.categoryTag is string && data.categoryTag.size() <= 40)) &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 250 &&
+        data.questionCount is number && data.questionCount >= 1 && data.questionCount <= 250 &&
+        (!('isShared' in data) || data.isShared is bool) &&
+        (!('shareCode' in data) || (data.shareCode is string && data.shareCode.size() <= 24)) &&
+        data.createdAt is number &&
+        data.updatedAt is number;
+    }
+
+    function isValidSharedPack(data, code) {
+      return data.keys().hasAll(['shareCode', 'packId', 'authorUid', 'authorName', 'title', 'items', 'questionCount', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'shareCode', 'packId', 'authorUid', 'authorName',
+          'title', 'description', 'categoryTag', 'items', 'questionCount', 'updatedAt'
+        ]) &&
+        data.shareCode == code &&
+        data.shareCode is string && data.shareCode.size() >= 4 && data.shareCode.size() <= 24 &&
+        data.shareCode.matches('^[A-Z0-9_\\-]+$') &&
+        isValidId(data.packId) &&
+        isValidId(data.authorUid) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 240)) &&
+        (!('categoryTag' in data) || (data.categoryTag is string && data.categoryTag.size() <= 40)) &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 250 &&
+        data.questionCount is number && data.questionCount >= 1 && data.questionCount <= 250 &&
+        data.updatedAt is number;
+    }
+
+    function isValidQuizHistoryEntry(data, userId, recordId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'displayRoom', 'playerName', 'gameplayMode',
+          'score', 'correct', 'totalQuestions', 'accuracyPct', 'bestStreak',
+          'avgTimeSec', 'history', 'completedAt', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'roomCode', 'displayRoom', 'playerName', 'teamName',
+          'avatarId', 'gameplayMode', 'score', 'correct', 'totalQuestions',
+          'accuracyPct', 'bestStreak', 'avgTimeSec', 'rank', 'totalParticipants',
+          'history', 'completedAt', 'createdAt'
+        ]) &&
+        data.id == recordId &&
+        isValidId(data.id) &&
+        data.ownerUid == userId &&
+        isValidId(data.ownerUid) &&
+        (!('roomCode' in data) || (data.roomCode is string && data.roomCode.size() <= 20)) &&
+        data.displayRoom is string && data.displayRoom.size() >= 1 && data.displayRoom.size() <= 32 &&
+        data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 40 &&
+        (!('teamName' in data) || (data.teamName is string && data.teamName.size() <= 40)) &&
+        (!('avatarId' in data) || (data.avatarId is string && data.avatarId.size() <= 32)) &&
+        data.gameplayMode in ['classic', 'voyage'] &&
+        data.score is number && data.correct is number && data.totalQuestions is number &&
+        data.accuracyPct is number && data.bestStreak is number && data.avgTimeSec is number &&
+        (!('rank' in data) || data.rank is number) &&
+        (!('totalParticipants' in data) || data.totalParticipants is number) &&
+        data.history is list && data.history.size() <= 250 &&
+        data.completedAt is string && data.completedAt.size() <= 64 &&
+        data.createdAt is number;
+    }
+
+    function isValidRoomSession(data) {
+      return data.keys().hasAll(['mode', 'runId', 'updatedAt']) &&
+        data.keys().hasOnly(['mode', 'runId', 'hostUid', 'updatedAt', 'startedAt', 'durationMinutes', 'endsAt', 'endedAt']) &&
+        data.mode in ['unconfigured', 'free_waiting', 'free', 'live_waiting', 'live_started', 'ended'] &&
+        data.runId is string && data.runId.size() >= 1 && data.runId.size() <= 64 &&
+        (!('hostUid' in data) || isValidId(data.hostUid)) &&
+        data.updatedAt is number &&
+        (!('startedAt' in data) || data.startedAt is number) &&
+        (!('durationMinutes' in data) || data.durationMinutes is number) &&
+        (!('endsAt' in data) || data.endsAt is number) &&
+        (!('endedAt' in data) || data.endedAt is number);
+    }
+
+    function isValidRoomSettings(data) {
+      return data.keys().hasAll(['allowReplay', 'gameplayMode', 'quizDurationMinutes', 'adminPin']) &&
+        data.keys().hasOnly([
+          'allowReplay', 'shuffleQuestions', 'shuffleOptions', 'questionLimit',
+          'compactMode', 'adminPin', 'quizDurationMinutes', 'gameplayMode',
+          'participationMode', 'showLiveLeaderboardToPlayers', 'gamificationEnabled',
+          'enabledPowerups', 'streakEnabled', 'milestoneDropsEnabled', 'updatedAt'
+        ]) &&
+        data.allowReplay is bool &&
+        (!('shuffleQuestions' in data) || data.shuffleQuestions is bool) &&
+        (!('shuffleOptions' in data) || data.shuffleOptions is bool) &&
+        (!('questionLimit' in data) || data.questionLimit is number) &&
+        (!('compactMode' in data) || data.compactMode is bool) &&
+        data.adminPin is string && data.adminPin.size() >= 1 && data.adminPin.size() <= 20 &&
+        data.quizDurationMinutes is number &&
+        data.gameplayMode in ['classic', 'voyage'] &&
+        (!('participationMode' in data) || data.participationMode in ['solo', 'team', 'either']) &&
+        (!('showLiveLeaderboardToPlayers' in data) || data.showLiveLeaderboardToPlayers is bool) &&
+        (!('gamificationEnabled' in data) || data.gamificationEnabled is bool) &&
+        (!('enabledPowerups' in data) || (data.enabledPowerups is list && data.enabledPowerups.size() <= 10)) &&
+        (!('streakEnabled' in data) || data.streakEnabled is bool) &&
+        (!('milestoneDropsEnabled' in data) || data.milestoneDropsEnabled is bool) &&
+        (!('updatedAt' in data) || data.updatedAt is number);
+    }
+
+    function isValidQuestionBank(data) {
+      return data.keys().hasAll(['items', 'updatedAt']) &&
+        data.keys().hasOnly(['items', 'updatedAt']) &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 250 &&
+        data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll(['id', 'deviceId', 'ownerUid', 'name', 'score', 'correct', 'totalQuestions', 'history', 'completedAt']) &&
+        data.keys().hasOnly(['id', 'deviceId', 'ownerUid', 'name', 'teamName', 'avatarId', 'score', 'correct', 'totalQuestions', 'history', 'completedAt']) &&
+        data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
+        isValidId(data.deviceId) &&
+        isValidId(data.ownerUid) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+        (!('teamName' in data) || (data.teamName is string && data.teamName.size() <= 40)) &&
+        (!('avatarId' in data) || (data.avatarId is string && data.avatarId.size() <= 32)) &&
+        data.score is number && data.correct is number && data.totalQuestions is number &&
+        data.history is list && data.history.size() <= 250 &&
+        data.completedAt is string && data.completedAt.size() <= 64;
+    }
+
+    function isValidWaitingEntry(data) {
+      return data.keys().hasAll(['deviceId', 'ownerUid', 'name', 'joinedAt']) &&
+        data.keys().hasOnly(['deviceId', 'ownerUid', 'name', 'teamName', 'avatarId', 'reaction', 'reactionAt', 'joinedAt']) &&
+        isValidId(data.deviceId) &&
+        isValidId(data.ownerUid) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+        (!('teamName' in data) || (data.teamName is string && data.teamName.size() <= 40)) &&
+        (!('avatarId' in data) || (data.avatarId is string && data.avatarId.size() <= 32)) &&
+        (!('reaction' in data) || (data.reaction is string && data.reaction.size() <= 32)) &&
+        (!('reactionAt' in data) || data.reactionAt is number) &&
+        data.joinedAt is number;
+    }
+
+    function isValidActiveEntry(data) {
+      return data.keys().hasAll(['deviceId', 'ownerUid', 'name', 'mode', 'startedAt']) &&
+        data.keys().hasOnly(['deviceId', 'ownerUid', 'name', 'teamName', 'avatarId', 'mode', 'score', 'correct', 'currentQuestion', 'totalQuestions', 'startedAt', 'lastSeen']) &&
+        isValidId(data.deviceId) &&
+        isValidId(data.ownerUid) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+        (!('teamName' in data) || (data.teamName is string && data.teamName.size() <= 40)) &&
+        (!('avatarId' in data) || (data.avatarId is string && data.avatarId.size() <= 32)) &&
+        data.mode is string && data.mode.size() <= 32 &&
+        (!('score' in data) || data.score is number) &&
+        (!('correct' in data) || data.correct is number) &&
+        (!('currentQuestion' in data) || data.currentQuestion is number) &&
+        (!('totalQuestions' in data) || data.totalQuestions is number) &&
+        data.startedAt is number &&
+        (!('lastSeen' in data) || data.lastSeen is number);
+    }
+
+    function isValidSabotage(data) {
+      return data.keys().hasAll(['targetDeviceId', 'targetName', 'attackerDeviceId', 'attackerUid', 'attackerName', 'type', 'createdAt']) &&
+        data.keys().hasOnly(['targetDeviceId', 'targetName', 'attackerDeviceId', 'attackerUid', 'attackerName', 'type', 'createdAt']) &&
+        isValidId(data.targetDeviceId) &&
+        data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 40 &&
+        isValidId(data.attackerDeviceId) &&
+        isValidId(data.attackerUid) &&
+        data.attackerName is string && data.attackerName.size() >= 1 && data.attackerName.size() <= 40 &&
+        data.type in ['FREEZE_LEADER', 'GLITCH_SHUFFLE', 'TORNADO'] &&
+        data.createdAt is number;
+    }
+
+    function isValidCompletedClass(data) {
+      return data.keys().hasAll(['id', 'hostUid', 'displayRoom', 'runId', 'gameplayMode', 'participantCount', 'finishedAt']) &&
+        data.keys().hasOnly([
+          'id', 'hostUid', 'roomCode', 'displayRoom', 'runId', 'gameplayMode',
+          'durationMinutes', 'totalQuestions', 'participantCount', 'topScore',
+          'avgScore', 'topPlayerName', 'topPlayers', 'finishedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.hostUid) &&
+        (!('roomCode' in data) || (data.roomCode is string && data.roomCode.size() <= 20)) &&
+        data.displayRoom is string && data.displayRoom.size() >= 1 && data.displayRoom.size() <= 32 &&
+        data.runId is string && data.runId.size() >= 1 && data.runId.size() <= 64 &&
+        data.gameplayMode in ['classic', 'voyage'] &&
+        (!('durationMinutes' in data) || data.durationMinutes is number) &&
+        (!('totalQuestions' in data) || data.totalQuestions is number) &&
+        data.participantCount is number &&
+        (!('topScore' in data) || data.topScore is number) &&
+        (!('avgScore' in data) || data.avgScore is number) &&
+        (!('topPlayerName' in data) || (data.topPlayerName is string && data.topPlayerName.size() <= 40)) &&
+        (!('topPlayers' in data) || (data.topPlayers is list && data.topPlayers.size() <= 10)) &&
+        data.finishedAt is number;
+    }
+
+    // Connection probe document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Explicit admin allowlist documents
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow write: if isAdmin() && isValidId(adminUid);
+    }
+
+    // Private user profiles + personal subcollections (Question Packs & Quiz History)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming(), userId) &&
+        (incoming().role == 'player' || isAdmin());
+      allow update: if isSignedIn() && isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'bio', 'institution',
+          'defaultAvatarId', 'lastRoomCode', 'updatedAt', 'role'
+        ]) &&
+        incoming().uid == existing().uid &&
+        (incoming().role == existing().role || isAdmin());
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /question_packs/{packId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(packId) && (request.auth.uid == userId || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow create: if isSignedIn() && isValidId(userId) && isValidId(packId) &&
+          (request.auth.uid == userId || isAdmin()) &&
+          isValidQuestionPack(incoming(), userId, packId) &&
+          incoming().ownerUid == request.auth.uid;
+        allow update: if isSignedIn() && isValidId(userId) && isValidId(packId) &&
+          (request.auth.uid == userId || isAdmin()) &&
+          isValidQuestionPack(incoming(), userId, packId) &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().createdAt == existing().createdAt;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(packId) && (request.auth.uid == userId || isAdmin());
+      }
+
+      match /quiz_history/{recordId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(recordId) && (request.auth.uid == userId || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow create: if isSignedIn() && isValidId(userId) && isValidId(recordId) &&
+          (request.auth.uid == userId || isAdmin()) &&
+          isValidQuizHistoryEntry(incoming(), userId, recordId) &&
+          incoming().ownerUid == request.auth.uid;
+        allow update: if isSignedIn() && isValidId(userId) && isValidId(recordId) &&
+          (request.auth.uid == userId || isAdmin()) &&
+          isValidQuizHistoryEntry(incoming(), userId, recordId) &&
+          incoming().ownerUid == existing().ownerUid;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(recordId) && (request.auth.uid == userId || isAdmin());
+      }
+    }
+
+    // Owned classroom registry (prevents room hijacking across accounts)
+    match /rooms/{roomCode} {
+      allow get: if isCloudParticipant() && isValidId(roomCode);
+      allow list: if isSignedIn() && (resource.data.hostUid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(roomCode) &&
+        isValidOwnedRoom(incoming(), roomCode) &&
+        (incoming().hostUid == request.auth.uid || isAdmin());
+      allow update: if isSignedIn() && isValidId(roomCode) &&
+        isValidOwnedRoom(incoming(), roomCode) &&
+        (existing().hostUid == request.auth.uid || isAdmin()) &&
+        incoming().hostUid == existing().hostUid &&
+        incoming().roomCode == existing().roomCode &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isSignedIn() && isValidId(roomCode) &&
+        (existing().hostUid == request.auth.uid || isAdmin());
+    }
+
+    // Cross-account share-by-code question pack snapshots
+    match /shared_packs/{shareCode} {
+      allow get: if isSignedIn() && isValidId(shareCode);
+      allow list: if isSignedIn() && (resource.data.authorUid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(shareCode) &&
+        isValidSharedPack(incoming(), shareCode) &&
+        incoming().authorUid == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(shareCode) &&
+        isValidSharedPack(incoming(), shareCode) &&
+        (existing().authorUid == request.auth.uid || isAdmin()) &&
+        incoming().authorUid == existing().authorUid;
+      allow delete: if isSignedIn() && isValidId(shareCode) &&
+        (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    // Classroom quiz rooms
+    match /artifacts/{appId}/public/data {
+      match /config/session {
+        allow get: if isCloudParticipant() && isValidId(appId);
+        allow create: if isSignedIn() && isValidId(appId) &&
+          isValidRoomSession(incoming()) &&
+          (isAdmin() || incoming().hostUid == request.auth.uid);
+        allow update: if isSignedIn() && isValidId(appId) &&
+          isValidRoomSession(incoming()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'mode', 'runId', 'hostUid', 'updatedAt', 'startedAt', 'durationMinutes', 'endsAt', 'endedAt'
+          ]) &&
+          (isAdmin() || ('hostUid' in existing() && existing().hostUid == request.auth.uid)) &&
+          (!('hostUid' in existing()) || incoming().hostUid == existing().hostUid || isAdmin());
+        allow delete: if (isAdmin() || isRoomHost(appId)) && isValidId(appId);
+      }
+
+      match /config/settings {
+        allow get: if isCloudParticipant() && isValidId(appId);
+        allow create, update: if isSignedIn() && isValidId(appId) &&
+          isValidRoomSettings(incoming()) &&
+          (isAdmin() || isRoomHost(appId));
+        allow delete: if (isAdmin() || isRoomHost(appId)) && isValidId(appId);
+      }
+
+      match /config/questions_v2 {
+        allow get: if isCloudParticipant() && isValidId(appId);
+        allow create, update: if isSignedIn() && isValidId(appId) &&
+          isValidQuestionBank(incoming()) &&
+          (isAdmin() || isRoomHost(appId));
+        allow delete: if (isAdmin() || isRoomHost(appId)) && isValidId(appId);
+      }
+
+      match /leaderboard/{participantId} {
+        allow get: if isCloudParticipant() && isValidId(appId) && isValidId(participantId);
+        allow list: if isCloudParticipant() && isValidId(appId);
+        allow create: if isCloudParticipant() && isValidId(appId) && isValidId(participantId) &&
+          isValidLeaderboardEntry(incoming()) &&
+          incoming().ownerUid == request.auth.uid;
+        allow update: if isCloudParticipant() && isValidId(appId) && isValidId(participantId) &&
+          isValidLeaderboardEntry(incoming()) &&
+          (
+            isAdmin() ||
+            isRoomHost(appId) ||
+            ('ownerUid' in existing() && existing().ownerUid == request.auth.uid && incoming().ownerUid == existing().ownerUid)
+          );
+        allow delete: if isCloudParticipant() && isValidId(appId) && isValidId(participantId) &&
+          (isAdmin() || isRoomHost(appId) || ('ownerUid' in existing() && existing().ownerUid == request.auth.uid));
+      }
+
+      match /waiting_room/{participantId} {
+        allow get: if isCloudParticipant() && isValidId(appId) && isValidId(participantId);
+        allow list: if isCloudParticipant() && isValidId(appId);
+        allow create: if isCloudParticipant() && isValidId(appId) && isValidId(participantId) &&
+          isValidWaitingEntry(incoming()) &&
+          incoming().ownerUid == request.auth.uid;
+        allow update: if isCloudParticipant() && isValidId(appId) && isValidId(participantId) &&
+          isValidWaitingEntry(incoming()) &&
+          (isAdmin() || isRoomHost(appId) || ('ownerUid' in existing() && existing().ownerUid == request.auth.uid)) &&
+          (!('ownerUid' in existing()) || incoming().ownerUid == existing().ownerUid);
+        allow delete: if isCloudParticipant() && isValidId(appId) && isValidId(participantId) &&
+          (isAdmin() || isRoomHost(appId) || ('ownerUid' in existing() && existing().ownerUid == request.auth.uid));
+      }
+
+      match /active_players/{participantId} {
+        allow get: if isCloudParticipant() && isValidId(appId) && isValidId(participantId);
+        allow list: if isCloudParticipant() && isValidId(appId);
+        allow create: if isCloudParticipant() && isValidId(appId) && isValidId(participantId) &&
+          isValidActiveEntry(incoming()) &&
+          incoming().ownerUid == request.auth.uid;
+        allow update: if isCloudParticipant() && isValidId(appId) && isValidId(participantId) &&
+          isValidActiveEntry(incoming()) &&
+          (isAdmin() || isRoomHost(appId) || ('ownerUid' in existing() && existing().ownerUid == request.auth.uid)) &&
+          (!('ownerUid' in existing()) || incoming().ownerUid == existing().ownerUid);
+        allow delete: if isCloudParticipant() && isValidId(appId) && isValidId(participantId) &&
+          (isAdmin() || isRoomHost(appId) || ('ownerUid' in existing() && existing().ownerUid == request.auth.uid));
+      }
+
+      match /sabotage/{targetId} {
+        allow get: if isCloudParticipant() && isValidId(appId) && isValidId(targetId);
+        allow create, update: if isCloudParticipant() && isValidId(appId) && isValidId(targetId) &&
+          isValidSabotage(incoming()) &&
+          incoming().attackerUid == request.auth.uid;
+        allow delete: if isSignedIn() && isValidId(appId) && isValidId(targetId) &&
+          (isAdmin() || isRoomHost(appId));
+      }
+
+      match /class_gallery/{summaryId} {
+        allow get: if isCloudParticipant() && isValidId(appId) && isValidId(summaryId);
+        allow list: if isCloudParticipant() && isValidId(appId);
+        allow create, update: if isSignedIn() && isValidId(appId) && isValidId(summaryId) &&
+          isValidCompletedClass(incoming()) &&
+          (isAdmin() || incoming().hostUid == request.auth.uid);
+        allow delete: if isSignedIn() && isValidId(appId) && isValidId(summaryId) &&
+          (isAdmin() || ('hostUid' in existing() && existing().hostUid == request.auth.uid));
+      }
+    }
+  }
+}

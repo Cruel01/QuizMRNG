@@ -1,8 +1,157 @@
 export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen flex flex-col items-center justify-start px-3 pt-4 pb-20 sm:p-6">
   <div class="w-full max-w-4xl mx-auto min-w-0">
 
+    <!-- 0. LOGIN -->
+    <section id="screen-login" aria-label="Halaman Login" class="hidden relative overflow-hidden rounded-[28px] border border-[#23304C] bg-[#131C31]/90 p-5 sm:p-8 lg:p-10 shadow-2xl">
+      <div aria-hidden="true" class="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-sky-500/10 blur-3xl"></div>
+      <div aria-hidden="true" class="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-amber-400/10 blur-3xl"></div>
+
+      <div class="relative z-10 flex items-center justify-end gap-2 mb-4 lg:mb-2">
+        <button type="button" id="btn-login-back" onclick="playPopClickFx(); handleGuestLoginClick()" class="hidden arcade-btn px-3 py-1.5 rounded-lg bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-xs font-semibold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+          <span>← Kembali</span>
+        </button>
+        <button type="button" onclick="toggleMute()" data-mute-btn="true" aria-label="Bisukan suara efek" title="Bisukan suara efek"
+          class="arcade-btn p-2 rounded-lg bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-slate-200 cursor-pointer">
+        </button>
+      </div>
+
+      <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+        <div class="lg:col-span-5 order-2 lg:order-1">
+          <div class="bg-[#0B1120] border border-[#23304C] rounded-2xl p-6 sm:p-7 shadow-xl space-y-5">
+            <div class="space-y-2">
+              <div class="inline-flex items-center gap-2 text-xs font-bold text-amber-300">
+                <span class="w-6 h-6 rounded-lg bg-amber-400 text-slate-950 inline-flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true">
+                    <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>
+                  </svg>
+                </span>
+                <span class="whitespace-nowrap">Kuis Trivia Nusantara</span>
+              </div>
+              <h1 class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-white">Masuk</h1>
+              <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">Gunakan akun Gmail atau masuk sebagai tamu untuk memilih ruang kelas.</p>
+            </div>
+            <div id="login-error-alert" role="alert" class="hidden rounded-xl bg-rose-500/10 border border-rose-500/40 px-3.5 py-2.5 text-xs text-rose-200 leading-relaxed"></div>
+            <div class="space-y-3 pt-1">
+              <button type="button" id="btn-google-login" onclick="playPopClickFx(); handleGoogleLoginClick()"
+                class="arcade-btn w-full min-h-[48px] bg-white hover:bg-slate-100 disabled:bg-slate-300 disabled:text-slate-600 text-slate-950 font-extrabold text-sm px-4 py-3 rounded-xl inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap">
+                <svg viewBox="0 0 24 24" class="w-5 h-5 shrink-0" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+                  <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+                </svg>
+                <span id="btn-google-login-text">Masuk dengan Gmail</span>
+              </button>
+              <div class="relative flex items-center py-0.5">
+                <div class="flex-grow border-t border-[#23304C]"></div>
+                <span class="shrink-0 px-3 text-[11px] font-semibold text-slate-500">atau</span>
+                <div class="flex-grow border-t border-[#23304C]"></div>
+              </div>
+              <button type="button" id="btn-anonymous-login" onclick="playPopClickFx(); handleAnonymousLoginClick()"
+                class="arcade-btn w-full min-h-[44px] bg-[#131C31] hover:bg-slate-800 disabled:opacity-60 text-slate-100 font-bold text-sm px-4 py-2.5 rounded-xl border border-[#23304C] inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap">
+                <span id="btn-anonymous-login-text">Masuk sebagai Tamu (Cloud)</span>
+              </button>
+            </div>
+            <div class="pt-1 text-center space-y-1.5">
+              <p class="text-[11px] text-slate-400">Tamu Cloud ikut Ruang Tunggu &amp; Leaderboard tanpa perlu akun Gmail.</p>
+              <button type="button" id="btn-guest-login" onclick="playPopClickFx(); handleGuestLoginClick()"
+                class="text-[11px] font-semibold text-sky-300 hover:text-sky-200 underline underline-offset-4 cursor-pointer">
+                Atau latihan di Mode Lokal tanpa Cloud
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 order-1 lg:order-2 flex items-center justify-center py-1 lg:py-4">
+          <div class="w-full flex items-center justify-center max-h-[190px] sm:max-h-[240px] lg:max-h-none">
+            <svg viewBox="0 0 420 340" class="w-full max-w-[360px] lg:max-w-[400px] h-auto select-none anim-float-gentle" aria-hidden="true">
+              <defs>
+                <radialGradient id="nsHorizonGlow" cx="50%" cy="54%" r="46%">
+                  <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22"/>
+                  <stop offset="55%" stop-color="#fbbf24" stop-opacity="0.1"/>
+                  <stop offset="100%" stop-color="#0B1120" stop-opacity="0"/>
+                </radialGradient>
+                <linearGradient id="nsBodyGrad" x1="35%" y1="10%" x2="65%" y2="95%">
+                  <stop offset="0%" stop-color="#fde68a"/>
+                  <stop offset="55%" stop-color="#f59e0b"/>
+                  <stop offset="100%" stop-color="#b45309"/>
+                </linearGradient>
+                <linearGradient id="nsBellyGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+                  <stop offset="0%" stop-color="#fffbeb"/>
+                  <stop offset="100%" stop-color="#fde68a"/>
+                </linearGradient>
+                <linearGradient id="nsCloakGrad" x1="20%" y1="0%" x2="85%" y2="100%">
+                  <stop offset="0%" stop-color="#0284c7"/>
+                  <stop offset="65%" stop-color="#0369a1"/>
+                  <stop offset="100%" stop-color="#0c4a6e"/>
+                </linearGradient>
+                <linearGradient id="nsGoldBead" x1="25%" y1="20%" x2="80%" y2="85%">
+                  <stop offset="0%" stop-color="#fef3c7"/>
+                  <stop offset="50%" stop-color="#fbbf24"/>
+                  <stop offset="100%" stop-color="#92400e"/>
+                </linearGradient>
+                <linearGradient id="nsLeafGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fde68a"/>
+                  <stop offset="100%" stop-color="#f59e0b"/>
+                </linearGradient>
+                <linearGradient id="nsLeafSky" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#7dd3fc"/>
+                  <stop offset="100%" stop-color="#0ea5e9"/>
+                </linearGradient>
+              </defs>
+              <ellipse cx="215" cy="182" rx="170" ry="132" fill="url(#nsHorizonGlow)"/>
+              <path d="M 55 276 Q 135 256 215 274 T 375 270" fill="none" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="3" stroke-linecap="round"/>
+              <path d="M 92 292 Q 165 278 228 290 T 346 286" fill="none" stroke="#fbbf24" stroke-opacity="0.25" stroke-width="2.5" stroke-linecap="round"/>
+              <g>
+                <ellipse cx="98" cy="112" rx="9" ry="4.5" transform="rotate(-28 98 112)" fill="url(#nsLeafGold)" opacity="0.9"/>
+                <ellipse cx="122" cy="78" rx="6" ry="3" transform="rotate(20 122 78)" fill="url(#nsLeafSky)" opacity="0.8"/>
+                <ellipse cx="322" cy="86" rx="10" ry="4.5" transform="rotate(24 322 86)" fill="url(#nsLeafGold)" opacity="0.9"/>
+                <ellipse cx="348" cy="136" rx="7.5" ry="3.5" transform="rotate(-18 348 136)" fill="url(#nsLeafSky)" opacity="0.85"/>
+                <ellipse cx="86" cy="236" rx="8" ry="3.8" transform="rotate(32 86 236)" fill="url(#nsLeafSky)" opacity="0.8"/>
+                <ellipse cx="332" cy="242" rx="9.5" ry="4" transform="rotate(-22 332 242)" fill="url(#nsLeafGold)" opacity="0.85"/>
+                <path d="M 284 56 L 287 64 L 295 67 L 287 70 L 284 78 L 281 70 L 273 67 L 281 64 Z" fill="#fde68a" opacity="0.9"/>
+                <path d="M 134 252 L 136 257 L 141 259 L 136 261 L 134 266 L 132 261 L 127 259 L 132 257 Z" fill="#7dd3fc" opacity="0.85"/>
+              </g>
+              <ellipse cx="215" cy="284" rx="72" ry="12" fill="#020617" opacity="0.45"/>
+              <path d="M 134 176 Q 92 162 84 180 Q 82 194 114 202 Q 128 205 142 198 Z" fill="url(#nsBodyGrad)"/>
+              <path d="M 296 176 Q 338 162 346 180 Q 348 194 316 202 Q 302 205 288 198 Z" fill="url(#nsBodyGrad)"/>
+              <path d="M 142 178 C 142 108 170 68 215 68 C 260 68 288 108 288 178 C 288 232 268 256 215 256 C 162 256 142 232 142 178 Z" fill="url(#nsBodyGrad)"/>
+              <ellipse cx="215" cy="184" rx="52" ry="52" fill="url(#nsBellyGrad)" opacity="0.92"/>
+              <path d="M 136 188 Q 215 212 294 188 L 302 236 Q 262 260 215 260 Q 168 260 128 236 Z" fill="url(#nsCloakGrad)"/>
+              <path d="M 144 198 Q 215 220 286 198" fill="none" stroke="#fbbf24" stroke-width="3.5" stroke-linecap="round" opacity="0.9"/>
+              <g>
+                <circle cx="152" cy="164" r="10" fill="url(#nsGoldBead)"/>
+                <circle cx="169" cy="176" r="11" fill="url(#nsGoldBead)"/>
+                <circle cx="190" cy="184" r="11.5" fill="url(#nsGoldBead)"/>
+                <circle cx="215" cy="187" r="13" fill="url(#nsGoldBead)"/>
+                <circle cx="240" cy="184" r="11.5" fill="url(#nsGoldBead)"/>
+                <circle cx="261" cy="176" r="11" fill="url(#nsGoldBead)"/>
+                <circle cx="278" cy="164" r="10" fill="url(#nsGoldBead)"/>
+                <path d="M 215 178 L 217.5 184.5 L 224 187 L 217.5 189.5 L 215 196 L 212.5 189.5 L 206 187 L 212.5 184.5 Z" fill="#0f172a"/>
+              </g>
+              <path d="M 203 72 Q 212 46 226 56 Q 219 64 228 70 Q 215 74 203 72 Z" fill="#f59e0b"/>
+              <circle cx="215" cy="96" r="4" fill="#ea580c" opacity="0.88"/>
+              <ellipse cx="177" cy="128" rx="9" ry="5" fill="#fb7185" opacity="0.45"/>
+              <ellipse cx="253" cy="128" rx="9" ry="5" fill="#fb7185" opacity="0.45"/>
+              <path d="M 181 116 Q 190 107 199 116" fill="none" stroke="#0f172a" stroke-width="4.2" stroke-linecap="round"/>
+              <path d="M 231 116 Q 240 107 249 116" fill="none" stroke="#0f172a" stroke-width="4.2" stroke-linecap="round"/>
+              <path d="M 205 123 Q 215 117 225 123 L 215 137 Z" fill="#f97316" stroke="#c2410c" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M 188 256 L 184 268 M 184 268 L 177 272 M 184 268 L 190 273" stroke="#f97316" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M 242 256 L 246 268 M 246 268 L 240 273 M 246 268 L 253 272" stroke="#f97316" stroke-width="3.5" stroke-linecap="round"/>
+              <g transform="translate(298, 200) rotate(-6)">
+                <path d="M 18 2 V 28" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M 20 4 Q 36 14 33 26 L 20 26 Z" fill="#fbbf24"/>
+                <path d="M 16 8 Q 4 16 7 26 L 16 26 Z" fill="#fef3c7" opacity="0.92"/>
+                <path d="M 3 28 H 35 L 29 36 H 9 Z" fill="#0284c7" stroke="#7dd3fc" stroke-width="1"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- 1. LOBBY -->
-    <section id="screen-start" aria-label="Beranda Kuis" class="surface-card rounded-2xl p-5 sm:p-9 shadow-xl">
+    <section id="screen-start" aria-label="Beranda Kuis" class="hidden surface-card rounded-2xl p-5 sm:p-9 shadow-xl">
       <div id="lobby-header" class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#23304C] pb-6 mb-6">
         <div class="flex items-center gap-3.5">
           <div class="w-12 h-12 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0 anim-float-gentle arcade-btn-amber">
@@ -31,7 +180,7 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
             <span id="lobby-mode-text">Menunggu Admin memilih mode kuis</span>
           </div>
 
-          <div class="flex items-center gap-1.5">
+          <div class="flex flex-wrap items-center gap-1.5">
             <button type="button" id="btn-open-gallery" onclick="playPopClickFx(); openGalleryScreen()" title="Lihat Galeri Kelas Selesai"
               class="arcade-btn px-2.5 py-1.5 rounded-lg bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-xs font-bold text-amber-300 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
               <span>Galeri Kelas (<span id="lobby-gallery-count">0</span>)</span>
@@ -42,6 +191,16 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
                 <path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/>
               </svg>
               <span id="lobby-room-label" class="font-mono-num">Umum</span>
+            </button>
+
+            <div id="lobby-auth-account" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0B1120] border border-emerald-500/35 text-xs">
+              <span id="lobby-auth-name" class="text-slate-200 font-semibold max-w-[110px] truncate"></span>
+              <button type="button" id="btn-lobby-logout" onclick="playPopClickFx(); handleGoogleLogoutClick()" title="Keluar dari akun Gmail"
+                class="text-rose-300 hover:text-rose-200 font-bold cursor-pointer whitespace-nowrap">Keluar</button>
+            </div>
+            <button type="button" id="btn-open-login" onclick="playPopClickFx(); openLoginScreen()" title="Masuk dengan akun Gmail"
+              class="arcade-btn px-2.5 py-1.5 rounded-lg bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-xs font-bold text-emerald-300 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+              <span>Masuk Gmail</span>
             </button>
 
             <button type="button" onclick="toggleMute()" data-mute-btn="true" aria-label="Bisukan suara efek" title="Bisukan suara efek"
@@ -193,6 +352,13 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
               <input id="player-team-name" type="text" maxlength="20" placeholder="Contoh: Garuda / Tim Bajak Laut A" onkeydown="if(event.key==='Enter') handleLobbyStartClick()"
                 class="w-full px-4 py-3 rounded-xl bg-[#131C31] border border-sky-400/50 text-white font-bold text-sm sm:text-base placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-400">
             </div>
+            <div id="lobby-avatar-wrap" class="space-y-2 pt-1">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span id="lobby-avatar-picker-title" class="font-semibold text-slate-300">Lencana Pemain</span>
+                <span id="lobby-avatar-selected-label" class="font-bold text-amber-300">Elang Emas</span>
+              </div>
+              <div id="lobby-avatar-grid" role="group" aria-label="Pilih Lencana atau Warna Layar Kapal" class="grid grid-cols-6 gap-2"></div>
+            </div>
             <p id="name-error" class="hidden text-rose-400 text-xs mt-1 font-medium" role="alert">Silakan masukkan nama terlebih dahulu.</p>
           </div>
         </div>
@@ -279,12 +445,19 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
       <p id="waiting-desc" class="text-slate-400 text-xs sm:text-sm max-w-lg mx-auto mb-6 leading-relaxed">
         Tetap buka halaman ini. Layar pertanyaan akan terbuka secara serentak untuk seluruh peserta segera setelah Admin menekan tombol <strong class="text-amber-300">Mulai Live Sekarang</strong>.
       </p>
-      <div class="max-w-lg mx-auto mb-4 bg-[#0B1120] border border-[#23304C] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-left text-xs">
-        <div class="min-w-0">
-          <div class="text-[11px] text-slate-400">Identitas Kamu</div>
-          <div id="waiting-my-name" class="font-bold text-white truncate">Peserta</div>
+      <div class="max-w-lg mx-auto mb-3 bg-[#0B1120] border border-[#23304C] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-left text-xs">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="waiting-my-avatar" class="shrink-0"></span>
+          <div class="min-w-0">
+            <div class="text-[11px] text-slate-400">Identitas Kamu</div>
+            <div id="waiting-my-name" class="font-bold text-white truncate">Peserta</div>
+          </div>
         </div>
         <span id="waiting-status-tag" class="font-mono-num text-[11px] font-bold text-emerald-400">Siap Mulai Serentak</span>
+      </div>
+      <div id="waiting-reactions-bar" class="max-w-lg mx-auto mb-4 flex flex-wrap items-center justify-center gap-1.5">
+        <span class="text-[11px] text-slate-400 mr-1">Sapa peserta lain:</span>
+        <div id="waiting-reactions-list" class="flex flex-wrap items-center justify-center gap-1.5"></div>
       </div>
       <div id="waiting-timer-banner" class="hidden max-w-lg mx-auto mb-4 bg-amber-400/10 border border-amber-400/30 rounded-xl px-4 py-2.5 flex items-center justify-center gap-2 text-xs font-bold text-amber-200 font-mono-num">
         <span id="waiting-timer-text">Durasi Kuis: 0 Menit</span>
@@ -413,9 +586,12 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
 
         <!-- Opsional Gambar Soal -->
         <div id="quiz-image-wrap" class="hidden mb-5">
-          <div id="quiz-image-box" class="rounded-xl overflow-hidden border border-[#23304C] bg-[#0B1120] max-h-60 flex items-center justify-center">
+          <button id="quiz-image-box" type="button" onclick="openQuizImageZoom()" aria-label="Perbesar ilustrasi soal" class="group relative w-full rounded-xl overflow-hidden border border-[#23304C] hover:border-sky-400/60 bg-[#0B1120] max-h-60 flex items-center justify-center cursor-zoom-in transition">
             <img id="quiz-image-el" alt="Ilustrasi soal" referrerpolicy="no-referrer" onerror="if(window.handleQuizImageError)window.handleQuizImageError()" class="max-h-60 w-auto object-contain mx-auto">
-          </div>
+            <span class="absolute bottom-2 right-2 px-2 py-1 rounded-md bg-slate-950/85 border border-slate-700 text-[11px] font-bold text-slate-200 opacity-85 group-hover:opacity-100">
+              Perbesar
+            </span>
+          </button>
           <div id="quiz-image-fallback" class="hidden rounded-xl border border-dashed border-[#23304C] bg-[#0B1120] p-4 flex items-center justify-center gap-2 text-xs text-slate-400">
             <span>Gambar soal gagal dimuat dari tautan eksternal.</span>
           </div>
@@ -439,7 +615,10 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
                 <div id="feedback-icon" class="w-7 h-7 rounded-full flex items-center justify-center shrink-0"></div>
                 <h3 id="feedback-title" class="font-extrabold text-sm sm:text-base"></h3>
               </div>
-              <span id="feedback-points" class="font-mono-num font-bold text-xs sm:text-sm text-amber-300 shrink-0"></span>
+              <div class="flex items-center gap-2 shrink-0">
+                <span id="feedback-speed-badge" class="hidden px-2 py-0.5 rounded text-[11px] font-extrabold border"></span>
+                <span id="feedback-points" class="font-mono-num font-bold text-xs sm:text-sm text-amber-300 shrink-0"></span>
+              </div>
             </div>
             <p id="feedback-explanation" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
             <button id="btn-next-question" type="button" onclick="playPopClickFx(); nextQuestion()" class="arcade-btn mt-5 w-full bg-white hover:bg-slate-200 text-slate-950 font-extrabold text-sm sm:text-base py-3 rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer">
@@ -480,24 +659,53 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
         </div>
       </div>
 
-      <div id="lb-player-summary" class="hidden relative z-10 bg-[#0B1120] border border-amber-400/35 rounded-xl p-4 sm:p-5 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-        <div>
-          <div class="text-xs text-slate-400 font-medium">Hasil Permainanmu</div>
-          <div id="lb-my-name" class="text-lg sm:text-xl font-extrabold text-white mt-0.5"></div>
-          <div id="lb-my-rank-info" class="hidden text-xs font-bold text-amber-300 mt-1 font-mono-num"></div>
-        </div>
-        <div class="flex items-center gap-6">
-          <div>
-            <div class="text-xs text-slate-400">Benar</div>
-            <div id="lb-my-correct" class="font-mono-num text-lg sm:text-xl font-extrabold text-emerald-400">0/30</div>
+      <div id="lb-player-summary" class="hidden relative z-10 bg-[#0B1120] border border-amber-400/35 rounded-xl p-4 sm:p-5 mb-5 space-y-4">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+          <div class="flex items-center gap-3 min-w-0">
+            <span id="lb-my-avatar" class="hidden sm:inline-flex shrink-0"></span>
+            <div class="min-w-0">
+              <div class="text-xs text-slate-400 font-medium">Hasil Permainanmu</div>
+              <div id="lb-my-name" class="text-lg sm:text-xl font-extrabold text-white mt-0.5 truncate"></div>
+              <div id="lb-my-rank-info" class="hidden text-xs font-bold text-amber-300 mt-1 font-mono-num"></div>
+            </div>
           </div>
-          <div class="h-8 w-px bg-[#23304C]"></div>
-          <div>
-            <div class="text-xs text-slate-400">Total Skor</div>
-            <div id="lb-my-score" class="font-mono-num text-xl sm:text-2xl font-extrabold text-amber-400">0</div>
+          <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+            <div>
+              <div class="text-xs text-slate-400">Benar</div>
+              <div id="lb-my-correct" class="font-mono-num text-lg sm:text-xl font-extrabold text-emerald-400">0/30</div>
+            </div>
+            <div class="h-8 w-px bg-[#23304C]"></div>
+            <div>
+              <div class="text-xs text-slate-400">Total Skor</div>
+              <div id="lb-my-score" class="font-mono-num text-xl sm:text-2xl font-extrabold text-amber-400">0</div>
+            </div>
+            <button id="btn-download-certificate" type="button" onclick="playPopClickFx(); downloadStandaloneCertificate()" class="arcade-btn bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs px-3.5 py-2.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              <span>Unduh Kartu Hasil (PNG)</span>
+            </button>
+          </div>
+        </div>
+        <div id="lb-perf-stats" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-[#23304C]/80">
+          <div class="bg-[#131C31] border border-[#23304C] rounded-lg px-3 py-2 text-left">
+            <div class="text-[11px] text-slate-400">Akurasi</div>
+            <div id="lb-stat-accuracy" class="font-mono-num text-sm sm:text-base font-extrabold text-emerald-300">0%</div>
+          </div>
+          <div class="bg-[#131C31] border border-[#23304C] rounded-lg px-3 py-2 text-left">
+            <div class="text-[11px] text-slate-400">Rata-rata Waktu</div>
+            <div id="lb-stat-avg" class="font-mono-num text-sm sm:text-base font-extrabold text-sky-300">0 dtk</div>
+          </div>
+          <div class="bg-[#131C31] border border-[#23304C] rounded-lg px-3 py-2 text-left">
+            <div class="text-[11px] text-slate-400">Tercepat</div>
+            <div id="lb-stat-fastest" class="font-mono-num text-sm sm:text-base font-extrabold text-amber-300">-</div>
+          </div>
+          <div class="bg-[#131C31] border border-[#23304C] rounded-lg px-3 py-2 text-left">
+            <div class="text-[11px] text-slate-400">Streak Terbaik</div>
+            <div id="lb-stat-streak" class="font-mono-num text-sm sm:text-base font-extrabold text-purple-300">0x</div>
           </div>
         </div>
       </div>
+
+      <div id="lb-podium" class="hidden relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5 items-end"></div>
 
       <div id="lb-standings-tabs" class="hidden relative z-10 inline-flex items-center gap-1 p-1 bg-[#0B1120] border border-[#23304C] rounded-xl mb-3">
         <button id="lb-tab-individual" type="button" onclick="switchLeaderboardTab('individual')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer bg-amber-400 text-slate-950">Individu</button>
@@ -539,6 +747,9 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
           <h2 class="text-xl sm:text-2xl font-extrabold text-white">Kontrol Sesi &amp; Statistik Kuis</h2>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="playPopClickFx(); openAdminProjector()" class="arcade-btn bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-3.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+            Mode Proyektor
+          </button>
           <button type="button" onclick="playPopClickFx(); exportScoresCsv()" class="arcade-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-lg cursor-pointer whitespace-nowrap">
             Unduh CSV
           </button>
@@ -575,7 +786,10 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
               <strong id="admin-current-room-display" class="font-mono-num text-sky-300 text-sm ml-1">UMUM (Default)</strong>
               <span id="admin-room-draft-hint" class="hidden ml-2 text-amber-300 font-semibold"></span>
             </div>
-            <button type="button" onclick="adminCopyRoomLink()" class="bg-[#0B1120] hover:bg-slate-800 text-slate-200 border border-[#23304C] font-bold text-xs px-3 py-1.5 rounded-lg cursor-pointer whitespace-nowrap">Salin Link Ruang</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="playPopClickFx(); openAdminQrModal()" class="bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/35 font-bold text-xs px-3 py-1.5 rounded-lg cursor-pointer whitespace-nowrap">QR Code</button>
+              <button type="button" onclick="adminCopyRoomLink()" class="bg-[#0B1120] hover:bg-slate-800 text-slate-200 border border-[#23304C] font-bold text-xs px-3 py-1.5 rounded-lg cursor-pointer whitespace-nowrap">Salin Link Ruang</button>
+            </div>
           </div>
 
           <p class="text-xs text-slate-400 mb-3 leading-relaxed">
@@ -887,6 +1101,7 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
           <div class="bg-[#0B1120] border border-[#23304C] rounded-xl p-4"><div class="text-xs text-slate-400 font-sans">Skor Tertinggi</div><div id="stat-max-score" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1">0</div></div>
           <div class="bg-[#0B1120] border border-[#23304C] rounded-xl p-4"><div class="text-xs text-slate-400 font-sans">Rata-rata Benar</div><div id="stat-avg-correct" class="text-2xl sm:text-3xl font-extrabold text-sky-400 mt-1">0%</div></div>
         </div>
+        <div id="admin-question-insights" class="hidden grid grid-cols-1 md:grid-cols-2 gap-3"></div>
         <div>
           <h3 class="text-sm font-bold text-white mb-3">Statistik Ketepatan Per Soal</h3>
           <div id="admin-question-stats" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1"></div>
@@ -957,7 +1172,7 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
   </div>
 
   <!-- FLOATING STATUS & ADMIN -->
-  <div class="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 flex items-center gap-2 z-40">
+  <div id="floating-status-bar" class="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 flex items-center gap-2 z-40">
     <div class="bg-[#131C31]/95 text-slate-300 text-[11px] px-3 py-1.5 rounded-lg border border-[#23304C] flex items-center gap-1.5 shadow-lg">
       <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
       <span id="cloud-status-text" class="truncate">Menghubungkan Cloud...</span>
@@ -988,6 +1203,10 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
       <button type="button" aria-label="Tutup modal admin" onclick="closeAdminPinModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer">✕</button>
       <h3 class="text-lg font-extrabold text-white mb-1">Akses Dashboard Admin</h3>
       <p class="text-xs text-slate-400 mb-4">Masukkan PIN Admin untuk mengontrol sesi Live &amp; kelola bank soal.</p>
+      <button type="button" id="btn-verified-admin-enter" onclick="enterVerifiedAdmin()"
+        class="hidden arcade-btn w-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs py-2.5 px-3 rounded-xl mb-3 cursor-pointer">
+        Masuk Admin Langsung
+      </button>
       <input id="admin-pin-input" type="password" maxlength="10" onkeydown="if(event.key==='Enter') verifyAdminPin()" placeholder="Masukkan PIN Admin"
         class="w-full px-4 py-3 rounded-xl bg-white text-slate-950 font-mono-num font-bold text-center text-lg tracking-widest mb-2 focus:outline-none focus:ring-2 focus:ring-amber-400">
       <p id="admin-pin-error" class="hidden text-rose-400 text-xs mb-3" role="alert">PIN salah! Silakan coba lagi.</p>
@@ -1224,6 +1443,86 @@ export const GOOGLE_SITES_BODY_MARKUP = `<body id="app-body" class="min-h-screen
         <button id="live-lb-tab-team" type="button" onclick="switchLiveLbModalTab('team')" class="px-3 py-1 rounded-lg text-xs font-bold cursor-pointer text-slate-300 hover:text-white">Tim / Kru</button>
       </div>
       <div id="live-lb-modal-body" class="flex-1 overflow-y-auto bg-[#0B1120] border border-[#23304C] rounded-xl divide-y divide-[#23304C]/70"></div>
+    </div>
+  </div>
+
+  <!-- MODAL LIGHTBOX ZOOM GAMBAR SOAL -->
+  <div id="modal-quiz-image-zoom" role="dialog" aria-modal="true" aria-label="Perbesar ilustrasi soal" onclick="if(event.target===this) closeQuizImageZoom()" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative max-w-4xl w-full bg-[#0B1120] border border-[#23304C] rounded-2xl p-3 sm:p-4 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between gap-3 px-1">
+        <span id="quiz-zoom-title" class="text-xs font-bold text-slate-300 truncate">Ilustrasi Soal</span>
+        <button type="button" onclick="closeQuizImageZoom()" class="px-3 py-1 rounded-lg bg-[#131C31] hover:bg-slate-800 border border-[#23304C] text-xs font-bold text-white cursor-pointer">Tutup (Esc)</button>
+      </div>
+      <div class="max-h-[78vh] overflow-auto flex items-center justify-center rounded-xl bg-slate-950/70 p-2">
+        <img id="quiz-zoom-img" alt="Ilustrasi soal diperbesar" referrerpolicy="no-referrer" class="max-h-[72vh] w-auto object-contain rounded-lg">
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL QR CODE UNDANGAN RUANG -->
+  <div id="modal-admin-qr" role="dialog" aria-modal="true" aria-label="QR Code Undangan Ruang" onclick="if(event.target===this) closeAdminQrModal()" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="surface-card border border-amber-400/35 rounded-2xl p-6 max-w-sm w-full shadow-2xl text-center space-y-4">
+      <div>
+        <div class="text-xs font-bold text-amber-300">Undangan Peserta Instan</div>
+        <h3 id="admin-qr-room-label" class="text-lg font-extrabold text-white mt-0.5 font-mono-num">Ruang Umum</h3>
+        <p class="text-xs text-slate-400 mt-1">Pindai QR code di bawah untuk langsung masuk ke ruang kuis ini.</p>
+      </div>
+      <div id="admin-qr-svg-wrap" class="bg-white p-3.5 rounded-2xl inline-flex items-center justify-center mx-auto shadow-lg"></div>
+      <div id="admin-qr-url-text" class="bg-[#0B1120] border border-[#23304C] rounded-lg px-3 py-2 text-[11px] font-mono-num text-slate-300 break-all"></div>
+      <div class="flex gap-2">
+        <button type="button" onclick="copyQrRoomLink()" class="flex-1 bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs py-2.5 rounded-xl cursor-pointer">Salin Link</button>
+        <button type="button" onclick="closeAdminQrModal()" class="flex-1 bg-[#0B1120] hover:bg-slate-800 text-white font-bold text-xs py-2.5 rounded-xl border border-[#23304C] cursor-pointer">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OVERLAY MODE PROYEKTOR / LAYAR PENUH -->
+  <div id="modal-admin-projector" role="dialog" aria-modal="true" aria-label="Mode Proyektor Klasemen Langsung" class="hidden fixed inset-0 z-50 bg-[#0B1120] overflow-y-auto p-5 sm:p-8 flex flex-col">
+    <div class="max-w-6xl w-full mx-auto flex-1 flex flex-col gap-6">
+      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#23304C] pb-4">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+            <span id="projector-room-badge" class="px-2.5 py-1 rounded-md bg-sky-500/20 text-sky-300 font-mono-num">Ruang: Umum</span>
+            <span id="projector-mode-label" class="px-2.5 py-1 rounded-md bg-amber-400/15 text-amber-300">Mode Live · Klasik</span>
+            <span id="projector-countdown-badge" class="hidden px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 font-mono-num">Sisa Waktu: 00:00</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white">Tampilan Proyektor Kelas</h2>
+        </div>
+        <button type="button" onclick="closeAdminProjector()" class="arcade-btn bg-[#131C31] hover:bg-slate-800 text-white border border-[#23304C] font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl cursor-pointer">Keluar Proyektor (Esc)</button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1">
+        <div class="lg:col-span-4 surface-card rounded-2xl p-6 flex flex-col items-center justify-center text-center space-y-4">
+          <div class="text-xs font-bold uppercase tracking-wider text-amber-300">Gabung Sekarang</div>
+          <div id="projector-qr-svg" class="bg-white p-3.5 rounded-2xl shadow-xl inline-flex items-center justify-center"></div>
+          <div>
+            <div class="text-xs text-slate-400">Kode Ruang</div>
+            <div id="projector-room-code" class="text-3xl font-extrabold font-mono-num text-white tracking-wider mt-0.5">UMUM</div>
+          </div>
+          <div class="w-full grid grid-cols-2 gap-2 pt-2 border-t border-[#23304C] text-xs">
+            <div class="bg-[#0B1120] rounded-xl p-2.5">
+              <div class="text-slate-400">Standby</div>
+              <div id="projector-standby-count" class="text-xl font-extrabold font-mono-num text-sky-300">0</div>
+            </div>
+            <div class="bg-[#0B1120] rounded-xl p-2.5">
+              <div class="text-slate-400">Aktif/Selesai</div>
+              <div id="projector-playing-count" class="text-xl font-extrabold font-mono-num text-emerald-300">0</div>
+            </div>
+          </div>
+          <div id="projector-waiting-wrap" class="hidden w-full text-left pt-2">
+            <div class="text-[11px] font-bold text-slate-400 mb-1.5">Peserta Standby Terbaru</div>
+            <div id="projector-waiting-list" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-8 surface-card rounded-2xl p-6 flex flex-col space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg sm:text-xl font-extrabold text-white">Klasemen Langsung (Top 8)</h3>
+            <span id="projector-standings-subtitle" class="text-xs text-slate-400 font-mono-num">Menunggu peserta memulai...</span>
+          </div>
+          <div id="projector-standings-list" class="space-y-2.5 flex-1"></div>
+        </div>
+      </div>
     </div>
   </div>
 

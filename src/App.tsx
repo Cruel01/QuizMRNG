@@ -7,31 +7,43 @@ import { IslandMinigameModal, type IslandMinigameReward } from './components/Isl
 import { LeaderboardScreen } from './components/LeaderboardScreen';
 import { LiveLeaderboardModal } from './components/LiveLeaderboardModal';
 import { LobbyScreen } from './components/LobbyScreen';
+import { LoginScreen } from './components/LoginScreen';
+import { MyClassesScreen } from './components/MyClassesScreen';
+import { ProfileScreen } from './components/ProfileScreen';
+import { QuestionBankScreen } from './components/QuestionBankScreen';
 import { QuizScreen, type QuestionFeedbackState } from './components/QuizScreen';
+import { TopNavBar } from './components/TopNavBar';
 import { WaitingRoomScreen } from './components/WaitingRoomScreen';
+import { DEFAULT_AVATAR_ID } from './quiz/avatars';
 import {
   buildCompletedClassSummary,
+  buildUserQuizHistoryEntry,
   calculateEarnedPoints,
+  canUserDirectManageRoom,
   computeShuffledOrder,
   createStartedSessionState,
   evaluateAnswer,
+  getAnswerSpeedBadge,
   getCorrectAnswerDisplay,
   getDebuffMilestones,
   getEffectiveParticipationMode,
   getEnabledPowerups,
   getOrCreateDeviceId,
+  getPlayerRankInfo,
   getPowerupDisplaySpec,
   getSessionLockFlags,
   getSessionRemainingSeconds,
   getStreakRewardTarget,
   getVoyageProgressState,
   grantPowerupToSlots,
+  isCloudParticipantUser,
   isGamificationActive,
   isGlobalQuizTimerActive,
   isMilestoneDropActive,
   isPowerupEnabled,
   isSessionTimeExpired,
   isStreakRewardActive,
+  isVerifiedAccountUser,
   mergeCompletedClassSummaries,
   parseClassGateInput,
   pickSabotageTarget,
@@ -43,22 +55,44 @@ import {
   sanitizeRoomCode,
 } from './quiz/engine';
 import {
+  applyQuestionPackToRoomCloud,
+  checkRoomAvailabilityCloud,
   clearActiveSessionPlayersCloud,
+  createOwnedRoomCloud,
+  deleteOwnedRoomCloud,
+  deleteQuestionPackCloud,
   deleteSingleParticipantFromCloud,
+  deleteUserQuizHistoryCloud,
   fetchCloudLeaderboardOnce,
+  fetchRoomMetaOnce,
+  fetchSharedPackByCodeCloud,
   initFirebaseSync,
   joinWaitingRoomCloud,
   leaveWaitingRoomCloud,
+  mapAuthErrorMessage,
   resetCloudLeaderboard,
   saveCompletedClassToCloud,
+  saveQuestionPackCloud,
   saveQuestionsToCloud,
   saveQuizSettingsToCloud,
   saveScoreToCloud,
   saveSessionStateToCloud,
+  saveUserQuizHistoryCloud,
   sendSabotageToCloud,
+  signInAnonymouslyCloud,
+  signInWithGooglePopup,
+  signOutFirebase,
+  subscribeAuthState,
   subscribeCompletedClassesCloud,
+  subscribeOwnedRoomsCloud,
+  subscribeQuestionPacksCloud,
+  subscribeUserQuizHistoryCloud,
+  toggleShareQuestionPackCloud,
   unregisterActivePlayerCloud,
+  updateOwnedRoomCloud,
   upsertActivePlayerCloud,
+  upsertUserProfileToCloud,
+  type CreateOwnedRoomParams,
 } from './quiz/firebaseSync';
 import {
   ALL_POWERUP_IDS,
@@ -83,18 +117,22 @@ import {
 } from './quiz/soundFx';
 import type {
   ActivePlayer,
+  AuthUserProfile,
   CloudStatus,
   CompletedClassSummary,
   InProgressState,
+  OwnedRoom,
   PlayerRecord,
   PowerupId,
   Question,
   QuestionHistoryItem,
+  QuestionPack,
   QuizSettings,
   SabotageEvent,
   ScreenName,
   SessionMode,
   SessionState,
+  UserQuizHistoryEntry,
   VoyageCheckpoint,
   WaitingPlayer,
 } from './quiz/types';
@@ -104,6 +142,7 @@ const SETTINGS_STORAGE_KEY_PREFIX = 'quiz_settings_v1_';
 const IN_PROGRESS_KEY_PREFIX = 'quiz_in_progress_v1_';
 const ROOM_CODE_STORAGE_KEY = 'quiz_active_room_code_v1';
 const CLASS_GALLERY_STORAGE_KEY = 'quiz_completed_classes_gallery_v1';
+const PLAYER_AVATAR_STORAGE_KEY = 'quiz_player_avatar_v1';
 
 function readInitialRoomCode(): string {
   try {
@@ -115,7 +154,7 @@ function readInitialRoomCode(): string {
   } catch {
     // ignore
   }
-  return sanitizeRoomCode(safeGetStorage(ROOM_CODE_STORAGE_KEY) || '');
+  return '';
 }
 
 function readInitialCompactParam(): boolean {
@@ -131,6 +170,15 @@ function hasExplicitRoomOrAutostartParam(): boolean {
   try {
     const params = new URLSearchParams(window.location.search);
     return params.get('room') !== null || params.get('autostart') === '1';
+  } catch {
+    return false;
+  }
+}
+
+function hasAutostartParam(): boolean {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('autostart') === '1';
   } catch {
     return false;
   }
@@ -261,9 +309,24 @@ export default function App() {
       return null;
     });
 
-  // Navigation & UI state
-  const [screen, setScreen] = useState<ScreenName>('lobby');
+  // Authentication & Navigation state
+  const [authUser, setAuthUser] = useState<AuthUserProfile | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [guestMode, setGuestMode] = useState(() => hasAutostartParam());
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [isSigningInAnonymous, setIsSigningInAnonymous] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [ownedRooms, setOwnedRooms] = useState<OwnedRoom[]>([]);
+  const [questionPacks, setQuestionPacks] = useState<QuestionPack[]>([]);
+  const [userQuizHistory, setUserQuizHistory] = useState<UserQuizHistoryEntry[]>([]);
+  const [activeRoomMeta, setActiveRoomMeta] = useState<OwnedRoom | null>(null);
+  const [screen, setScreen] = useState<ScreenName>(() =>
+    hasAutostartParam() ? 'lobby' : 'login'
+  );
   const [playerName, setPlayerName] = useState('');
+  const [avatarId, setAvatarId] = useState(
+    () => safeGetStorage(PLAYER_AVATAR_STORAGE_KEY) || DEFAULT_AVATAR_ID
+  );
   const [teamModeChoice, setTeamModeChoice] = useState<'solo' | 'team'>('solo');
   const [teamName, setTeamName] = useState('');
   const [nameError, setNameError] = useState('');
@@ -271,6 +334,11 @@ export default function App() {
   const [isMuted, setIsMuted] = useState(() => getSoundMuted());
   const [showConfetti, setShowConfetti] = useState(false);
   const [liveLbModalOpen, setLiveLbModalOpen] = useState(false);
+
+  const handleAvatarChange = useCallback((nextId: string) => {
+    setAvatarId(nextId);
+    safeSetStorage(PLAYER_AVATAR_STORAGE_KEY, nextId);
+  }, []);
 
   // Admin & Room modal state
   const [adminModalOpen, setAdminModalOpen] = useState(false);
@@ -346,6 +414,7 @@ export default function App() {
   const sessionStateRef = useRef(sessionState);
   sessionStateRef.current = sessionState;
   const autoFinishTriggeredRef = useRef(false);
+  const syncedAuthUidRef = useRef<string | null>(null);
 
   const gamificationActive = isGamificationActive(settings);
   const enabledPowerups = useMemo(
@@ -529,6 +598,7 @@ export default function App() {
           deviceId,
           name,
           teamName: effectiveTeam || undefined,
+          avatarId,
           mode: modeUsed,
           score: 0,
           correct: 0,
@@ -584,6 +654,7 @@ export default function App() {
             deviceId,
             playerName: name,
             teamName: effectiveTeam || undefined,
+            avatarId,
             runId: runIdUsed,
             roomCode,
             questionIds: deck.map((q) => q.id || q.question),
@@ -604,6 +675,7 @@ export default function App() {
       }
     },
     [
+      avatarId,
       deviceId,
       inProgressKey,
       prepareQuestionView,
@@ -698,13 +770,60 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [preCountdown]);
 
-  // Initialize / Re-initialize Firebase Cloud sync when roomCode changes
+  // Firebase Authentication state subscription
   useEffect(() => {
+    const unsub = subscribeAuthState((user, ready) => {
+      setAuthUser(user);
+      setAuthReady(ready);
+      if (user) {
+        setGuestMode(false);
+        setAuthError('');
+        if (!user.isAnonymous) {
+          setPlayerName((prev) =>
+            prev.trim() ? prev : (user.displayName || '').slice(0, 20)
+          );
+          if (user.defaultAvatarId && syncedAuthUidRef.current !== user.uid) {
+            syncedAuthUidRef.current = user.uid;
+            handleAvatarChange(user.defaultAvatarId);
+          }
+        }
+        if (screenRef.current === 'login') {
+          setScreen('lobby');
+        }
+      } else {
+        syncedAuthUidRef.current = null;
+      }
+    });
+    return unsub;
+  }, [handleAvatarChange]);
+
+  const isCloudParticipant = isCloudParticipantUser(authUser);
+  const isCloudAccountVerified = isVerifiedAccountUser(authUser);
+  const canDirectAdmin = useMemo(
+    () =>
+      canUserDirectManageRoom(
+        authUser,
+        roomCode,
+        ownedRooms,
+        sessionState.hostUid
+      ),
+    [authUser, ownedRooms, roomCode, sessionState.hostUid]
+  );
+
+  // Initialize / Re-initialize Firebase Cloud sync when roomCode or auth changes
+  useEffect(() => {
+    if (!authReady) return;
+    if (!isCloudParticipant) {
+      setCloudStatus('connecting');
+      setCloudLabel('Mode Lokal / Tamu');
+      return () => {};
+    }
     setCloudStatus('connecting');
     setCloudLabel('Menghubungkan Cloud...');
     const unsub = initFirebaseSync({
       deviceId,
       roomCode,
+      isAuthenticated: isCloudParticipant,
       onStatusChange: (status, label) => {
         setCloudStatus(status);
         setCloudLabel(label);
@@ -808,14 +927,61 @@ export default function App() {
     });
 
     return unsub;
-  }, [completedRecordKey, deviceId, notify, roomCode, storageScope]);
+  }, [authReady, completedRecordKey, deviceId, isCloudParticipant, notify, roomCode, storageScope]);
 
-  // Global subscription for Galeri Kelas Selesai across all rooms
+  // Global subscription for Galeri Kelas Selesai across all rooms (Cloud participants)
   useEffect(() => {
-    return subscribeCompletedClassesCloud((items) => {
+    if (!authReady || !isCloudParticipant) return () => {};
+    return subscribeCompletedClassesCloud(isCloudParticipant, (items) => {
       setCloudCompletedClasses(items);
     });
-  }, []);
+  }, [authReady, isCloudParticipant]);
+
+  // Per-account Cloud subscriptions: Kelas Saya, Bank Soal Pribadi, dan Riwayat Kuis (Verified accounts only)
+  useEffect(() => {
+    if (!authReady || !isCloudAccountVerified || !authUser?.uid) {
+      setOwnedRooms([]);
+      setQuestionPacks([]);
+      setUserQuizHistory([]);
+      return () => {};
+    }
+    const uid = authUser.uid;
+    const unsubRooms = subscribeOwnedRoomsCloud(uid, setOwnedRooms);
+    const unsubPacks = subscribeQuestionPacksCloud(uid, setQuestionPacks);
+    const unsubHist = subscribeUserQuizHistoryCloud(uid, setUserQuizHistory);
+    return () => {
+      unsubRooms();
+      unsubPacks();
+      unsubHist();
+    };
+  }, [authReady, authUser?.uid, isCloudAccountVerified]);
+
+  // Hydrate activeRoomMeta for custom rooms (to show class title & host info)
+  useEffect(() => {
+    const clean = sanitizeRoomCode(roomCode);
+    if (!clean || clean === 'UMUM' || clean === 'DEFAULT') {
+      setActiveRoomMeta(null);
+      return;
+    }
+    const ownedMatch = ownedRooms.find(
+      (r) => sanitizeRoomCode(r.roomCode) === clean
+    );
+    if (ownedMatch) {
+      setActiveRoomMeta(ownedMatch);
+      return;
+    }
+    if (!authReady || !isCloudParticipant) {
+      setActiveRoomMeta(null);
+      return;
+    }
+    let cancelled = false;
+    void fetchRoomMetaOnce(clean).then((meta) => {
+      if (!cancelled) setActiveRoomMeta(meta);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, isCloudParticipant, ownedRooms, roomCode]);
 
   const archiveCurrentClassToGallery = useCallback(
     (
@@ -1051,6 +1217,12 @@ export default function App() {
         correctAnswer: correctAnswerText,
         pointsEarned: earned,
         explanation: q.explanation,
+        speedBadge: getAnswerSpeedBadge(
+          timeTaken,
+          q.time || 25,
+          isCorrect,
+          isTimeout
+        ),
       });
 
       if (!isAutostartDemoRef.current) {
@@ -1058,6 +1230,7 @@ export default function App() {
           deviceId,
           name: playerName,
           teamName: resolvedTeamName || undefined,
+          avatarId,
           mode: sessionMode,
           score: nextScore,
           correct: nextCorrectCount,
@@ -1073,6 +1246,7 @@ export default function App() {
             deviceId,
             playerName,
             teamName: resolvedTeamName || undefined,
+            avatarId,
             runId: liveRunId,
             roomCode,
             questionIds: playDeck.map((item) => item.id || item.question),
@@ -1093,13 +1267,14 @@ export default function App() {
       }
     },
     [
+      avatarId,
       awardedDebuffMilestones,
       correctCount,
       currentQuestionIndex,
       currentStreak,
       deviceId,
       doubleScoreActive,
-      gamificationActive,
+      enabledPowerups,
       glitchShuffleForNext,
       globalTimeLeft,
       immuneQuestionsRemaining,
@@ -1115,6 +1290,7 @@ export default function App() {
       roomCode,
       score,
       sessionMode,
+      settings,
       timeLeft,
       totalGlobalSeconds,
       visitedIslands,
@@ -1231,8 +1407,10 @@ export default function App() {
       const record: PlayerRecord = {
         id: deviceId,
         deviceId,
+        ownerUid: isCloudParticipant && authUser ? authUser.uid : undefined,
         name: playerName,
         teamName: resolvedTeamName || undefined,
+        avatarId,
         score: finalScore,
         correct: correctCount,
         totalQuestions: playDeck.length,
@@ -1261,20 +1439,41 @@ export default function App() {
             notify('Gagal simpan ke Firebase: periksa tab Rules di Firestore!');
           }
         });
+        if (isCloudAccountVerified && authUser) {
+          const mergedLb = [
+            ...leaderboard.filter((p) => p.deviceId !== record.deviceId),
+            record,
+          ];
+          const rankInfo = getPlayerRankInfo(mergedLb, deviceId);
+          const historyEntry = buildUserQuizHistoryEntry({
+            ownerUid: authUser.uid,
+            roomCode,
+            record,
+            gameplayMode: settings.gameplayMode,
+            rank: rankInfo.rank,
+            totalParticipants: rankInfo.total,
+          });
+          void saveUserQuizHistoryCloud(historyEntry);
+        }
       }
     },
     [
+      authUser,
+      avatarId,
       cloudStatus,
       completedRecordKey,
       correctCount,
       deviceId,
       inProgressKey,
+      leaderboard,
       notify,
       playDeck.length,
       playerHistory,
       playerName,
       resolvedTeamName,
+      roomCode,
       score,
+      settings.gameplayMode,
     ]
   );
 
@@ -1551,12 +1750,31 @@ export default function App() {
         deviceId,
         name: trimmed,
         teamName: resolvedTeamName || undefined,
+        avatarId,
         joinedAt: Date.now(),
       });
     } else {
       startGameplay(trimmed, sessionMode, liveRunId);
     }
   };
+
+  const handleSendWaitingReaction = useCallback(
+    (reaction: string) => {
+      const trimmed = playerName.trim();
+      if (!trimmed) return;
+      const existing = waitingPlayers.find((p) => p.deviceId === deviceId);
+      joinWaitingRoomCloud({
+        deviceId,
+        name: trimmed,
+        teamName: resolvedTeamName || undefined,
+        avatarId,
+        reaction,
+        reactionAt: Date.now(),
+        joinedAt: existing?.joinedAt || Date.now(),
+      });
+    },
+    [avatarId, deviceId, playerName, resolvedTeamName, waitingPlayers]
+  );
 
   const handleResumeProgress = () => {
     if (!recoverableProgress) return;
@@ -1578,6 +1796,9 @@ export default function App() {
           : 0)
     );
     setPlayerName(recoverableProgress.playerName);
+    if (recoverableProgress.avatarId) {
+      handleAvatarChange(recoverableProgress.avatarId);
+    }
     if (recoverableProgress.teamName) {
       setTeamModeChoice('team');
       setTeamName(recoverableProgress.teamName);
@@ -1936,16 +2157,234 @@ export default function App() {
     }
   };
 
+  const handleGoogleSignIn = async () => {
+    setIsSigningIn(true);
+    setAuthError('');
+    try {
+      const profile = await signInWithGooglePopup(roomCode);
+      setAuthUser(profile);
+      setGuestMode(false);
+      setPlayerName((prev) =>
+        prev.trim() ? prev : (profile.displayName || '').slice(0, 20)
+      );
+      if (profile.defaultAvatarId) {
+        syncedAuthUidRef.current = profile.uid;
+        handleAvatarChange(profile.defaultAvatarId);
+      }
+      setScreen('lobby');
+      notify(`Masuk sebagai ${profile.displayName}`);
+    } catch (error) {
+      setAuthError(mapAuthErrorMessage(error));
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
+
+  const handleAnonymousSignIn = async () => {
+    setIsSigningInAnonymous(true);
+    setAuthError('');
+    try {
+      const profile = await signInAnonymouslyCloud();
+      setAuthUser(profile);
+      setGuestMode(false);
+      setScreen('lobby');
+      notify('Masuk sebagai Tamu Cloud');
+    } catch (error) {
+      setAuthError(mapAuthErrorMessage(error));
+    } finally {
+      setIsSigningInAnonymous(false);
+    }
+  };
+
+  const handleContinueAsGuest = () => {
+    setAuthError('');
+    setGuestMode(true);
+    setScreen('lobby');
+  };
+
+  const handleLogout = async () => {
+    try {
+      await signOutFirebase();
+    } catch {
+      // ignore
+    }
+    setAuthUser(null);
+    setOwnedRooms([]);
+    setQuestionPacks([]);
+    setUserQuizHistory([]);
+    setActiveRoomMeta(null);
+    setGuestMode(false);
+    setAdminModalOpen(false);
+    setScreen('login');
+    notify('Berhasil keluar dari sesi.');
+  };
+
+  const handleSaveUserProfile = async (updates: {
+    displayName: string;
+    institution: string;
+    bio: string;
+    defaultAvatarId: string;
+  }): Promise<boolean> => {
+    if (!isVerifiedAccountUser(authUser)) return false;
+    const nextProfile: AuthUserProfile = {
+      ...authUser,
+      displayName: updates.displayName.trim().slice(0, 80) || authUser.displayName,
+      institution: updates.institution.trim().slice(0, 80) || undefined,
+      bio: updates.bio.trim().slice(0, 160) || undefined,
+      defaultAvatarId: updates.defaultAvatarId || DEFAULT_AVATAR_ID,
+    };
+    const ok = await upsertUserProfileToCloud(nextProfile, roomCode);
+    if (ok) {
+      setAuthUser(nextProfile);
+      setPlayerName(nextProfile.displayName.slice(0, 20));
+      handleAvatarChange(nextProfile.defaultAvatarId || DEFAULT_AVATAR_ID);
+      notify('Profil akun berhasil diperbarui & disinkronkan!');
+    } else {
+      notify('Gagal menyimpan profil ke Cloud. Periksa koneksi internetmu.');
+    }
+    return ok;
+  };
+
+  const handleDeleteUserHistoryEntry = async (recordId: string) => {
+    const ok = await deleteUserQuizHistoryCloud(recordId);
+    if (ok) {
+      setUserQuizHistory((prev) => prev.filter((item) => item.id !== recordId));
+      notify('Riwayat kuis berhasil dihapus dari akun.');
+    } else {
+      notify('Gagal menghapus riwayat kuis.');
+    }
+  };
+
+  const handleCreateOwnedRoom = async (params: CreateOwnedRoomParams) => {
+    const res = await createOwnedRoomCloud(params);
+    if (res.ok && res.room) {
+      setOwnedRooms((prev) => [
+        res.room!,
+        ...prev.filter((r) => r.roomCode !== res.room!.roomCode),
+      ]);
+      notify(`Kelas #${res.room.roomCode} berhasil dibuat! Kamu menjadi Admin kelas ini.`);
+    }
+    return res;
+  };
+
+  const handleUpdateOwnedRoom = async (
+    room: OwnedRoom,
+    updates: { title: string; description?: string; gameplayMode: 'classic' | 'voyage' }
+  ): Promise<boolean> => {
+    const ok = await updateOwnedRoomCloud(room, updates);
+    if (ok) {
+      setOwnedRooms((prev) =>
+        prev.map((r) =>
+          r.roomCode === room.roomCode
+            ? { ...r, ...updates, updatedAt: Date.now() }
+            : r
+        )
+      );
+      if (sanitizeRoomCode(roomCode) === sanitizeRoomCode(room.roomCode)) {
+        setSettings((prev) => ({ ...prev, gameplayMode: updates.gameplayMode }));
+      }
+      notify(`Pengaturan kelas #${room.roomCode} diperbarui.`);
+    } else {
+      notify('Gagal memperbarui info kelas.');
+    }
+    return ok;
+  };
+
+  const handleDeleteOwnedRoom = async (targetRoomCode: string): Promise<boolean> => {
+    const cleanTarget = sanitizeRoomCode(targetRoomCode);
+    const ok = await deleteOwnedRoomCloud(cleanTarget);
+    if (ok) {
+      setOwnedRooms((prev) => prev.filter((r) => r.roomCode !== cleanTarget));
+      if (sanitizeRoomCode(roomCode) === cleanTarget) {
+        handleSwitchRoom('');
+      }
+      notify(`Kelas #${cleanTarget} telah dihapus.`);
+    } else {
+      notify('Gagal menghapus kelas.');
+    }
+    return ok;
+  };
+
+  const handleApplyPackToRoom = async (
+    targetRoomCode: string,
+    items: Question[]
+  ): Promise<boolean> => {
+    const cleanTarget = sanitizeRoomCode(targetRoomCode);
+    const ok = await applyQuestionPackToRoomCloud(cleanTarget, items);
+    if (ok) {
+      safeSetStorage(
+        CUSTOM_QUESTIONS_STORAGE_KEY_PREFIX + cleanTarget,
+        JSON.stringify(items)
+      );
+      if (sanitizeRoomCode(roomCode) === cleanTarget) {
+        setQuestions(items);
+      }
+      setOwnedRooms((prev) =>
+        prev.map((r) =>
+          r.roomCode === cleanTarget
+            ? { ...r, questionCount: items.length, updatedAt: Date.now() }
+            : r
+        )
+      );
+    }
+    return ok;
+  };
+
   const activeQuestion = playDeck[currentQuestionIndex] || playDeck[0];
+  const showTopNav =
+    screen !== 'login' && screen !== 'quiz' && screen !== 'waiting';
 
   return (
     <MotionConfig reducedMotion="user">
       <div
-        className={`min-h-screen bg-[#0B1120] text-slate-100 flex flex-col items-center justify-start px-3 pb-20 ${
-          settings.compactMode ? 'pt-2 sm:p-4' : 'pt-4 sm:p-6'
+        className={`min-h-screen bg-[#0B1120] text-slate-100 flex flex-col items-center justify-start ${
+          showTopNav ? 'pb-20' : 'px-3 pb-20 ' + (settings.compactMode ? 'pt-2 sm:p-4' : 'pt-4 sm:p-6')
         }`}
       >
-        <main className="w-full max-w-4xl mx-auto min-w-0">
+        {showTopNav && (
+          <TopNavBar
+            activeScreen={screen}
+            authUser={authUser}
+            ownedRoomsCount={ownedRooms.length}
+            questionPacksCount={questionPacks.length}
+            galleryCount={completedClasses.length}
+            isMuted={isMuted}
+            onToggleMute={handleToggleMute}
+            onNavigate={(nextScreen) => {
+              setShowConfetti(false);
+              setScreen(nextScreen);
+            }}
+            onOpenLogin={() => {
+              setAuthError('');
+              setScreen('login');
+            }}
+            onLogout={handleLogout}
+          />
+        )}
+
+        <main
+          className={`w-full max-w-4xl mx-auto min-w-0 ${
+            showTopNav
+              ? `px-3 ${settings.compactMode ? 'pt-3 sm:px-4 sm:pt-4' : 'pt-4 sm:px-6 sm:pt-6'}`
+              : ''
+          }`}
+        >
+          {screen === 'login' && (
+            <LoginScreen
+              authReady={authReady}
+              isSigningIn={isSigningIn}
+              isSigningInAnonymous={isSigningInAnonymous}
+              authError={authError}
+              canReturnToGuestLobby={guestMode || Boolean(authUser?.isAnonymous)}
+              isMuted={isMuted}
+              onToggleMute={handleToggleMute}
+              onSignInWithGoogle={handleGoogleSignIn}
+              onSignInAnonymously={handleAnonymousSignIn}
+              onContinueAsGuest={handleContinueAsGuest}
+              onBackToLobby={() => setScreen('lobby')}
+            />
+          )}
+
           {screen === 'lobby' && (
             <LobbyScreen
               questions={questions}
@@ -1954,12 +2393,14 @@ export default function App() {
               sessionRemainingSeconds={sessionRemainingSeconds}
               settings={settings}
               roomCode={roomCode}
+              activeRoomMeta={activeRoomMeta}
               roomGateUnlocked={roomGateUnlocked}
               roomGateInput={roomGateInput}
               roomGateError={roomGateError}
               waitingPlayers={waitingPlayers}
               activePlayers={activePlayers}
               playerName={playerName}
+              avatarId={avatarId}
               teamModeChoice={teamModeChoice}
               teamName={teamName}
               nameError={nameError}
@@ -1967,8 +2408,6 @@ export default function App() {
               savedPlayerRecord={savedRecord}
               leaderboardCount={leaderboard.length}
               recoverableProgress={recoverableProgress}
-              isMuted={isMuted}
-              onToggleMute={handleToggleMute}
               onRoomGateInputChange={(v) => {
                 setRoomGateInput(v);
                 if (roomGateError) setRoomGateError('');
@@ -1982,6 +2421,7 @@ export default function App() {
                 setPlayerName(v);
                 if (nameError) setNameError('');
               }}
+              onAvatarChange={handleAvatarChange}
               onTeamModeChoiceChange={(mode) => {
                 setTeamModeChoice(mode);
                 if (nameError) setNameError('');
@@ -2013,6 +2453,78 @@ export default function App() {
             />
           )}
 
+          {screen === 'my_classes' && (
+            <MyClassesScreen
+              authUser={authUser}
+              ownedRooms={ownedRooms}
+              questionPacks={questionPacks}
+              quizHistory={userQuizHistory}
+              activeRoomCode={roomCode}
+              onOpenLogin={() => {
+                setAuthError('');
+                setScreen('login');
+              }}
+              onJoinRoom={(targetRoom) => {
+                handleSwitchRoom(targetRoom);
+                setRoomGateUnlocked(true);
+                setScreen('lobby');
+                notify(
+                  `Masuk ke kelas ${targetRoom ? `#${targetRoom}` : 'Umum'}`
+                );
+              }}
+              onManageRoomAdmin={(targetRoom) => {
+                handleSwitchRoom(targetRoom);
+                setRoomGateUnlocked(true);
+                setScreen('admin');
+                notify(`Membuka Dashboard Admin untuk #${targetRoom}`);
+              }}
+              onCreateRoom={handleCreateOwnedRoom}
+              onUpdateRoom={handleUpdateOwnedRoom}
+              onDeleteRoom={handleDeleteOwnedRoom}
+              onCheckRoomAvailability={checkRoomAvailabilityCloud}
+              onNotify={notify}
+            />
+          )}
+
+          {screen === 'question_banks' && (
+            <QuestionBankScreen
+              authUser={authUser}
+              questionPacks={questionPacks}
+              ownedRooms={ownedRooms}
+              onOpenLogin={() => {
+                setAuthError('');
+                setScreen('login');
+              }}
+              onSavePack={saveQuestionPackCloud}
+              onDeletePack={deleteQuestionPackCloud}
+              onToggleSharePack={toggleShareQuestionPackCloud}
+              onFetchSharedPack={fetchSharedPackByCodeCloud}
+              onApplyPackToRoom={handleApplyPackToRoom}
+              onNavigateToClasses={() => setScreen('my_classes')}
+              onNotify={notify}
+            />
+          )}
+
+          {screen === 'profile' && (
+            <ProfileScreen
+              authUser={authUser}
+              avatarId={avatarId}
+              ownedRooms={ownedRooms}
+              questionPacks={questionPacks}
+              quizHistory={userQuizHistory}
+              localSavedRecord={savedRecord}
+              localRoomCode={roomCode}
+              onSaveProfile={handleSaveUserProfile}
+              onDeleteHistoryEntry={handleDeleteUserHistoryEntry}
+              onOpenLogin={() => {
+                setAuthError('');
+                setScreen('login');
+              }}
+              onNavigate={(nextScreen) => setScreen(nextScreen)}
+              onNotify={notify}
+            />
+          )}
+
           {screen === 'gallery' && (
             <ClassGalleryScreen
               completedClasses={completedClasses}
@@ -2032,6 +2544,7 @@ export default function App() {
           {screen === 'waiting' && (
             <WaitingRoomScreen
               playerName={playerName}
+              avatarId={avatarId}
               teamName={resolvedTeamName || undefined}
               roomCode={roomCode}
               sessionMode={sessionMode}
@@ -2042,6 +2555,7 @@ export default function App() {
               waitingPlayers={waitingPlayers}
               showLiveLeaderboardToPlayers={settings.showLiveLeaderboardToPlayers}
               onOpenLiveLeaderboard={() => setLiveLbModalOpen(true)}
+              onSendReaction={handleSendWaitingReaction}
               isMuted={isMuted}
               onToggleMute={handleToggleMute}
               onLeave={() => {
@@ -2094,6 +2608,12 @@ export default function App() {
                 gameplayMode={settings.gameplayMode}
                 voyageProgress={voyageProgress}
                 teamName={resolvedTeamName || undefined}
+                avatarId={avatarId}
+                sabotageTarget={pickSabotageTarget(
+                  activePlayers,
+                  leaderboard,
+                  deviceId
+                )}
                 activePlayers={activePlayers}
                 selfDeviceId={deviceId}
                 showLiveLeaderboardToPlayers={settings.showLiveLeaderboardToPlayers}
@@ -2150,6 +2670,8 @@ export default function App() {
               leaderboard={leaderboard}
               activePlayers={activePlayers}
               playerResult={savedRecord}
+              roomCode={roomCode}
+              gameplayMode={settings.gameplayMode}
               allowReplay={
                 settings.allowReplay &&
                 (sessionMode === 'free' || sessionMode === 'live_started') &&
@@ -2209,36 +2731,47 @@ export default function App() {
         </main>
 
         {/* Bottom Floating Status & Admin Access */}
-        <div className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 flex items-center gap-2 z-40">
-          <div className="bg-[#131C31]/95 text-slate-300 text-[11px] px-3 py-1.5 rounded-lg border border-[#23304C] flex items-center gap-1.5 shadow-lg">
-            <span
-              className={`w-2 h-2 rounded-full shrink-0 ${
-                cloudStatus === 'connected'
-                  ? 'bg-emerald-400'
-                  : cloudStatus === 'error'
-                    ? 'bg-rose-500'
-                    : 'bg-amber-400 animate-pulse'
-              }`}
-            />
-            <span className="truncate">{cloudLabel}</span>
-          </div>
+        {screen !== 'login' && (
+          <div className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 flex items-center gap-2 z-40">
+            <div className="bg-[#131C31]/95 text-slate-300 text-[11px] px-3 py-1.5 rounded-lg border border-[#23304C] flex items-center gap-1.5 shadow-lg">
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  cloudStatus === 'connected'
+                    ? 'bg-emerald-400'
+                    : cloudStatus === 'error'
+                      ? 'bg-rose-500'
+                      : 'bg-amber-400 animate-pulse'
+                }`}
+              />
+              <span className="truncate">{cloudLabel}</span>
+            </div>
 
-          {screen !== 'admin' && (
-            <button
-              type="button"
-              onClick={() => {
-                playPopClickFx();
-                setAdminPinInput('');
-                setAdminPinError(false);
-                setAdminModalOpen(true);
-              }}
-              className="bg-[#131C31]/95 hover:bg-slate-800 text-slate-100 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#23304C] inline-flex items-center gap-1.5 shadow-lg cursor-pointer"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
-              <span>Admin</span>
-            </button>
-          )}
-        </div>
+            {screen !== 'admin' && (
+              <button
+                type="button"
+                data-testid="floating-admin-btn"
+                onClick={() => {
+                  playPopClickFx();
+                  if (canDirectAdmin) {
+                    setRoomGateUnlocked(true);
+                    setScreen('admin');
+                    notify(
+                      `Membuka Dashboard Admin ${roomCode ? `#${roomCode}` : 'Umum'} (Pemilik / Admin)`
+                    );
+                    return;
+                  }
+                  setAdminPinInput('');
+                  setAdminPinError(false);
+                  setAdminModalOpen(true);
+                }}
+                className="bg-[#131C31]/95 hover:bg-slate-800 text-slate-100 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#23304C] inline-flex items-center gap-1.5 shadow-lg cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+                <span>{canDirectAdmin ? 'Kelola Kelas' : 'Admin'}</span>
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Modal Ganti Kode Ruangan (Dari Lobby) */}
         {roomModalOpen && (
@@ -2333,6 +2866,21 @@ export default function App() {
                 Masukkan PIN Admin untuk mengontrol sesi Live, kelola soal &amp;
                 ekspor Google Sites.
               </p>
+              {canDirectAdmin && authUser && (
+                <button
+                  type="button"
+                  data-testid="verified-admin-enter-btn"
+                  onClick={() => {
+                    playPopClickFx();
+                    setAdminModalOpen(false);
+                    setAdminPinError(false);
+                    setScreen('admin');
+                  }}
+                  className="arcade-btn w-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs py-2.5 px-3 rounded-xl mb-3 cursor-pointer"
+                >
+                  Masuk Admin Langsung ({authUser.email})
+                </button>
+              )}
               <label htmlFor="admin-pin-input" className="sr-only">
                 PIN Admin
               </label>
@@ -2340,7 +2888,7 @@ export default function App() {
                 id="admin-pin-input"
                 type="password"
                 maxLength={10}
-                autoFocus
+                autoFocus={!canDirectAdmin}
                 value={adminPinInput}
                 onChange={(e) => {
                   setAdminPinInput(e.target.value);

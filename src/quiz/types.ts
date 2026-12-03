@@ -76,8 +76,10 @@ export interface QuestionHistoryItem {
 export interface PlayerRecord {
   id: string;
   deviceId: string;
+  ownerUid?: string;
   name: string;
   teamName?: string;
+  avatarId?: string;
   score: number;
   correct: number;
   totalQuestions: number;
@@ -96,6 +98,7 @@ export type SessionMode =
 export interface SessionState {
   mode: SessionMode;
   runId: string;
+  hostUid?: string;
   updatedAt: number;
   startedAt?: number;
   durationMinutes?: number;
@@ -105,15 +108,21 @@ export interface SessionState {
 
 export interface WaitingPlayer {
   deviceId: string;
+  ownerUid?: string;
   name: string;
   teamName?: string;
+  avatarId?: string;
+  reaction?: string;
+  reactionAt?: number;
   joinedAt: number;
 }
 
 export interface ActivePlayer {
   deviceId: string;
+  ownerUid?: string;
   name: string;
   teamName?: string;
+  avatarId?: string;
   mode: SessionMode;
   score?: number;
   correct?: number;
@@ -127,6 +136,7 @@ export interface SabotageEvent {
   targetDeviceId: string;
   targetName: string;
   attackerDeviceId: string;
+  attackerUid?: string;
   attackerName: string;
   type: 'FREEZE_LEADER' | 'GLITCH_SHUFFLE' | 'TORNADO';
   createdAt: number;
@@ -136,6 +146,7 @@ export interface InProgressState {
   deviceId: string;
   playerName: string;
   teamName?: string;
+  avatarId?: string;
   runId: string;
   roomCode?: string;
   questionIds?: string[];
@@ -187,6 +198,7 @@ export interface MergedLeaderboardRow {
   deviceId: string;
   name: string;
   teamName?: string;
+  avatarId?: string;
   score: number;
   correct: number;
   currentQuestion: number;
@@ -197,6 +209,7 @@ export interface MergedLeaderboardRow {
 export interface CompletedClassPlayerPreview {
   name: string;
   teamName?: string;
+  avatarId?: string;
   score: number;
   correct: number;
   totalQuestions: number;
@@ -204,6 +217,7 @@ export interface CompletedClassPlayerPreview {
 
 export interface CompletedClassSummary {
   id: string;
+  hostUid?: string;
   roomCode: string;
   displayRoom: string;
   runId: string;
@@ -218,11 +232,90 @@ export interface CompletedClassSummary {
   finishedAt: number;
 }
 
+export interface AuthUserProfile {
+  uid: string;
+  email: string;
+  displayName: string;
+  photoURL: string;
+  bio?: string;
+  institution?: string;
+  defaultAvatarId?: string;
+  lastRoomCode?: string;
+  emailVerified: boolean;
+  isAnonymous?: boolean;
+  isAdmin: boolean;
+}
+
+export interface OwnedRoom {
+  roomCode: string;
+  hostUid: string;
+  hostName: string;
+  title: string;
+  description?: string;
+  gameplayMode: GameplayMode;
+  questionCount: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface QuestionPack {
+  id: string;
+  ownerUid: string;
+  title: string;
+  description?: string;
+  categoryTag?: string;
+  items: Question[];
+  questionCount: number;
+  isShared?: boolean;
+  shareCode?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface SharedQuestionPack {
+  shareCode: string;
+  packId: string;
+  authorUid: string;
+  authorName: string;
+  title: string;
+  description?: string;
+  categoryTag?: string;
+  items: Question[];
+  questionCount: number;
+  updatedAt: number;
+}
+
+export interface UserQuizHistoryEntry {
+  id: string;
+  ownerUid: string;
+  roomCode?: string;
+  displayRoom: string;
+  playerName: string;
+  teamName?: string;
+  avatarId?: string;
+  gameplayMode: GameplayMode;
+  score: number;
+  correct: number;
+  totalQuestions: number;
+  accuracyPct: number;
+  bestStreak: number;
+  avgTimeSec: number;
+  rank?: number;
+  totalParticipants?: number;
+  history: QuestionHistoryItem[];
+  completedAt: string;
+  createdAt: number;
+}
+
 export type CloudStatus = 'connecting' | 'connected' | 'error';
 
 export type ScreenName =
+  | 'login'
   | 'lobby'
+  | 'my_classes'
+  | 'question_banks'
   | 'gallery'
+  | 'profile'
   | 'waiting'
   | 'quiz'
   | 'leaderboard'

@@ -6,7 +6,6 @@ import {
   Clock,
   Compass,
   DoorOpen,
-  LayoutGrid,
   Lock,
   PawPrint,
   Play,
@@ -21,8 +20,6 @@ import {
   Tornado,
   Trophy,
   Users,
-  Volume2,
-  VolumeX,
   Zap,
 } from 'lucide-react';
 import {
@@ -36,11 +33,13 @@ import {
   isTeamParticipationAvailable,
   STALE_ACTIVE_PLAYER_MS,
 } from '../quiz/engine';
+import { AVATAR_PRESETS } from '../quiz/avatars';
 import { playPopClickFx } from '../quiz/soundFx';
 import type {
   ActivePlayer,
   CompletedClassSummary,
   InProgressState,
+  OwnedRoom,
   PlayerRecord,
   PowerupId,
   Question,
@@ -54,6 +53,7 @@ import {
   NusantaraCompassIcon,
   SpinningHourglassIcon,
 } from './AnimatedIcons';
+import { PlayerAvatarBadge } from './PlayerAvatarBadge';
 
 interface LobbyScreenProps {
   questions: Question[];
@@ -62,12 +62,14 @@ interface LobbyScreenProps {
   sessionRemainingSeconds?: number | null;
   settings: QuizSettings;
   roomCode: string;
+  activeRoomMeta?: OwnedRoom | null;
   roomGateUnlocked: boolean;
   roomGateInput: string;
   roomGateError: string;
   waitingPlayers: WaitingPlayer[];
   activePlayers: ActivePlayer[];
   playerName: string;
+  avatarId: string;
   teamModeChoice: 'solo' | 'team';
   teamName: string;
   nameError: string;
@@ -75,12 +77,11 @@ interface LobbyScreenProps {
   savedPlayerRecord: PlayerRecord | null;
   leaderboardCount: number;
   recoverableProgress: InProgressState | null;
-  isMuted: boolean;
-  onToggleMute: () => void;
   onRoomGateInputChange: (val: string) => void;
   onSubmitRoomGate: () => void;
   onOpenRoomModal: () => void;
   onPlayerNameChange: (val: string) => void;
+  onAvatarChange: (avatarId: string) => void;
   onTeamModeChoiceChange: (mode: 'solo' | 'team') => void;
   onTeamNameChange: (val: string) => void;
   onStartClick: () => void;
@@ -124,12 +125,14 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   sessionRemainingSeconds,
   settings,
   roomCode,
+  activeRoomMeta,
   roomGateUnlocked,
   roomGateInput,
   roomGateError,
   waitingPlayers,
   activePlayers,
   playerName,
+  avatarId,
   teamModeChoice,
   teamName,
   nameError,
@@ -137,12 +140,11 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   savedPlayerRecord,
   leaderboardCount,
   recoverableProgress,
-  isMuted,
-  onToggleMute,
   onRoomGateInputChange,
   onSubmitRoomGate,
   onOpenRoomModal,
   onPlayerNameChange,
+  onAvatarChange,
   onTeamModeChoiceChange,
   onTeamNameChange,
   onStartClick,
@@ -269,13 +271,23 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           <div className="w-12 h-12 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0 anim-float-gentle arcade-btn-amber">
             <Zap className="w-6 h-6 stroke-[2.5]" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-              Kuis Trivia Nusantara
+              {roomGateUnlocked && activeRoomMeta?.title
+                ? activeRoomMeta.title
+                : 'Kuis Trivia Nusantara'}
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
               {roomGateUnlocked ? (
                 <>
+                  {activeRoomMeta?.hostName ? (
+                    <>
+                      <span className="text-sky-300 font-semibold">
+                        Penyelenggara: {activeRoomMeta.hostName}
+                      </span>{' '}
+                      ·{' '}
+                    </>
+                  ) : null}
                   <span className="font-mono-num text-slate-200 font-semibold">
                     {activeQuestionTarget}
                   </span>{' '}
@@ -300,7 +312,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           {roomGateUnlocked && (
             <div
               className={`inline-flex items-center gap-2 text-xs font-semibold ${currentModeInfo.colorClass}`}
@@ -315,57 +327,23 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
             </div>
           )}
 
-          <div className="flex items-center gap-1.5">
+          {roomGateUnlocked && (
             <button
               type="button"
-              data-testid="btn-open-gallery"
+              data-testid="lobby-room-switcher-btn"
               onClick={() => {
                 playPopClickFx();
-                onOpenGallery();
+                onOpenRoomModal();
               }}
-              title="Lihat Galeri Kelas yang Telah Selesai"
-              className="arcade-btn px-2.5 py-1.5 rounded-lg bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-xs font-bold text-amber-300 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              title="Ganti Kode Ruangan / Kelas"
+              className="arcade-btn px-3 py-1.5 rounded-lg bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-xs font-bold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span>Galeri Kelas ({completedClasses.length})</span>
+              <DoorOpen className="w-3.5 h-3.5 text-sky-400" />
+              <span className="font-mono-num">
+                {roomCode ? `#${roomCode}` : 'Umum'}
+              </span>
             </button>
-
-            {roomGateUnlocked && (
-              <button
-                type="button"
-                onClick={() => {
-                  playPopClickFx();
-                  onOpenRoomModal();
-                }}
-                title="Ganti Kode Ruangan / Kelas"
-                className="arcade-btn px-2.5 py-1.5 rounded-lg bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-xs font-bold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <DoorOpen className="w-3.5 h-3.5 text-sky-400" />
-                <span className="font-mono-num">
-                  {roomCode ? `#${roomCode}` : 'Umum'}
-                </span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                onToggleMute();
-                if (isMuted) {
-                  setTimeout(() => playPopClickFx(), 20);
-                }
-              }}
-              aria-label={isMuted ? 'Aktifkan suara efek' : 'Bisukan suara efek'}
-              title={isMuted ? 'Aktifkan suara efek' : 'Bisukan suara efek'}
-              className="arcade-btn p-2 rounded-lg bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] text-slate-200 cursor-pointer"
-            >
-              {isMuted ? (
-                <VolumeX className="w-4 h-4 text-rose-400" />
-              ) : (
-                <Volume2 className="w-4 h-4 text-emerald-400" />
-              )}
-            </button>
-          </div>
+          )}
         </div>
       </div>
 
@@ -1001,6 +979,57 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                     />
                   </div>
                 )}
+
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span className="text-xs font-semibold text-slate-300">
+                      {voyageMode ? 'Warna Layar Kapal' : 'Lencana Pemain'}
+                    </span>
+                    <span className="text-[11px] font-semibold text-slate-400">
+                      {voyageMode
+                        ? AVATAR_PRESETS.find((p) => p.id === avatarId)?.voyageLabel ||
+                          AVATAR_PRESETS[0].voyageLabel
+                        : AVATAR_PRESETS.find((p) => p.id === avatarId)?.label ||
+                          AVATAR_PRESETS[0].label}
+                    </span>
+                  </div>
+                  <div
+                    role="group"
+                    aria-label={
+                      voyageMode ? 'Pilih Warna Layar Kapal' : 'Pilih Lencana Pemain'
+                    }
+                    className="grid grid-cols-6 gap-2"
+                  >
+                    {AVATAR_PRESETS.map((preset) => {
+                      const active = avatarId === preset.id;
+                      const label = voyageMode ? preset.voyageLabel : preset.label;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => {
+                            playPopClickFx();
+                            onAvatarChange(preset.id);
+                          }}
+                          aria-pressed={active}
+                          aria-label={label}
+                          title={label}
+                          className={`rounded-xl py-2 px-1 flex flex-col items-center justify-center gap-1 border transition cursor-pointer ${
+                            active
+                              ? `${preset.badgeBg} ${preset.badgeBorder} ring-2 ring-amber-400/60`
+                              : 'bg-[#131C31] border-[#23304C] hover:border-slate-500'
+                          }`}
+                        >
+                          <PlayerAvatarBadge
+                            avatarId={preset.id}
+                            gameplayMode={settings.gameplayMode}
+                            size="sm"
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
                 {nameError && (
                   <p

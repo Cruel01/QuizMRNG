@@ -4,15 +4,29 @@ import {
   aggregateTeamLeaderboard,
   buildCompletedClassSummary,
   buildCsvContent,
+  buildUserQuizHistoryEntry,
   buildVoyageCheckpoints,
   calculateEarnedPoints,
+  canUserDirectManageRoom,
+  cloneSharedPackToPersonalPack,
+  computeAdminQuestionInsights,
   computeAdminStats,
+  computePlayerPerformanceStats,
+  computeUserProfileStats,
   createStartedSessionState,
+  duplicateQuestionPack,
   evaluateAnswer,
+  extractJoinedRoomsFromHistory,
   filterCompletedClassSummaries,
+  filterOwnedRooms,
+  filterQuestionPacks,
+  filterUserQuizHistory,
   formatCountdownClock,
   formatRemainingTimePhrase,
   generateDefaultRoomCode,
+  generateQuestionPackShareCode,
+  generateSafeDocId,
+  getAnswerSpeedBadge,
   getDebuffMilestones,
   getEffectiveParticipationMode,
   getEnabledPowerups,
@@ -21,8 +35,11 @@ import {
   getSessionRemainingSeconds,
   getStreakRewardTarget,
   getVoyageProgressState,
+  getWaitingReactions,
   grantPowerupToSlots,
+  isCloudParticipantUser,
   isFreeSessionMode,
+  isFreshWaitingReaction,
   isGamificationActive,
   isGlobalQuizTimerActive,
   isLiveSessionMode,
@@ -32,6 +49,7 @@ import {
   isSessionTimeExpired,
   isStreakRewardActive,
   isTeamParticipationAvailable,
+  isVerifiedAccountUser,
   mergeCompletedClassSummaries,
   mergeLiveAndFinishedLeaderboard,
   parseClassGateInput,
@@ -40,9 +58,12 @@ import {
   rollIslandRewardPowerup,
   rollWeightedPowerup,
   sanitizeRoomCode,
+  sanitizeShareCode,
   STALE_ACTIVE_PLAYER_MS,
   togglePowerupInList,
 } from './engine';
+import { AVATAR_PRESETS, getAvatarPreset } from './avatars';
+import { buildQrSvgPath, generateQrMatrix } from './qrCode';
 import { ALL_POWERUP_IDS, DEFAULT_QUESTIONS } from './questions';
 import { generateGoogleSitesHtml } from './googleSitesExport';
 import {
@@ -50,7 +71,15 @@ import {
   exportQuestionsToCsv,
   parseQuestionsImport,
 } from './questionImport';
-import type { ActivePlayer, PlayerRecord } from './types';
+import type {
+  ActivePlayer,
+  AuthUserProfile,
+  OwnedRoom,
+  PlayerRecord,
+  QuestionPack,
+  SharedQuestionPack,
+  UserQuizHistoryEntry,
+} from './types';
 
 test('streak target & debuff milestones scale cleanly with question count', () => {
   assert.equal(getStreakRewardTarget(30), 8);
@@ -454,6 +483,7 @@ test('generateGoogleSitesHtml embeds current questions, Voyage/Timer/Tornado par
   );
   assert.ok(html.includes('<!DOCTYPE html>'));
   assert.ok(html.includes('quizmrng.firebaseapp.com'));
+  assert.ok(html.includes('firestoreDatabaseId'));
   assert.ok(html.includes('Gurita'));
   assert.ok(html.includes('URL.createObjectURL'));
   assert.ok(!html.includes('font-awesome'));
@@ -546,6 +576,37 @@ test('generateGoogleSitesHtml embeds current questions, Voyage/Timer/Tornado par
   assert.ok(html.includes('Kotak Memanjang'));
   assert.ok(html.includes('Grid Galeri'));
   assert.ok(html.includes('archiveCurrentClassToGallery'));
+
+  // QoL upgrades parity
+  assert.ok(html.includes('lobby-avatar-grid'));
+  assert.ok(html.includes('selectPlayerAvatar'));
+  assert.ok(html.includes('waiting-reactions-list'));
+  assert.ok(html.includes('sendWaitingReaction'));
+  assert.ok(html.includes('openQuizImageZoom'));
+  assert.ok(html.includes('feedback-speed-badge'));
+  assert.ok(html.includes('downloadStandaloneCertificate'));
+  assert.ok(html.includes('lb-podium'));
+  assert.ok(html.includes('lb-perf-stats'));
+  assert.ok(html.includes('openAdminQrModal'));
+  assert.ok(html.includes('openAdminProjector'));
+  assert.ok(html.includes('admin-question-insights'));
+
+  // Login screen, Gmail auth, and guest fallback parity
+  assert.ok(html.includes('id="screen-login"'));
+  assert.ok(html.includes('nsHorizonGlow'));
+  assert.ok(html.includes('Masuk dengan Gmail'));
+  assert.ok(html.includes('Masuk sebagai Tamu'));
+  assert.ok(!html.includes('Sinkronisasi Cloud Real-Time'));
+  assert.ok(!html.includes('Kelas Tujuan'));
+  assert.ok(html.includes('btn-google-login'));
+  assert.ok(html.includes('btn-anonymous-login'));
+  assert.ok(html.includes('btn-guest-login'));
+  assert.ok(html.includes('btn-open-login'));
+  assert.ok(html.includes('btn-verified-admin-enter'));
+  assert.ok(html.includes('GoogleAuthProvider'));
+  assert.ok(html.includes('signInAnonymously'));
+  assert.ok(html.includes('signInWithPopup'));
+
   assert.ok(!html.includes('className='));
   assert.ok(!html.includes('Publish &amp; Embed'));
   assert.ok(!html.includes('Publish & Embed'));
@@ -853,4 +914,271 @@ test('getPowerupDisplaySpec adapts names, descriptions, and action labels betwee
   assert.equal(getPowerupDisplaySpec('TORNADO', 'voyage').name, 'Puting Beliung Samudra');
 });
 
+test('QR code generator produces valid square matrix with finder patterns and SVG path', () => {
+  const shortQr = generateQrMatrix('https://kuis.id/?room=8A');
+  assert.ok(shortQr.length >= 21);
+  assert.equal(shortQr.length, shortQr[0].length);
+  // Top-left finder pattern outer dark border + inner 3x3 dark center
+  assert.equal(shortQr[0][0], true);
+  assert.equal(shortQr[0][6], true);
+  assert.equal(shortQr[6][0], true);
+  assert.equal(shortQr[3][3], true);
+  assert.equal(shortQr[1][1], false);
+  // Top-right & bottom-left finder centers
+  const n = shortQr.length;
+  assert.equal(shortQr[3][n - 4], true);
+  assert.equal(shortQr[n - 4][3], true);
 
+  const svgPath = buildQrSvgPath(shortQr);
+  assert.ok(svgPath.startsWith('M0,0h1v1h-1z'));
+
+  const longUrlQr = generateQrMatrix('https://ais-dev-vf6qz6wbtfql4irv3jhlyn-81073749038.asia-east1.run.app/?room=KELAS8A');
+  assert.ok(longUrlQr.length >= 29);
+  assert.equal(longUrlQr.length, longUrlQr[0].length);
+});
+
+test('avatar presets, waiting reactions, speed badges, and performance stats behave deterministically', () => {
+  assert.equal(AVATAR_PRESETS.length, 6);
+  assert.equal(getAvatarPreset('samudra').voyageLabel, 'Layar Samudra');
+  assert.equal(getAvatarPreset('unknown').id, 'garuda');
+
+  assert.ok(getWaitingReactions('voyage').includes('Siap Berlayar!'));
+  assert.ok(getWaitingReactions('classic').includes('Siap!'));
+  const t0 = 1_700_000_000_000;
+  assert.equal(isFreshWaitingReaction({ reaction: 'Gas!', reactionAt: t0 - 4000 }, t0), true);
+  assert.equal(isFreshWaitingReaction({ reaction: 'Gas!', reactionAt: t0 - 20000 }, t0), false);
+
+  assert.equal(getAnswerSpeedBadge(3, 25, true, false)?.label, 'Kilat!');
+  assert.equal(getAnswerSpeedBadge(8, 25, true, false)?.label, 'Cepat!');
+  assert.equal(getAnswerSpeedBadge(18, 25, true, false)?.label, 'Tepat!');
+  assert.equal(getAnswerSpeedBadge(2, 25, false, false), null);
+  assert.equal(getAnswerSpeedBadge(25, 25, true, true), null);
+
+  const perf = computePlayerPerformanceStats(
+    [
+      { questionIndex: 0, question: 'Q1', category: 'C', userAnswer: 'A', correctAnswer: 'A', isCorrect: true, timeTaken: 4, maxTime: 25, pointsEarned: 900, explanation: '' },
+      { questionIndex: 1, question: 'Q2', category: 'C', userAnswer: 'B', correctAnswer: 'B', isCorrect: true, timeTaken: 6, maxTime: 25, pointsEarned: 850, explanation: '' },
+      { questionIndex: 2, question: 'Q3', category: 'C', userAnswer: 'X', correctAnswer: 'C', isCorrect: false, timeTaken: 8, maxTime: 25, pointsEarned: 0, explanation: '' },
+      { questionIndex: 3, question: 'Q4', category: 'C', userAnswer: 'D', correctAnswer: 'D', isCorrect: true, timeTaken: 2, maxTime: 25, pointsEarned: 950, explanation: '' },
+    ],
+    4
+  );
+  assert.equal(perf.accuracyPct, 75);
+  assert.equal(perf.avgTimeSec, 5);
+  assert.equal(perf.fastestTimeSec, 2);
+  assert.equal(perf.bestStreak, 2);
+  assert.equal(perf.totalTimeSec, 20);
+
+  const mockRecords: PlayerRecord[] = [
+    {
+      id: 'P1',
+      deviceId: 'P1',
+      name: 'Budi',
+      score: 1800,
+      correct: 1,
+      totalQuestions: 2,
+      completedAt: '',
+      history: [
+        { questionId: DEFAULT_QUESTIONS[0].id, questionIndex: 0, question: DEFAULT_QUESTIONS[0].question, category: 'C', userAnswer: 'A', correctAnswer: 'A', isCorrect: true, timeTaken: 3, maxTime: 25, pointsEarned: 900, explanation: '' },
+        { questionId: DEFAULT_QUESTIONS[1].id, questionIndex: 1, question: DEFAULT_QUESTIONS[1].question, category: 'C', userAnswer: 'X', correctAnswer: 'B', isCorrect: false, timeTaken: 11, maxTime: 25, pointsEarned: 0, explanation: '' },
+      ],
+    },
+  ];
+  const stats = computeAdminStats(mockRecords, DEFAULT_QUESTIONS.slice(0, 2));
+  const insights = computeAdminQuestionInsights(stats.questionStats, mockRecords, DEFAULT_QUESTIONS.slice(0, 2));
+  assert.equal(insights.hardestQuestion?.index, 1);
+  assert.equal(insights.hardestQuestion?.accuracyPct, 0);
+  assert.equal(insights.fastestQuestion?.index, 0);
+  assert.equal(insights.fastestQuestion?.avgTimeSec, 3);
+});
+
+test('multi-account ownership check, share code helpers, cloning, profile stats, and CRUD filters behave accurately', () => {
+  assert.equal(sanitizeShareCode(' soal ipa 8a! '), 'SOALIPA8A');
+  const shareCode = generateQuestionPackShareCode('ipa');
+  assert.match(shareCode, /^IPA-[A-Z2-9]{6}$/);
+  const docId = generateSafeDocId('Hist Room!', 1700000000);
+  assert.match(docId, /^histroom-[a-z0-9]+-[a-z0-9]+$/);
+
+  const regularUser: AuthUserProfile = {
+    uid: 'user-a',
+    email: 'guru@gmail.com',
+    displayName: 'Bu Sari',
+    photoURL: '',
+    emailVerified: true,
+    isAdmin: false,
+  };
+  const globalAdmin: AuthUserProfile = {
+    ...regularUser,
+    uid: 'admin-1',
+    isAdmin: true,
+  };
+  const ownedRooms: OwnedRoom[] = [
+    {
+      roomCode: 'IPA8A',
+      hostUid: 'user-a',
+      hostName: 'Bu Sari',
+      title: 'IPA Terpadu 8A',
+      gameplayMode: 'voyage',
+      questionCount: 15,
+      createdAt: 1000,
+      updatedAt: 2000,
+    },
+    {
+      roomCode: 'MAT9B',
+      hostUid: 'user-b',
+      hostName: 'Pak Budi',
+      title: 'Matematika 9B',
+      gameplayMode: 'classic',
+      questionCount: 20,
+      createdAt: 1000,
+      updatedAt: 1500,
+    },
+  ];
+
+  const anonymousUser: AuthUserProfile = {
+    uid: 'anon-1',
+    email: '',
+    displayName: 'Tamu Cloud',
+    photoURL: '',
+    emailVerified: false,
+    isAnonymous: true,
+    isAdmin: false,
+  };
+
+  // Null/unverified/anonymous rejected for room management; anonymous allowed for cloud participation only
+  assert.equal(isVerifiedAccountUser(null), false);
+  assert.equal(isVerifiedAccountUser(anonymousUser), false);
+  assert.equal(isVerifiedAccountUser(regularUser), true);
+  assert.equal(isCloudParticipantUser(null), false);
+  assert.equal(isCloudParticipantUser(anonymousUser), true);
+  assert.equal(isCloudParticipantUser(regularUser), true);
+
+  assert.equal(canUserDirectManageRoom(null, 'IPA8A', ownedRooms), false);
+  assert.equal(
+    canUserDirectManageRoom({ ...regularUser, emailVerified: false }, 'IPA8A', ownedRooms),
+    false
+  );
+  assert.equal(
+    canUserDirectManageRoom({ ...anonymousUser, isAdmin: true }, 'IPA8A', ownedRooms, 'anon-1'),
+    false
+  );
+  assert.equal(canUserDirectManageRoom(globalAdmin, 'UMUM', []), true);
+  assert.equal(canUserDirectManageRoom(regularUser, 'ipa8a', ownedRooms), true);
+  assert.equal(canUserDirectManageRoom(regularUser, 'OTHER', [], 'user-a'), true);
+  assert.equal(canUserDirectManageRoom(regularUser, 'MAT9B', ownedRooms, 'user-b'), false);
+  assert.equal(canUserDirectManageRoom(regularUser, '', ownedRooms), false);
+
+  // Clone shared pack cleanly without keeping share status or source reference mutation
+  const shared: SharedQuestionPack = {
+    shareCode: 'IPA-99X8AB',
+    packId: 'pack-orig',
+    authorUid: 'user-b',
+    authorName: 'Pak Budi',
+    title: 'Bab Ekosistem',
+    categoryTag: 'Biologi',
+    items: DEFAULT_QUESTIONS.slice(0, 2),
+    questionCount: 2,
+    updatedAt: 5000,
+  };
+  const cloned = cloneSharedPackToPersonalPack(shared, 'user-a', 9000);
+  assert.equal(cloned.ownerUid, 'user-a');
+  assert.equal(cloned.title, 'Bab Ekosistem (Salinan)');
+  assert.equal(cloned.isShared, false);
+  assert.equal(cloned.questionCount, 2);
+  assert.notEqual(cloned.items, shared.items);
+
+  // Build history entry & aggregate user profile stats
+  const playerRec: PlayerRecord = {
+    id: 'dev-1',
+    deviceId: 'dev-1',
+    ownerUid: 'user-a',
+    name: 'Bu Sari',
+    score: 2600,
+    correct: 3,
+    totalQuestions: 4,
+    completedAt: '2026-12-01T10:00:00.000Z',
+    history: [
+      { questionIndex: 0, question: 'Q1', category: 'C', userAnswer: 'A', correctAnswer: 'A', isCorrect: true, timeTaken: 4, maxTime: 25, pointsEarned: 900, explanation: '' },
+      { questionIndex: 1, question: 'Q2', category: 'C', userAnswer: 'B', correctAnswer: 'B', isCorrect: true, timeTaken: 6, maxTime: 25, pointsEarned: 850, explanation: '' },
+      { questionIndex: 2, question: 'Q3', category: 'C', userAnswer: 'C', correctAnswer: 'C', isCorrect: true, timeTaken: 8, maxTime: 25, pointsEarned: 850, explanation: '' },
+      { questionIndex: 3, question: 'Q4', category: 'C', userAnswer: 'X', correctAnswer: 'D', isCorrect: false, timeTaken: 10, maxTime: 25, pointsEarned: 0, explanation: '' },
+    ],
+  };
+  const hist1: UserQuizHistoryEntry = buildUserQuizHistoryEntry({
+    ownerUid: 'user-a',
+    roomCode: 'ipa8a',
+    record: playerRec,
+    gameplayMode: 'voyage',
+    rank: 1,
+    totalParticipants: 12,
+    createdAt: 10_000,
+  });
+  assert.equal(hist1.displayRoom, '#IPA8A');
+  assert.equal(hist1.accuracyPct, 75);
+  assert.equal(hist1.bestStreak, 3);
+  assert.equal(hist1.rank, 1);
+
+  const hist2: UserQuizHistoryEntry = buildUserQuizHistoryEntry({
+    ownerUid: 'user-a',
+    roomCode: 'UMUM',
+    record: { ...playerRec, score: 1900, correct: 2, history: playerRec.history.slice(0, 2) },
+    gameplayMode: 'classic',
+    rank: 4,
+    totalParticipants: 10,
+    createdAt: 20_000,
+  });
+  assert.equal(hist2.displayRoom, 'UMUM');
+  assert.equal(hist2.roomCode, '');
+
+  const packs: QuestionPack[] = [cloned];
+  const profileStats = computeUserProfileStats([ownedRooms[0]], packs, [hist1, hist2]);
+  assert.equal(profileStats.totalRoomsCreated, 1);
+  assert.equal(profileStats.totalPacksCreated, 1);
+  assert.equal(profileStats.totalQuizzesPlayed, 2);
+  assert.equal(profileStats.bestScore, 2600);
+  assert.equal(profileStats.totalCorrectAnswers, 5);
+  assert.equal(profileStats.avgAccuracyPct, 63); // round((75 + 50) / 2)
+
+  // Search & mode filters
+  assert.equal(filterOwnedRooms(ownedRooms, 'berlayar').length, 1);
+  assert.equal(filterOwnedRooms(ownedRooms, 'mat9b').length, 1);
+  assert.equal(filterQuestionPacks(packs, 'biologi').length, 1);
+  assert.equal(filterQuestionPacks(packs, 'kosong').length, 0);
+  assert.equal(filterUserQuizHistory([hist1, hist2], '', 'voyage').length, 1);
+  assert.equal(filterUserQuizHistory([hist1, hist2], 'umum', 'all').length, 1);
+
+  // Joined rooms excludes ownedRooms (IPA8A) and aggregates playsCount for UMUM & MAT9B
+  const histMat = buildUserQuizHistoryEntry({
+    ownerUid: 'user-a',
+    roomCode: 'MAT9B',
+    record: { ...playerRec, score: 2100 },
+    gameplayMode: 'classic',
+    rank: 2,
+    totalParticipants: 8,
+    createdAt: 25_000,
+  });
+  const histUmumOlder = buildUserQuizHistoryEntry({
+    ownerUid: 'user-a',
+    roomCode: 'UMUM',
+    record: { ...playerRec, score: 1100 },
+    gameplayMode: 'classic',
+    rank: 5,
+    totalParticipants: 10,
+    createdAt: 5_000,
+  });
+  const joined = extractJoinedRoomsFromHistory([hist1, hist2, histMat, histUmumOlder], [ownedRooms[0]]);
+  assert.equal(joined.length, 2);
+  assert.equal(joined[0].roomCode, 'MAT9B');
+  assert.equal(joined[1].displayRoom, 'UMUM');
+  assert.equal(joined[1].playsCount, 2);
+  assert.equal(joined[1].lastScore, 1900);
+
+  // Duplicate personal pack creates fresh non-shared copy without mutating source
+  const dupPack = duplicateQuestionPack({ ...cloned, isShared: true, shareCode: 'SOAL-123456' }, 'user-a', 30_000);
+  assert.equal(dupPack.ownerUid, 'user-a');
+  assert.equal(dupPack.isShared, false);
+  assert.equal(dupPack.shareCode, undefined);
+  assert.equal(dupPack.title, 'Bab Ekosistem (Salinan) (Salinan)');
+  assert.equal(dupPack.questionCount, 2);
+  assert.notEqual(dupPack.items, cloned.items);
+});

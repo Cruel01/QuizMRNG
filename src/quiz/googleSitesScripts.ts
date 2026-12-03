@@ -15,6 +15,70 @@ export function buildGoogleSitesScripts(
     var MUTE_STORAGE_KEY = 'quiz_sfx_muted_v1';
     var ROOM_CODE_STORAGE_KEY = 'quiz_active_room_code_v1';
     var CLASS_GALLERY_STORAGE_KEY = 'quiz_completed_classes_gallery_v1';
+    var AVATAR_STORAGE_KEY = 'quiz_player_avatar_v1';
+
+    var AVATAR_PRESETS = [
+      { id: 'garuda', label: 'Elang Emas', voyageLabel: 'Layar Emas', sailColor: '#fbbf24', trimColor: '#fef3c7', badgeBg: 'bg-amber-400/15', badgeBorder: 'border-amber-400/50', textColor: 'text-amber-300' },
+      { id: 'samudra', label: 'Laksamana Biru', voyageLabel: 'Layar Samudra', sailColor: '#38bdf8', trimColor: '#e0f2fe', badgeBg: 'bg-sky-400/15', badgeBorder: 'border-sky-400/50', textColor: 'text-sky-300' },
+      { id: 'zamrud', label: 'Penjelajah Zamrud', voyageLabel: 'Layar Zamrud', sailColor: '#34d399', trimColor: '#d1fae5', badgeBg: 'bg-emerald-400/15', badgeBorder: 'border-emerald-400/50', textColor: 'text-emerald-300' },
+      { id: 'komodo', label: 'Ksatria Merah', voyageLabel: 'Layar Delima', sailColor: '#fb7185', trimColor: '#ffe4e6', badgeBg: 'bg-rose-400/15', badgeBorder: 'border-rose-400/50', textColor: 'text-rose-300' },
+      { id: 'bintang', label: 'Navigasi Ungu', voyageLabel: 'Layar Bintang', sailColor: '#c084fc', trimColor: '#f3e8ff', badgeBg: 'bg-purple-400/15', badgeBorder: 'border-purple-400/50', textColor: 'text-purple-300' },
+      { id: 'karang', label: 'Nakhoda Karang', voyageLabel: 'Layar Karang', sailColor: '#22d3ee', trimColor: '#cffafe', badgeBg: 'bg-cyan-400/15', badgeBorder: 'border-cyan-400/50', textColor: 'text-cyan-300' }
+    ];
+    function getAvatarPreset(id) {
+      for (var i = 0; i < AVATAR_PRESETS.length; i++) {
+        if (AVATAR_PRESETS[i].id === id) return AVATAR_PRESETS[i];
+      }
+      return AVATAR_PRESETS[0];
+    }
+    function getAvatarBadgeSvgHtml(avatarId, isVoyage, sizeClass) {
+      var p = getAvatarPreset(avatarId);
+      var boxCls = sizeClass || 'w-6 h-6';
+      var iconHtml = isVoyage
+        ? '<svg viewBox="0 0 24 24" class="w-4/6 h-4/6" aria-hidden="true"><path d="M12 3v12" stroke="' + p.trimColor + '" stroke-width="1.6" stroke-linecap="round"/><path d="M12.5 4.5 Q 19 8.5 17.5 14 L 12.5 14 Z" fill="' + p.sailColor + '"/><path d="M11.5 6.5 Q 6.5 10 7.5 14 L 11.5 14 Z" fill="' + p.trimColor + '" fill-opacity="0.88"/><path d="M4.5 15.5 H 19.5 L 17.2 19.5 H 6.8 Z" fill="#d97706"/></svg>'
+        : '<svg viewBox="0 0 24 24" class="w-4/6 h-4/6" aria-hidden="true"><polygon points="12,3 19.5,7.5 19.5,16.5 12,21 4.5,16.5 4.5,7.5" fill="' + p.sailColor + '" fill-opacity="0.22" stroke="' + p.sailColor + '" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="' + p.trimColor + '"/></svg>';
+      return '<span class="inline-flex items-center justify-center rounded-lg border shrink-0 ' + boxCls + ' ' + p.badgeBg + ' ' + p.badgeBorder + '">' + iconHtml + '</span>';
+    }
+    var WAITING_REACTIONS_CLASSIC = ['Siap!', 'Semangat!', 'Gas!', 'Hadir!'];
+    var WAITING_REACTIONS_VOYAGE = ['Siap Berlayar!', 'Angkat Sauh!', 'Gas Kru!', 'Ayo!'];
+    var WAITING_REACTION_TTL_MS = 12000;
+    function getWaitingReactions() {
+      return isTeamParticipationAvailable() ? WAITING_REACTIONS_VOYAGE : WAITING_REACTIONS_CLASSIC;
+    }
+    function isFreshWaitingReaction(p) {
+      if (!p || !p.reaction || !p.reactionAt) return false;
+      return (Date.now() - p.reactionAt) <= WAITING_REACTION_TTL_MS;
+    }
+    function getAnswerSpeedBadge(timeTaken, maxTime, isCorrect, isTimeout) {
+      if (!isCorrect || isTimeout) return null;
+      var safeMax = Math.max(5, Number(maxTime) || 25);
+      var ratio = Math.max(0, Number(timeTaken) || 0) / safeMax;
+      if (timeTaken <= 4 || ratio <= 0.25) return { label: 'Kilat!', tier: 'lightning' };
+      if (timeTaken <= 9 || ratio <= 0.52) return { label: 'Cepat!', tier: 'fast' };
+      return { label: 'Tepat!', tier: 'steady' };
+    }
+    function computePlayerPerformanceStats(history, totalQuestions) {
+      var list = Array.isArray(history) ? history : [];
+      var denom = Math.max(1, totalQuestions || list.length || 1);
+      var corr = 0; var streak = 0; var bestStreak = 0; var totalTimeSec = 0; var timedCount = 0; var fastest = null;
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i];
+        if (it.isCorrect) { corr++; streak++; if (streak > bestStreak) bestStreak = streak; }
+        else streak = 0;
+        if (typeof it.timeTaken === 'number' && it.timeTaken >= 0) {
+          totalTimeSec += it.timeTaken;
+          timedCount++;
+          if (fastest === null || it.timeTaken < fastest) fastest = it.timeTaken;
+        }
+      }
+      return {
+        accuracyPct: Math.round((corr / denom) * 100),
+        avgTimeSec: timedCount > 0 ? Math.round((totalTimeSec / timedCount) * 10) / 10 : 0,
+        fastestTimeSec: fastest,
+        bestStreak: bestStreak,
+        totalTimeSec: totalTimeSec
+      };
+    }
 
     var ALL_POWERUP_IDS = ['DOUBLE_SCORE', 'FIFTY_FIFTY', 'SHIELD', 'FREEZE_LEADER', 'GLITCH_SHUFFLE', 'TORNADO'];
     var POWERUPS = {
@@ -128,7 +192,7 @@ export function buildGoogleSitesScripts(
     var initialParamRoom = readUrlParam('room');
     var activeRoomCode = initialParamRoom !== null
       ? sanitizeRoomCode(initialParamRoom)
-      : sanitizeRoomCode(safeGetStorage(ROOM_CODE_STORAGE_KEY) || INITIAL_ROOM_CODE || '');
+      : sanitizeRoomCode(INITIAL_ROOM_CODE || '');
     var initialCompactFlag = readUrlParam('compact') === '1';
     var isAutostartDemo = readUrlParam('autostart') === '1';
 
@@ -198,7 +262,13 @@ export function buildGoogleSitesScripts(
     var waitingPlayers = [];
     var activePlayers = [];
     var cloudLeaderboard = [];
-    var activeScreen = 'lobby';
+    var PRIMARY_ADMIN_EMAIL = 'ryandradvn@gmail.com';
+    var currentAuthUser = null;
+    var guestMode = false;
+    var authReady = false;
+    var isSigningIn = false;
+    var isSigningInAnonymous = false;
+    var activeScreen = isAutostartDemo ? 'lobby' : 'login';
     var lobbyTab = 'categories';
     var selectedCategoryHint = null;
     var adminTab = 'session';
@@ -211,8 +281,10 @@ export function buildGoogleSitesScripts(
 
     var playDeck = questions.slice();
     var playerName = '';
+    var playerAvatarId = safeGetStorage(AVATAR_STORAGE_KEY) || 'garuda';
     var teamModeChoice = 'solo';
     var teamName = '';
+    var waitingJoinedAt = 0;
     var currentQuestionIndex = 0;
     var score = 0;
     var correctCount = 0;
@@ -246,6 +318,9 @@ export function buildGoogleSitesScripts(
     var eliminatedIndices = [];
     var selectedMultipleIndices = [];
     var questionFeedbackShown = false;
+    var isImageZoomOpen = false;
+    var isAdminQrModalOpen = false;
+    var isAdminProjectorOpen = false;
     var pendingConfirmCallback = null;
     var importPreviewResult = { questions: [], errors: [], format: 'csv' };
 
@@ -388,13 +463,129 @@ export function buildGoogleSitesScripts(
       }
     }
 
+    function updateLoginScreenUI() {
+      var backBtn = document.getElementById('btn-login-back');
+      if (backBtn) backBtn.classList.toggle('hidden', !(guestMode || (currentAuthUser && currentAuthUser.isAnonymous)));
+      var anyBusy = isSigningIn || isSigningInAnonymous;
+      var gBtn = document.getElementById('btn-google-login');
+      var gTxt = document.getElementById('btn-google-login-text');
+      if (gBtn) gBtn.disabled = anyBusy;
+      if (gTxt) gTxt.textContent = isSigningIn ? 'Menghubungkan Gmail...' : 'Masuk dengan Gmail';
+      var aBtn = document.getElementById('btn-anonymous-login');
+      var aTxt = document.getElementById('btn-anonymous-login-text');
+      if (aBtn) aBtn.disabled = anyBusy;
+      if (aTxt) aTxt.textContent = isSigningInAnonymous ? 'Menyiapkan Sesi Tamu...' : 'Masuk sebagai Tamu (Cloud)';
+    }
+    function showLoginError(msg) {
+      var el = document.getElementById('login-error-alert');
+      if (!el) return;
+      if (msg) {
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      } else {
+        el.textContent = '';
+        el.classList.add('hidden');
+      }
+    }
+    function openLoginScreen() {
+      showLoginError('');
+      showScreen('login');
+    }
+    function handleGuestLoginClick() {
+      showLoginError('');
+      guestMode = true;
+      showScreen('lobby');
+      updateLobbyUI();
+    }
+    function handleAnonymousLoginClick() {
+      if (isSigningIn || isSigningInAnonymous) return;
+      showLoginError('');
+      if (!window.signInAnonymouslyCloud) {
+        showLoginError('Layanan login Tamu Cloud sedang dimuat. Silakan coba sesaat lagi.');
+        return;
+      }
+      isSigningInAnonymous = true;
+      updateLoginScreenUI();
+      window.signInAnonymouslyCloud().then(function(profile) {
+        isSigningInAnonymous = false;
+        currentAuthUser = profile;
+        guestMode = false;
+        showScreen('lobby');
+        updateLobbyUI();
+        showToast('Masuk sebagai Tamu Cloud');
+      }).catch(function(err) {
+        isSigningInAnonymous = false;
+        updateLoginScreenUI();
+        showLoginError((err && err.friendlyMessage) ? err.friendlyMessage : 'Login Tamu Cloud gagal. Silakan coba Mode Lokal.');
+      });
+    }
+    function handleGoogleLoginClick() {
+      if (isSigningIn || isSigningInAnonymous) return;
+      showLoginError('');
+      if (!window.signInWithGooglePopupCloud) {
+        showLoginError('Layanan login Gmail sedang dimuat. Silakan coba sesaat lagi.');
+        return;
+      }
+      isSigningIn = true;
+      updateLoginScreenUI();
+      window.signInWithGooglePopupCloud().then(function(profile) {
+        isSigningIn = false;
+        currentAuthUser = profile;
+        guestMode = false;
+        var pInput = document.getElementById('player-name');
+        if (pInput && !pInput.value.trim() && profile.displayName) {
+          pInput.value = String(profile.displayName).slice(0, 20);
+        }
+        showScreen('lobby');
+        updateLobbyUI();
+        showToast('Masuk sebagai ' + profile.displayName);
+      }).catch(function(err) {
+        isSigningIn = false;
+        updateLoginScreenUI();
+        showLoginError((err && err.friendlyMessage) ? err.friendlyMessage : 'Login Gmail gagal. Silakan coba lagi atau masuk sebagai Tamu.');
+      });
+    }
+    function handleGoogleLogoutClick() {
+      if (window.signOutFirebaseCloud) {
+        window.signOutFirebaseCloud().catch(function() {});
+      }
+      currentAuthUser = null;
+      guestMode = false;
+      closeAdminPinModal();
+      showLoginError('');
+      showScreen('login');
+      updateLobbyUI();
+      showToast('Berhasil keluar dari sesi.');
+    }
+    window.onAuthProfileChanged = function(profile) {
+      authReady = true;
+      currentAuthUser = profile || null;
+      if (profile) {
+        guestMode = false;
+        if (!profile.isAnonymous) {
+          var pInput = document.getElementById('player-name');
+          if (pInput && !pInput.value.trim() && profile.displayName) {
+            pInput.value = String(profile.displayName).slice(0, 20);
+          }
+        }
+        if (activeScreen === 'login' && !isAutostartDemo) {
+          showScreen('lobby');
+        }
+      }
+      updateLoginScreenUI();
+      updateLobbyUI();
+    };
+
     function showScreen(name) {
       activeScreen = name;
-      var ids = ['lobby', 'gallery', 'waiting', 'quiz', 'leaderboard', 'admin'];
+      var ids = ['login', 'lobby', 'gallery', 'waiting', 'quiz', 'leaderboard', 'admin'];
       for (var i = 0; i < ids.length; i++) {
         var sec = document.getElementById(ids[i] === 'lobby' ? 'screen-start' : 'screen-' + ids[i]);
         if (sec) sec.classList.toggle('hidden', ids[i] !== name);
       }
+      var floatingBar = document.getElementById('floating-status-bar');
+      if (floatingBar) floatingBar.classList.toggle('hidden', name === 'login');
+      if (name === 'login') updateLoginScreenUI();
       window.scrollTo(0, 0);
     }
 
@@ -610,6 +801,15 @@ export function buildGoogleSitesScripts(
           adminCd.classList.add('hidden');
         }
       }
+      var projCd = document.getElementById('projector-countdown-badge');
+      if (projCd) {
+        if ((currentSessionMode === 'free' || currentSessionMode === 'live_started') && rem !== null) {
+          projCd.classList.remove('hidden');
+          projCd.textContent = 'Sisa Waktu: ' + formatCountdownClock(rem);
+        } else {
+          projCd.classList.add('hidden');
+        }
+      }
     }
     function handleSessionClockTick() {
       if (isAutostartDemo) return;
@@ -744,15 +944,28 @@ export function buildGoogleSitesScripts(
       var keys = [];
       (finished || []).forEach(function(p) {
         var id = p.deviceId || p.id;
-        map[id] = { deviceId: id, name: p.name, teamName: p.teamName || '', score: p.score || 0, correct: p.correct || 0, currentQuestion: p.totalQuestions || defaultTotal, totalQuestions: p.totalQuestions || defaultTotal, status: 'finished' };
+        map[id] = { deviceId: id, name: p.name, teamName: p.teamName || '', avatarId: p.avatarId, score: p.score || 0, correct: p.correct || 0, currentQuestion: p.totalQuestions || defaultTotal, totalQuestions: p.totalQuestions || defaultTotal, status: 'finished' };
         keys.push(id);
       });
       filterFreshActivePlayers(activeList).forEach(function(ap) {
         if (!ap.deviceId || map[ap.deviceId]) return;
-        map[ap.deviceId] = { deviceId: ap.deviceId, name: ap.name, teamName: ap.teamName || '', score: ap.score || 0, correct: ap.correct || 0, currentQuestion: ap.currentQuestion || 1, totalQuestions: ap.totalQuestions || defaultTotal, status: 'playing' };
+        map[ap.deviceId] = { deviceId: ap.deviceId, name: ap.name, teamName: ap.teamName || '', avatarId: ap.avatarId, score: ap.score || 0, correct: ap.correct || 0, currentQuestion: ap.currentQuestion || 1, totalQuestions: ap.totalQuestions || defaultTotal, status: 'playing' };
         keys.push(ap.deviceId);
       });
       return keys.map(function(k) { return map[k]; }).sort(function(a, b) { return b.score - a.score; });
+    }
+    function pickSabotageTarget() {
+      var freshOpp = filterFreshActivePlayers(activePlayers).filter(function(p) { return p.deviceId && p.deviceId !== myDeviceId; });
+      if (freshOpp.length > 0) {
+        freshOpp.sort(function(a, b) { return (b.score || 0) - (a.score || 0); });
+        return freshOpp[0];
+      }
+      var lbOpp = (cloudLeaderboard || []).filter(function(p) { return p.deviceId && p.deviceId !== myDeviceId; });
+      if (lbOpp.length > 0) {
+        lbOpp.sort(function(a, b) { return (b.score || 0) - (a.score || 0); });
+        return lbOpp[0];
+      }
+      return null;
     }
     function getResolvedTeamName() {
       var pm = getEffectiveParticipationMode();
@@ -912,6 +1125,7 @@ export function buildGoogleSitesScripts(
           return {
             name: r.name,
             teamName: r.teamName || '',
+            avatarId: r.avatarId || undefined,
             score: r.score || 0,
             correct: r.correct || 0,
             totalQuestions: r.totalQuestions || safeTotalQ
@@ -1121,11 +1335,56 @@ export function buildGoogleSitesScripts(
     }
     completedClassesGallery = loadLocalClassGallery();
 
+    function selectPlayerAvatar(id) {
+      playPopClickFx();
+      playerAvatarId = getAvatarPreset(id).id;
+      safeSetStorage(AVATAR_STORAGE_KEY, playerAvatarId);
+      renderLobbyAvatarPicker();
+    }
+    function renderLobbyAvatarPicker() {
+      var grid = document.getElementById('lobby-avatar-grid');
+      var titleEl = document.getElementById('lobby-avatar-picker-title');
+      var selLbl = document.getElementById('lobby-avatar-selected-label');
+      var isVoy = isTeamParticipationAvailable();
+      var chosen = getAvatarPreset(playerAvatarId);
+      if (titleEl) titleEl.textContent = isVoy ? 'Warna Layar Kapal' : 'Lencana Pemain';
+      if (selLbl) selLbl.textContent = isVoy ? chosen.voyageLabel : chosen.label;
+      if (!grid) return;
+      grid.innerHTML = AVATAR_PRESETS.map(function(av) {
+        var active = av.id === chosen.id;
+        var cls = 'flex flex-col items-center justify-center p-2 rounded-xl border transition cursor-pointer ' +
+          (active ? 'bg-[#131C31] border-amber-400 ring-2 ring-amber-400/35' : 'bg-[#0B1120] border-[#23304C] hover:border-slate-500');
+        var lbl = isVoy ? av.voyageLabel : av.label;
+        return '<button type="button" onclick="selectPlayerAvatar(\'' + av.id + '\')" aria-pressed="' + (active ? 'true' : 'false') + '" aria-label="' + escapeHtml(lbl) + '" title="' + escapeHtml(lbl) + '" class="' + cls + '">' +
+          getAvatarBadgeSvgHtml(av.id, isVoy, 'w-7 h-7') +
+        '</button>';
+      }).join('');
+    }
+
     function updateLobbyUI() {
       applyCompactModeUI();
       renderLobbyCategories();
       renderLobbyPowerups();
       renderLobbyGalleryPreview();
+      renderLobbyAvatarPicker();
+
+      var accWrap = document.getElementById('lobby-auth-account');
+      var accName = document.getElementById('lobby-auth-name');
+      var openLoginBtn = document.getElementById('btn-open-login');
+      if (accWrap && openLoginBtn) {
+        if (currentAuthUser && !currentAuthUser.isAnonymous) {
+          accWrap.classList.remove('hidden');
+          openLoginBtn.classList.add('hidden');
+          if (accName) accName.textContent = currentAuthUser.displayName || currentAuthUser.email || 'Akun Gmail';
+        } else if (currentAuthUser && currentAuthUser.isAnonymous) {
+          accWrap.classList.remove('hidden');
+          openLoginBtn.classList.remove('hidden');
+          if (accName) accName.textContent = 'Tamu Cloud';
+        } else {
+          accWrap.classList.add('hidden');
+          openLoginBtn.classList.remove('hidden');
+        }
+      }
 
       var gateBox = document.getElementById('lobby-room-gate');
       var unlockedBox = document.getElementById('lobby-unlocked-content');
@@ -1457,12 +1716,41 @@ export function buildGoogleSitesScripts(
 
       var resolvedTeam = getResolvedTeamName();
       if (currentSessionMode === 'live_waiting' || currentSessionMode === 'free_waiting') {
+        waitingJoinedAt = Date.now();
         showScreen('waiting');
         renderWaitingRoom();
-        if (window.joinWaitingRoomCloud) window.joinWaitingRoomCloud({ deviceId: myDeviceId, name: name, teamName: resolvedTeam || undefined, joinedAt: Date.now() });
+        if (window.joinWaitingRoomCloud) window.joinWaitingRoomCloud({ deviceId: myDeviceId, name: name, teamName: resolvedTeam || undefined, avatarId: playerAvatarId, joinedAt: waitingJoinedAt });
       } else {
         startGameplay(name, currentSessionMode, currentLiveRunId, false, false);
       }
+    }
+
+    function sendWaitingReaction(label) {
+      playPopClickFx();
+      var existing = null;
+      for (var i = 0; i < waitingPlayers.length; i++) {
+        if (waitingPlayers[i].deviceId === myDeviceId) { existing = waitingPlayers[i]; break; }
+      }
+      var keptJoinedAt = (existing && existing.joinedAt) || waitingJoinedAt || Date.now();
+      waitingJoinedAt = keptJoinedAt;
+      var payload = {
+        deviceId: myDeviceId,
+        name: (playerName || 'Peserta').trim(),
+        teamName: getResolvedTeamName() || undefined,
+        avatarId: playerAvatarId,
+        joinedAt: keptJoinedAt,
+        reaction: label,
+        reactionAt: Date.now()
+      };
+      if (existing) {
+        existing.reaction = label;
+        existing.reactionAt = payload.reactionAt;
+        existing.avatarId = playerAvatarId;
+      } else {
+        waitingPlayers.push(payload);
+      }
+      renderWaitingRoom();
+      if (window.joinWaitingRoomCloud) window.joinWaitingRoomCloud(payload);
     }
 
     function renderWaitingRoom() {
@@ -1528,8 +1816,16 @@ export function buildGoogleSitesScripts(
 
       if (roomBadge) roomBadge.textContent = activeRoomCode ? ('#' + activeRoomCode) : 'Umum';
       if (gmLbl) gmLbl.textContent = isVoy ? 'Berlayar Harta Karun' : (isFreeWait ? 'Kuis Mandiri' : 'Kuis Klasik Serentak');
+      var myAvatarBox = document.getElementById('waiting-my-avatar');
+      if (myAvatarBox) myAvatarBox.innerHTML = getAvatarBadgeSvgHtml(playerAvatarId, isVoy, 'w-8 h-8');
       if (myNameEl) {
         myNameEl.textContent = (playerName || 'Peserta') + (isVoy ? (resolvedTeam ? (' · Tim ' + resolvedTeam) : ' · Solo') : '');
+      }
+      var reactListEl = document.getElementById('waiting-reactions-list');
+      if (reactListEl) {
+        reactListEl.innerHTML = getWaitingReactions().map(function(label) {
+          return '<button type="button" onclick="sendWaitingReaction(\'' + escapeHtml(label) + '\')" class="px-2.5 py-1 rounded-lg bg-[#0B1120] hover:bg-slate-800 border border-[#23304C] hover:border-amber-400/50 text-[11px] font-bold text-slate-200 cursor-pointer transition">' + escapeHtml(label) + '</button>';
+        }).join('');
       }
       if (badge) badge.textContent = waitingPlayers.length + ' Bergabung';
       if (!listEl) return;
@@ -1541,7 +1837,10 @@ export function buildGoogleSitesScripts(
         var isMe = p.deviceId === myDeviceId;
         var cls = isMe ? 'bg-amber-400 text-slate-950' : 'bg-[#131C31] text-slate-200 border border-[#23304C]';
         var tTag = (isVoy && p.teamName) ? (' · ' + escapeHtml(p.teamName)) : '';
-        return '<span class="px-3 py-1.5 rounded-lg text-xs font-bold ' + cls + '">' + escapeHtml(p.name) + tTag + (isMe ? ' (Kamu)' : '') + '</span>';
+        var freshReact = isFreshWaitingReaction(p);
+        var avHtml = getAvatarBadgeSvgHtml(p.avatarId || (isMe ? playerAvatarId : 'garuda'), isVoy, 'w-5 h-5');
+        var reactHtml = freshReact ? ('<span class="px-1.5 py-0.5 rounded bg-sky-400 text-slate-950 text-[10px] font-extrabold">' + escapeHtml(p.reaction) + '</span>') : '';
+        return '<span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold ' + cls + '">' + avHtml + '<span>' + escapeHtml(p.name) + tTag + (isMe ? ' (Kamu)' : '') + '</span>' + reactHtml + '</span>';
       }).join('');
     }
     function leaveWaitingRoom() {
@@ -1669,7 +1968,7 @@ export function buildGoogleSitesScripts(
         if (window.leaveWaitingRoomCloud) window.leaveWaitingRoomCloud(myDeviceId);
         if (window.upsertActivePlayerCloud) {
           window.upsertActivePlayerCloud({
-            deviceId: myDeviceId, name: name, teamName: resolvedTeam || undefined,
+            deviceId: myDeviceId, name: name, teamName: resolvedTeam || undefined, avatarId: playerAvatarId,
             mode: modeUsed, score: 0, correct: 0, currentQuestion: 1, totalQuestions: playDeck.length,
             startedAt: Date.now(), lastSeen: Date.now()
           });
@@ -1785,6 +2084,14 @@ export function buildGoogleSitesScripts(
             ? 'arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950'
             : 'arcade-btn bg-rose-400 hover:bg-rose-300 text-slate-950';
 
+          var debuffPreviewHtml = '';
+          if (!isBuff) {
+            var sabTarget = pickSabotageTarget();
+            debuffPreviewHtml = '<div class="mt-1 text-[11px] font-semibold text-rose-200/90 truncate">' +
+              (sabTarget ? ('Target: ' + escapeHtml(sabTarget.name) + ' (' + (sabTarget.score || 0) + ' poin)') : 'Mode Solo: +100 poin bonus') +
+            '</div>';
+          }
+
           html += '<div title="' + escapeHtml(spec.desc) + '" class="rounded-xl border-2 ' + cardStyle + ' p-3 sm:p-3.5 flex items-center justify-between gap-3 shadow-md">' +
             '<div class="flex items-start gap-3 min-w-0">' +
               '<div class="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ' + medStyle + '">' + getPowerupSvgHtml(id, 'w-5 h-5') + '</div>' +
@@ -1795,6 +2102,7 @@ export function buildGoogleSitesScripts(
                   '<span class="text-slate-500" aria-hidden="true">·</span>' +
                   '<span class="text-slate-300">' + escapeHtml(spec.shortEffect) + '</span>' +
                 '</div>' +
+                debuffPreviewHtml +
               '</div>' +
             '</div>' +
             '<button type="button" ' + (dis ? 'disabled' : '') + ' onclick="activatePowerup(' + i + ')" class="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ' + btnCls + '">' + escapeHtml(spec.actionLabel) + '</button>' +
@@ -1900,6 +2208,22 @@ export function buildGoogleSitesScripts(
     function handleQuizImageError() {
       document.getElementById('quiz-image-box').classList.add('hidden');
       document.getElementById('quiz-image-fallback').classList.remove('hidden');
+    }
+    function openQuizImageZoom() {
+      var imgEl = document.getElementById('quiz-image-el');
+      var zoomModal = document.getElementById('modal-quiz-image-zoom');
+      var zoomImg = document.getElementById('quiz-zoom-img');
+      var zoomTitle = document.getElementById('quiz-zoom-title');
+      if (!imgEl || !imgEl.src || !zoomModal || !zoomImg) return;
+      zoomImg.src = imgEl.src;
+      if (zoomTitle) zoomTitle.textContent = 'Ilustrasi Soal ' + (currentQuestionIndex + 1);
+      isImageZoomOpen = true;
+      zoomModal.classList.remove('hidden');
+    }
+    function closeQuizImageZoom() {
+      var zoomModal = document.getElementById('modal-quiz-image-zoom');
+      isImageZoomOpen = false;
+      if (zoomModal) zoomModal.classList.add('hidden');
     }
 
     function loadQuestion() {
@@ -2026,6 +2350,7 @@ export function buildGoogleSitesScripts(
         '</div>';
       }).join('');
       var gridColsClass = vp.checkpoints.length <= 1 ? 'grid-cols-1' : vp.checkpoints.length === 2 ? 'grid-cols-2' : vp.checkpoints.length === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6';
+      var avPreset = getAvatarPreset(playerAvatarId);
       box.innerHTML =
         '<div class="flex flex-wrap items-center justify-between gap-2 text-xs">' +
           '<div class="flex items-center gap-2 font-bold text-cyan-300"><span>Peta Pelayaran Harta Karun</span>' +
@@ -2045,7 +2370,7 @@ export function buildGoogleSitesScripts(
           '<div class="absolute right-2 bottom-2.5 w-11 h-11 pointer-events-none flex items-end justify-center"><svg viewBox="0 0 44 40" class="w-full h-full overflow-visible"><g class="anim-palm-sway" style="transform-origin:26px 30px"><path d="M25 30 Q 27 21 24 14" fill="none" stroke="#92400e" stroke-width="2.2" stroke-linecap="round"/><path d="M24 14 Q 17 11 14 16 Q 19 15 24 14 Z" fill="#10b981"/><path d="M24 14 Q 29 9 35 14 Q 29 14 24 14 Z" fill="#34d399"/><path d="M24 14 Q 22 7 28 8 Q 26 11 24 14 Z" fill="#059669"/></g><path d="M7 33 Q 22 22 38 33 Z" fill="#f59e0b" fill-opacity="0.9"/><path d="M16 28 V 18" stroke="#fef3c7" stroke-width="1.4"/><path d="M16 18 L 22 20.5 L 16 23 Z" fill="#fbbf24"/></svg></div>' +
           '<div class="absolute bottom-[13px] -translate-x-1/2 transition-all duration-500 ease-out pointer-events-none z-10 flex items-end" style="left:' + shipLeft + '%">' +
             '<div class="anim-wake-pulse -mr-1.5 mb-1 flex items-center gap-0.5"><span class="block w-1.5 h-0.5 rounded-full bg-cyan-200/70"></span><span class="block w-3 h-0.5 rounded-full bg-sky-200/90"></span></div>' +
-            '<svg viewBox="0 0 36 32" class="w-8 h-7 sm:w-9 sm:h-8 anim-ship-bob"><line x1="18" y1="5" x2="18" y2="24" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"/><path d="M18 5 L 24 7 L 18 9 Z" fill="#38bdf8"/><g class="anim-sail-billow" style="transform-origin:18px 14px"><path d="M19 8 Q 29 13 27 21 L 19 21 Z" fill="#fbbf24" stroke="#fef3c7" stroke-width="0.7"/><path d="M17 10 Q 10 15 11 21 L 17 21 Z" fill="#f59e0b" fill-opacity="0.92"/></g><path d="M6 22 H 30 L 26 28 H 10 Z" fill="#b45309" stroke="#fef3c7" stroke-width="0.9" stroke-linejoin="round"/></svg>' +
+            '<svg viewBox="0 0 36 32" class="w-8 h-7 sm:w-9 sm:h-8 anim-ship-bob"><line x1="18" y1="5" x2="18" y2="24" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"/><path d="M18 5 L 24 7 L 18 9 Z" fill="' + avPreset.sailColor + '"/><g class="anim-sail-billow" style="transform-origin:18px 14px"><path d="M19 8 Q 29 13 27 21 L 19 21 Z" fill="' + avPreset.sailColor + '" stroke="' + avPreset.trimColor + '" stroke-width="0.7"/><path d="M17 10 Q 10 15 11 21 L 17 21 Z" fill="' + avPreset.trimColor + '" fill-opacity="0.88"/></g><path d="M6 22 H 30 L 26 28 H 10 Z" fill="#b45309" stroke="#fef3c7" stroke-width="0.9" stroke-linejoin="round"/></svg>' +
           '</div>' +
           '<div class="absolute inset-x-0 bottom-0 h-4 overflow-hidden pointer-events-none z-20"><svg viewBox="0 0 240 20" preserveAspectRatio="none" class="w-[200%] h-full anim-wave-slide-reverse"><path d="' + wavePath + '" fill="#38bdf8" fill-opacity="0.32"/></svg></div>' +
         '</div>' +
@@ -2359,7 +2684,7 @@ export function buildGoogleSitesScripts(
       if (!isAutostartDemo) {
         if (window.upsertActivePlayerCloud) {
           window.upsertActivePlayerCloud({
-            deviceId: myDeviceId, name: playerName, teamName: resolvedTeam || undefined, mode: currentSessionMode, score: score, correct: correctCount,
+            deviceId: myDeviceId, name: playerName, teamName: resolvedTeam || undefined, avatarId: playerAvatarId, mode: currentSessionMode, score: score, correct: correctCount,
             currentQuestion: currentQuestionIndex + 1, totalQuestions: playDeck.length, startedAt: Date.now(), lastSeen: Date.now()
           });
         }
@@ -2398,6 +2723,23 @@ export function buildGoogleSitesScripts(
         title.textContent = isTimeout ? ('Waktu Habis! (Jawaban: ' + correctAns + ')') : ('Kurang Tepat (Jawaban: ' + correctAns + ')');
       }
       pts.textContent = '+' + earned + ' poin';
+      var speedBadgeEl = document.getElementById('feedback-speed-badge');
+      var speedObj = getAnswerSpeedBadge(timeTaken, qDur, isCorrect, isTimeout);
+      if (speedBadgeEl) {
+        if (speedObj) {
+          speedBadgeEl.textContent = speedObj.label;
+          speedBadgeEl.className = 'px-2 py-0.5 rounded text-[11px] font-extrabold border ' + (
+            speedObj.tier === 'lightning'
+              ? 'bg-amber-400/20 text-amber-200 border-amber-400/50'
+              : speedObj.tier === 'fast'
+                ? 'bg-sky-400/20 text-sky-200 border-sky-400/50'
+                : 'bg-emerald-400/15 text-emerald-200 border-emerald-400/40'
+          );
+          speedBadgeEl.classList.remove('hidden');
+        } else {
+          speedBadgeEl.classList.add('hidden');
+        }
+      }
       exp.textContent = q.explanation || '';
 
       var vp = settings.gameplayMode === 'voyage' ? getVoyageProgressState(playerHistory.length, playDeck.length) : null;
@@ -2557,18 +2899,7 @@ export function buildGoogleSitesScripts(
         renderPowerupSlots();
         showToast(itemSpec.name + ' aktif! Kamu kebal terhadap Debuff lawan.');
       } else if (id === 'FREEZE_LEADER' || id === 'GLITCH_SHUFFLE' || id === 'TORNADO') {
-        var freshOpp = filterFreshActivePlayers(activePlayers).filter(function(p) { return p.deviceId && p.deviceId !== myDeviceId; });
-        var target = null;
-        if (freshOpp.length > 0) {
-          freshOpp.sort(function(a, b) { return (b.score || 0) - (a.score || 0); });
-          target = freshOpp[0];
-        } else {
-          var lbOpp = cloudLeaderboard.filter(function(p) { return p.deviceId && p.deviceId !== myDeviceId; });
-          if (lbOpp.length > 0) {
-            lbOpp.sort(function(a, b) { return (b.score || 0) - (a.score || 0); });
-            target = lbOpp[0];
-          }
-        }
+        var target = pickSabotageTarget();
         if (!target) {
           score += 100;
           document.getElementById('current-score').textContent = String(score);
@@ -2657,9 +2988,14 @@ export function buildGoogleSitesScripts(
       }, 1000);
     }
 
-    // Keyboard shortcuts on Quiz screen
+    // Keyboard shortcuts on Quiz screen & modal Esc closures
     window.addEventListener('keydown', function(e) {
-      if (activeScreen !== 'quiz' || isFrozen || preCountdownValue !== null || dockedIslandModal) return;
+      if (e.key === 'Escape') {
+        if (isImageZoomOpen) { closeQuizImageZoom(); return; }
+        if (isAdminQrModalOpen) { closeAdminQrModal(); return; }
+        if (isAdminProjectorOpen) { closeAdminProjector(); return; }
+      }
+      if (activeScreen !== 'quiz' || isFrozen || preCountdownValue !== null || dockedIslandModal || isImageZoomOpen) return;
       var t = e.target;
       var isTyping = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
       if (questionFeedbackShown) {
@@ -2735,6 +3071,7 @@ export function buildGoogleSitesScripts(
       var rec = {
         id: myDeviceId, deviceId: myDeviceId, name: playerName,
         teamName: resolvedTeam || undefined,
+        avatarId: playerAvatarId,
         score: score, correct: correctCount, totalQuestions: playDeck.length,
         history: playerHistory, completedAt: new Date().toISOString()
       };
@@ -2864,6 +3201,7 @@ export function buildGoogleSitesScripts(
       teamBtn.textContent = 'Tim / Kru (' + teams.length + ')';
       indBtn.className = 'px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ' + (liveLbModalTab === 'individual' ? 'bg-amber-400 text-slate-950' : 'text-slate-300 hover:text-white');
       teamBtn.className = 'px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ' + (liveLbModalTab === 'team' ? 'bg-amber-400 text-slate-950' : 'text-slate-300 hover:text-white');
+      var isVoyLb = isTeamParticipationAvailable();
       if (liveLbModalTab === 'individual') {
         body.innerHTML = merged.length === 0
           ? '<div class="p-6 text-center text-xs text-slate-400">Belum ada peserta aktif maupun selesai.</div>'
@@ -2871,6 +3209,7 @@ export function buildGoogleSitesScripts(
               var isMe = row.deviceId === myDeviceId;
               return '<div class="flex items-center justify-between gap-2 px-4 py-2.5 text-xs ' + (isMe ? 'bg-amber-400/10' : '') + '">' +
                 '<div class="flex items-center gap-2.5 min-w-0"><span class="font-mono-num font-bold text-slate-300 w-7">#' + (idx + 1) + '</span>' +
+                getAvatarBadgeSvgHtml(row.avatarId || (isMe ? playerAvatarId : 'garuda'), isVoyLb, 'w-6 h-6') +
                 '<div class="min-w-0"><div class="font-bold text-white truncate">' + escapeHtml(row.name) + (isMe ? ' <span class="text-amber-300">(Kamu)</span>' : '') + '</div>' +
                 '<div class="text-[11px] text-slate-400">' + (row.teamName ? ('Tim ' + escapeHtml(row.teamName) + ' · ') : '') + (row.status === 'finished' ? 'Selesai' : ('Soal ' + row.currentQuestion + '/' + row.totalQuestions)) + '</div></div></div>' +
                 '<span class="font-mono-num font-extrabold text-amber-400 shrink-0">' + row.score + '</span></div>';
@@ -2888,8 +3227,109 @@ export function buildGoogleSitesScripts(
       }
     }
 
+    function downloadStandaloneCertificate() {
+      if (!mySavedRecord || typeof document === 'undefined') return;
+      var canvas = document.createElement('canvas');
+      canvas.width = 1200; canvas.height = 675;
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      var sorted = mergeLiveAndFinishedLeaderboard(cloudLeaderboard, activePlayers, playDeck.length || questions.length);
+      var rIdx = -1;
+      for (var i = 0; i < sorted.length; i++) {
+        if (sorted[i].deviceId === myDeviceId) { rIdx = i; break; }
+      }
+      var rank = rIdx >= 0 ? (rIdx + 1) : null;
+      var totalQ = mySavedRecord.totalQuestions || playDeck.length || questions.length;
+      var perf = computePlayerPerformanceStats(mySavedRecord.history, totalQ);
+      var preset = getAvatarPreset(mySavedRecord.avatarId || playerAvatarId);
+      var isVoy = isTeamParticipationAvailable();
+
+      function rRect(x, y, w, h, r) {
+        ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+      }
+      var grad = ctx.createLinearGradient(0, 0, 1200, 675);
+      grad.addColorStop(0, '#0B1120'); grad.addColorStop(0.55, '#131C31'); grad.addColorStop(1, '#0D1B2A');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, 1200, 675);
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.12)'; ctx.lineWidth = 2;
+      for (var a = 0; a < 4; a++) { ctx.beginPath(); ctx.arc(1050, 110, 140 + a * 55, 0, Math.PI * 2); ctx.stroke(); }
+
+      rRect(34, 34, 1132, 607, 26);
+      ctx.fillStyle = 'rgba(19, 28, 49, 0.72)'; ctx.fill();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = preset.sailColor; ctx.stroke();
+
+      rRect(48, 48, 1104, 579, 20);
+      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)'; ctx.stroke();
+
+      ctx.fillStyle = preset.sailColor;
+      ctx.font = '700 20px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(isVoy ? 'SERTIFIKAT EKSPEDISI BERLAYAR HARTA KARUN' : 'KARTU PRESTASI KUIS TRIVIA NUSANTARA', 86, 108);
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '600 18px "Plus Jakarta Sans", system-ui, sans-serif';
+      var roomLbl = activeRoomCode ? ('Kelas #' + activeRoomCode) : 'Kelas Umum';
+      var dateLbl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+      ctx.fillText(roomLbl + '  ·  ' + dateLbl, 86, 140);
+
+      ctx.save();
+      ctx.beginPath(); ctx.arc(150, 268, 62, 0, Math.PI * 2);
+      ctx.fillStyle = '#0B1120'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = preset.sailColor; ctx.stroke();
+      ctx.fillStyle = preset.sailColor; ctx.beginPath(); ctx.moveTo(150, 224); ctx.lineTo(182, 272); ctx.lineTo(150, 272); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = preset.trimColor; ctx.beginPath(); ctx.moveTo(146, 234); ctx.lineTo(122, 272); ctx.lineTo(146, 272); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#D97706'; ctx.beginPath(); ctx.moveTo(116, 278); ctx.lineTo(184, 278); ctx.lineTo(172, 294); ctx.lineTo(128, 294); ctx.closePath(); ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 50px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText(String(mySavedRecord.name || 'Peserta').slice(0, 24), 240, 254, 870);
+
+      var rankTitle = rank === 1
+        ? (isVoy ? 'Juara #1 · Nakhoda Terbaik' : 'Juara #1 · Peringkat Pertama')
+        : (rank ? ('Peringkat #' + rank + ' dari ' + Math.max(1, sorted.length) + ' Peserta') : 'Peserta Ekspedisi Kuis');
+      ctx.fillStyle = '#CBD5E1';
+      ctx.font = '600 23px "Plus Jakarta Sans", system-ui, sans-serif';
+      var subTxt = mySavedRecord.teamName
+        ? (rankTitle + '  ·  Tim ' + mySavedRecord.teamName)
+        : (rankTitle + '  ·  ' + (isVoy ? preset.voyageLabel : preset.label));
+      ctx.fillText(subTxt, 240, 298, 870);
+
+      var cards = [
+        { label: 'TOTAL SKOR', value: String(mySavedRecord.score || 0), accent: '#FBBF24' },
+        { label: 'AKURASI JAWABAN', value: perf.accuracyPct + '% (' + (mySavedRecord.correct || 0) + '/' + totalQ + ')', accent: '#34D399' },
+        { label: 'STREAK TERBAIK', value: perf.bestStreak + 'x Beruntun', accent: '#38BDF8' },
+        { label: 'RATA-RATA KECEPATAN', value: perf.avgTimeSec + ' dtk / soal', accent: '#F472B6' }
+      ];
+      cards.forEach(function(st, idx) {
+        var cx = 86 + idx * 262;
+        rRect(cx, 368, 242, 148, 16);
+        ctx.fillStyle = '#0B1120'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#23304C'; ctx.stroke();
+        ctx.fillStyle = '#94A3B8'; ctx.font = '700 14px "Plus Jakarta Sans", system-ui, sans-serif'; ctx.fillText(st.label, cx + 22, 410, 198);
+        ctx.fillStyle = st.accent;
+        var valSz = 26;
+        ctx.font = '800 ' + valSz + 'px "JetBrains Mono", "Plus Jakarta Sans", monospace';
+        while (valSz > 18 && ctx.measureText(st.value).width > 198) {
+          valSz -= 2;
+          ctx.font = '800 ' + valSz + 'px "JetBrains Mono", "Plus Jakarta Sans", monospace';
+        }
+        ctx.fillText(st.value, cx + 22, 464, 198);
+      });
+
+      ctx.fillStyle = '#64748B';
+      ctx.font = '600 16px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.fillText('Dihasilkan otomatis oleh Arena Kuis Trivia Nusantara · Terima kasih telah berpartisipasi!', 86, 578);
+
+      var slug = String(mySavedRecord.name || 'peserta').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'peserta';
+      var a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = 'kartu-hasil-' + slug + '.png';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      showToast('Kartu Hasil (PNG) berhasil diunduh!');
+    }
+
     function renderLeaderboardScreen() {
       var sorted = mergeLiveAndFinishedLeaderboard(cloudLeaderboard, activePlayers, playDeck.length || questions.length);
+      var isVoy = isTeamParticipationAvailable();
       var replayBtn = document.getElementById('btn-replay-quiz');
       if (replayBtn) {
         var canReplay = settings.allowReplay && (currentSessionMode === 'free' || currentSessionMode === 'live_started') && !isSessionTimeExpired();
@@ -2910,10 +3350,14 @@ export function buildGoogleSitesScripts(
       }
 
       var sumBox = document.getElementById('lb-player-summary');
+      var perfBox = document.getElementById('lb-perf-stats');
+      var myAvEl = document.getElementById('lb-my-avatar');
       if (mySavedRecord) {
         sumBox.classList.remove('hidden');
+        if (myAvEl) myAvEl.innerHTML = getAvatarBadgeSvgHtml(mySavedRecord.avatarId || playerAvatarId, isVoy, 'w-11 h-11');
         document.getElementById('lb-my-name').innerHTML = escapeHtml(mySavedRecord.name) + (mySavedRecord.teamName ? (' <span class="text-xs font-bold text-sky-300">· Tim ' + escapeHtml(mySavedRecord.teamName) + '</span>') : '');
-        document.getElementById('lb-my-correct').textContent = mySavedRecord.correct + '/' + (mySavedRecord.totalQuestions || playDeck.length || questions.length);
+        var totalMyQ = mySavedRecord.totalQuestions || playDeck.length || questions.length;
+        document.getElementById('lb-my-correct').textContent = mySavedRecord.correct + '/' + totalMyQ;
         document.getElementById('lb-my-score').textContent = String(mySavedRecord.score);
         var rankIdx = -1;
         for (var r = 0; r < sorted.length; r++) { if (sorted[r].deviceId === myDeviceId) { rankIdx = r; break; } }
@@ -2924,8 +3368,47 @@ export function buildGoogleSitesScripts(
         } else {
           rankEl.classList.add('hidden');
         }
+        if (perfBox && Array.isArray(mySavedRecord.history) && mySavedRecord.history.length > 0) {
+          var perf = computePlayerPerformanceStats(mySavedRecord.history, totalMyQ);
+          perfBox.classList.remove('hidden');
+          document.getElementById('lb-stat-accuracy').textContent = perf.accuracyPct + '%';
+          document.getElementById('lb-stat-avg').textContent = perf.avgTimeSec + ' dtk';
+          document.getElementById('lb-stat-fastest').textContent = perf.fastestTimeSec !== null ? (perf.fastestTimeSec + ' dtk') : '-';
+          document.getElementById('lb-stat-streak').textContent = perf.bestStreak + 'x';
+        } else if (perfBox) {
+          perfBox.classList.add('hidden');
+        }
       } else {
         sumBox.classList.add('hidden');
+        if (perfBox) perfBox.classList.add('hidden');
+      }
+
+      var podiumEl = document.getElementById('lb-podium');
+      if (podiumEl) {
+        if (!(hasTeams && lbStandingsTab === 'team') && sorted.length >= 2) {
+          var slots = [
+            { entry: sorted[1], rank: 2, orderCls: 'order-2 sm:order-1', boxCls: 'bg-[#0B1120] border-slate-400/35 sm:pt-4', badgeCls: 'bg-slate-300 text-slate-950' },
+            { entry: sorted[0], rank: 1, orderCls: 'order-1 sm:order-2', boxCls: 'bg-gradient-to-b from-amber-500/15 to-[#0B1120] border-amber-400/60 shadow-lg sm:pb-6', badgeCls: 'bg-amber-400 text-slate-950' },
+            { entry: sorted[2], rank: 3, orderCls: 'order-3 sm:order-3', boxCls: 'bg-[#0B1120] border-amber-700/40 sm:pt-5', badgeCls: 'bg-amber-700 text-white' }
+          ];
+          podiumEl.classList.remove('hidden');
+          podiumEl.innerHTML = slots.map(function(s) {
+            if (!s.entry) return '<div class="hidden sm:block order-3"></div>';
+            var isMePod = s.entry.deviceId === myDeviceId;
+            return '<div class="' + s.orderCls + ' rounded-xl border p-3.5 text-center space-y-1.5 ' + s.boxCls + '">' +
+              '<div class="flex items-center justify-center gap-2">' +
+                '<span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-black font-mono-num ' + s.badgeCls + '">#' + s.rank + '</span>' +
+                getAvatarBadgeSvgHtml(s.entry.avatarId || (isMePod ? playerAvatarId : 'garuda'), isVoy, 'w-7 h-7') +
+              '</div>' +
+              '<div class="font-extrabold text-sm text-white truncate">' + escapeHtml(s.entry.name) + (isMePod ? ' <span class="text-amber-300 text-[11px]">(Kamu)</span>' : '') + '</div>' +
+              '<div class="font-mono-num text-lg font-extrabold text-amber-400">' + (s.entry.score || 0) + '</div>' +
+              '<div class="text-[11px] text-slate-400 font-mono-num">' + (s.entry.correct || 0) + '/' + (s.entry.totalQuestions || questions.length) + ' benar</div>' +
+            '</div>';
+          }).join('');
+        } else {
+          podiumEl.classList.add('hidden');
+          podiumEl.innerHTML = '';
+        }
       }
 
       var headEl = document.getElementById('leaderboard-table-head');
@@ -2956,11 +3439,13 @@ export function buildGoogleSitesScripts(
               : '<span class="text-sky-300">Bermain · Soal ' + p.currentQuestion + '/' + p.totalQuestions + '</span>';
             return '<div class="grid grid-cols-12 items-center px-4 py-3 text-sm ' + (isMe ? 'bg-amber-400/10 font-bold' : '') + '">' +
               '<div class="col-span-2 flex justify-center font-mono-num">' + badge + '</div>' +
-              '<div class="col-span-5 truncate pr-2 text-white"><div class="truncate">' + escapeHtml(p.name) + (isMe ? ' <span class="text-xs text-amber-300 font-semibold">(Kamu)</span>' : '') + '</div>' +
+              '<div class="col-span-5 flex items-center gap-2.5 min-w-0 pr-2 text-white">' +
+                getAvatarBadgeSvgHtml(p.avatarId || (isMe ? playerAvatarId : 'garuda'), isVoy, 'w-7 h-7') +
+                '<div class="min-w-0 flex-1"><div class="truncate">' + escapeHtml(p.name) + (isMe ? ' <span class="text-xs text-amber-300 font-semibold">(Kamu)</span>' : '') + '</div>' +
                 '<div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold truncate">' +
                   (p.teamName ? ('<span class="text-sky-300">Tim ' + escapeHtml(p.teamName) + ' ·</span>') : '') +
                   '<span class="font-mono-num">' + statusLbl + '</span>' +
-                '</div></div>' +
+                '</div></div></div>' +
               '<div class="col-span-2 text-center font-mono-num text-emerald-400 font-semibold">' + (p.correct || 0) + '/' + (p.totalQuestions || questions.length) + '</div>' +
               '<div class="col-span-3 text-right font-mono-num font-extrabold text-amber-400">' + (p.score || 0) + '</div>' +
             '</div>';
@@ -2974,24 +3459,44 @@ export function buildGoogleSitesScripts(
     function openAdminPinModal() {
       document.getElementById('admin-pin-input').value = '';
       document.getElementById('admin-pin-error').classList.add('hidden');
+      var vBtn = document.getElementById('btn-verified-admin-enter');
+      if (vBtn) {
+        if (currentAuthUser && currentAuthUser.isAdmin) {
+          vBtn.textContent = 'Masuk Admin Langsung (' + currentAuthUser.email + ')';
+          vBtn.classList.remove('hidden');
+        } else {
+          vBtn.classList.add('hidden');
+        }
+      }
       document.getElementById('modal-admin-pin').classList.remove('hidden');
-      setTimeout(function() { document.getElementById('admin-pin-input').focus(); }, 40);
+      setTimeout(function() {
+        if (!(currentAuthUser && currentAuthUser.isAdmin)) {
+          document.getElementById('admin-pin-input').focus();
+        }
+      }, 40);
     }
     function closeAdminPinModal() { document.getElementById('modal-admin-pin').classList.add('hidden'); }
+    function enterAdminScreenDirect() {
+      playPopClickFx();
+      closeAdminPinModal();
+      adminRoomConfirmed = false;
+      var ri = document.getElementById('admin-room-input');
+      if (ri) ri.value = activeRoomCode;
+      showScreen('admin');
+      switchAdminTab(adminTab);
+      renderAdminSessionControls();
+      renderAdminStats();
+      renderAdminBankSoal();
+    }
+    function enterVerifiedAdmin() {
+      if (!(currentAuthUser && currentAuthUser.isAdmin)) return;
+      enterAdminScreenDirect();
+    }
     function verifyAdminPin() {
       var val = (document.getElementById('admin-pin-input').value || '').trim();
       var validPin = settings.adminPin || DEFAULT_QUIZ_SETTINGS.adminPin || '6767';
       if (val === validPin) {
-        playPopClickFx();
-        closeAdminPinModal();
-        adminRoomConfirmed = false;
-        var ri = document.getElementById('admin-room-input');
-        if (ri) ri.value = activeRoomCode;
-        showScreen('admin');
-        switchAdminTab(adminTab);
-        renderAdminSessionControls();
-        renderAdminStats();
-        renderAdminBankSoal();
+        enterAdminScreenDirect();
       } else {
         playWrongFx();
         document.getElementById('admin-pin-error').classList.remove('hidden');
@@ -3708,8 +4213,327 @@ export function buildGoogleSitesScripts(
       });
     }
 
+    // ==================== QR CODE SVG & PROJECTOR MODE ====================
+    var QR_GF_EXP = [];
+    var QR_GF_LOG = [];
+    (function initQrGalois() {
+      var x = 1;
+      for (var i = 0; i < 255; i++) {
+        QR_GF_EXP[i] = x;
+        QR_GF_LOG[x] = i;
+        x = x << 1;
+        if (x & 0x100) x ^= 0x11d;
+      }
+      for (var j = 255; j < 512; j++) QR_GF_EXP[j] = QR_GF_EXP[j - 255];
+    })();
+    function qrGfMul(a, b) {
+      if (a === 0 || b === 0) return 0;
+      return QR_GF_EXP[QR_GF_LOG[a] + QR_GF_LOG[b]];
+    }
+    function qrComputeEc(data, ecCount) {
+      var poly = [1];
+      for (var i = 0; i < ecCount; i++) {
+        var nxt = new Array(poly.length + 1);
+        for (var z = 0; z < nxt.length; z++) nxt[z] = 0;
+        var f = QR_GF_EXP[i];
+        for (var j = 0; j < poly.length; j++) {
+          nxt[j] ^= poly[j];
+          nxt[j + 1] ^= qrGfMul(poly[j], f);
+        }
+        poly = nxt;
+      }
+      var res = new Array(data.length + ecCount);
+      for (var k = 0; k < res.length; k++) res[k] = k < data.length ? data[k] : 0;
+      for (var d = 0; d < data.length; d++) {
+        var coef = res[d];
+        if (coef !== 0) {
+          for (var g = 0; g < poly.length; g++) res[d + g] ^= qrGfMul(poly[g], coef);
+        }
+      }
+      return res.slice(data.length);
+    }
+    var QR_SPECS_L = [
+      { v: 1, s: 21, dc: 19, ec: 7, b: 1, al: [] },
+      { v: 2, s: 25, dc: 34, ec: 10, b: 1, al: [6, 18] },
+      { v: 3, s: 29, dc: 55, ec: 15, b: 1, al: [6, 22] },
+      { v: 4, s: 33, dc: 80, ec: 20, b: 1, al: [6, 26] },
+      { v: 5, s: 37, dc: 108, ec: 26, b: 1, al: [6, 30] },
+      { v: 6, s: 41, dc: 136, ec: 18, b: 2, al: [6, 34] },
+      { v: 7, s: 45, dc: 156, ec: 20, b: 2, al: [6, 22, 38] }
+    ];
+    function generateQrMatrix(text) {
+      var encStr = unescape(encodeURIComponent(text || 'https://kuis'));
+      var bytes = [];
+      for (var i = 0; i < encStr.length; i++) bytes.push(encStr.charCodeAt(i));
+      var spec = QR_SPECS_L[QR_SPECS_L.length - 1];
+      for (var si = 0; si < QR_SPECS_L.length; si++) {
+        if (12 + bytes.length * 8 <= QR_SPECS_L[si].dc * 8) { spec = QR_SPECS_L[si]; break; }
+      }
+      var clip = bytes.slice(0, Math.max(0, spec.dc - 2));
+      var bits = [];
+      function pushB(val, cnt) { for (var bi = cnt - 1; bi >= 0; bi--) bits.push((val >>> bi) & 1); }
+      pushB(4, 4); pushB(clip.length, 8);
+      for (var ci = 0; ci < clip.length; ci++) pushB(clip[ci], 8);
+      var term = Math.min(4, spec.dc * 8 - bits.length);
+      for (var ti = 0; ti < term; ti++) bits.push(0);
+      while (bits.length % 8 !== 0) bits.push(0);
+      var dataCw = [];
+      for (var wi = 0; wi < bits.length; wi += 8) {
+        var v = 0; for (var b8 = 0; b8 < 8; b8++) v = (v << 1) | bits[wi + b8];
+        dataCw.push(v);
+      }
+      var padTog = true;
+      while (dataCw.length < spec.dc) { dataCw.push(padTog ? 0xec : 0x11); padTog = !padTog; }
+      var bSize = Math.floor(dataCw.length / spec.b);
+      var dBlks = []; var eBlks = [];
+      for (var bl = 0; bl < spec.b; bl++) {
+        var chk = dataCw.slice(bl * bSize, (bl + 1) * bSize);
+        dBlks.push(chk); eBlks.push(qrComputeEc(chk, spec.ec));
+      }
+      var finalCw = [];
+      for (var i1 = 0; i1 < bSize; i1++) { for (var b1 = 0; b1 < spec.b; b1++) finalCw.push(dBlks[b1][i1]); }
+      for (var i2 = 0; i2 < spec.ec; i2++) { for (var b2 = 0; b2 < spec.b; b2++) finalCw.push(eBlks[b2][i2]); }
+
+      var n = spec.s;
+      var mods = []; var fn = [];
+      for (var r = 0; r < n; r++) {
+        mods[r] = []; fn[r] = [];
+        for (var c = 0; c < n; c++) { mods[r][c] = false; fn[r][c] = false; }
+      }
+      function finder(top, left) {
+        for (var fr = -1; fr <= 7; fr++) {
+          for (var fc = -1; fc <= 7; fc++) {
+            var rr = top + fr; var cc = left + fc;
+            if (rr < 0 || rr >= n || cc < 0 || cc >= n) continue;
+            var outB = fr === -1 || fr === 7 || fc === -1 || fc === 7;
+            var outer = fr === 0 || fr === 6 || fc === 0 || fc === 6;
+            var inner = fr >= 2 && fr <= 4 && fc >= 2 && fc <= 4;
+            mods[rr][cc] = !outB && (outer || inner); fn[rr][cc] = true;
+          }
+        }
+      }
+      finder(0, 0); finder(0, n - 7); finder(n - 7, 0);
+      for (var ti2 = 8; ti2 < n - 8; ti2++) {
+        mods[6][ti2] = ti2 % 2 === 0; mods[ti2][6] = ti2 % 2 === 0;
+        fn[6][ti2] = true; fn[ti2][6] = true;
+      }
+      for (var ar = 0; ar < spec.al.length; ar++) {
+        for (var ac = 0; ac < spec.al.length; ac++) {
+          var cr = spec.al[ar]; var cc2 = spec.al[ac];
+          if ((cr === 6 && cc2 === 6) || (cr === 6 && cc2 === n - 7) || (cr === n - 7 && cc2 === 6)) continue;
+          for (var dr = -2; dr <= 2; dr++) {
+            for (var dc2 = -2; dc2 <= 2; dc2++) {
+              mods[cr + dr][cc2 + dc2] = Math.max(Math.abs(dr), Math.abs(dc2)) !== 1;
+              fn[cr + dr][cc2 + dc2] = true;
+            }
+          }
+        }
+      }
+      function fmtBits(mask) {
+        var d = (1 << 3) | (mask & 7);
+        var rem = d << 10; var poly = 1335;
+        for (var fi = 14; fi >= 10; fi--) { if ((rem >>> fi) & 1) rem ^= poly << (fi - 10); }
+        return ((d << 10) | rem) ^ 21522;
+      }
+      function writeFmt(mat, mask) {
+        var fb = fmtBits(mask);
+        for (var fi2 = 0; fi2 < 15; fi2++) {
+          var bt = ((fb >>> fi2) & 1) === 1;
+          var vr = fi2 < 6 ? fi2 : fi2 < 8 ? fi2 + 1 : n - 15 + fi2;
+          mat[vr][8] = bt; fn[vr][8] = true;
+          var hc = fi2 < 8 ? n - 1 - fi2 : fi2 < 9 ? 15 - fi2 : 14 - fi2;
+          mat[8][hc] = bt; fn[8][hc] = true;
+        }
+        mat[n - 8][8] = true; fn[n - 8][8] = true;
+      }
+      writeFmt(mods, 0);
+      if (spec.v >= 7) {
+        for (var vi = 0; vi < 18; vi++) {
+          var vb = ((0x07c94 >>> vi) & 1) === 1;
+          var va = Math.floor(vi / 3); var vbb = n - 11 + (vi % 3);
+          mods[va][vbb] = vb; mods[vbb][va] = vb; fn[va][vbb] = true; fn[vbb][va] = true;
+        }
+      }
+      var allB = [];
+      for (var fi3 = 0; fi3 < finalCw.length; fi3++) {
+        for (var bi2 = 7; bi2 >= 0; bi2--) allB.push((finalCw[fi3] >>> bi2) & 1);
+      }
+      var idxB = 0; var up = true;
+      for (var right = n - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        for (var vert = 0; vert < n; vert++) {
+          var rr2 = up ? n - 1 - vert : vert;
+          for (var lr = 0; lr < 2; lr++) {
+            var cc3 = right - lr;
+            if (!fn[rr2][cc3]) { mods[rr2][cc3] = idxB < allB.length ? allB[idxB] === 1 : false; idxB++; }
+          }
+        }
+        up = !up;
+      }
+      function mCond(m, r2, c2) {
+        if (m === 0) return (r2 + c2) % 2 === 0;
+        if (m === 1) return r2 % 2 === 0;
+        if (m === 2) return c2 % 3 === 0;
+        if (m === 3) return (r2 + c2) % 3 === 0;
+        if (m === 4) return (Math.floor(r2 / 2) + Math.floor(c2 / 3)) % 2 === 0;
+        if (m === 5) return ((r2 * c2) % 2) + ((r2 * c2) % 3) === 0;
+        if (m === 6) return (((r2 * c2) % 2) + ((r2 * c2) % 3)) % 2 === 0;
+        return (((r2 + c2) % 2) + ((r2 * c2) % 3)) % 2 === 0;
+      }
+      function penalty(mat) {
+        var p = 0;
+        for (var pr = 0; pr < n; pr++) {
+          var rc = mat[pr][0]; var rl = 1;
+          for (var pc = 1; pc < n; pc++) {
+            if (mat[pr][pc] === rc) rl++;
+            else { if (rl >= 5) p += 3 + (rl - 5); rc = mat[pr][pc]; rl = 1; }
+          }
+          if (rl >= 5) p += 3 + (rl - 5);
+        }
+        for (var pc2 = 0; pc2 < n; pc2++) {
+          var cc4 = mat[0][pc2]; var cl = 1;
+          for (var pr2 = 1; pr2 < n; pr2++) {
+            if (mat[pr2][pc2] === cc4) cl++;
+            else { if (cl >= 5) p += 3 + (cl - 5); cc4 = mat[pr2][pc2]; cl = 1; }
+          }
+          if (cl >= 5) p += 3 + (cl - 5);
+        }
+        for (var pr3 = 0; pr3 < n - 1; pr3++) {
+          for (var pc3 = 0; pc3 < n - 1; pc3++) {
+            var vv = mat[pr3][pc3];
+            if (mat[pr3][pc3 + 1] === vv && mat[pr3 + 1][pc3] === vv && mat[pr3 + 1][pc3 + 1] === vv) p += 3;
+          }
+        }
+        return p;
+      }
+      var bestMat = mods; var bestPen = Infinity;
+      for (var mask = 0; mask < 8; mask++) {
+        var cand = [];
+        for (var mr = 0; mr < n; mr++) {
+          cand[mr] = [];
+          for (var mc = 0; mc < n; mc++) {
+            cand[mr][mc] = fn[mr][mc] ? mods[mr][mc] : (mCond(mask, mr, mc) ? !mods[mr][mc] : mods[mr][mc]);
+          }
+        }
+        writeFmt(cand, mask);
+        var pen = penalty(cand);
+        if (pen < bestPen) { bestPen = pen; bestMat = cand; }
+      }
+      return bestMat;
+    }
+    function buildQrSvgHtml(text, px) {
+      var mat = generateQrMatrix(text);
+      var size = mat.length;
+      var parts = [];
+      for (var r = 0; r < size; r++) {
+        for (var c = 0; c < size; c++) {
+          if (mat[r][c]) parts.push('M' + c + ',' + r + 'h1v1h-1z');
+        }
+      }
+      var sz = px || 196;
+      return '<svg viewBox="-2 -2 ' + (size + 4) + ' ' + (size + 4) + '" width="' + sz + '" height="' + sz + '" role="img" aria-label="QR Code undangan ruang" shape-rendering="crispEdges">' +
+        '<rect x="-2" y="-2" width="' + (size + 4) + '" height="' + (size + 4) + '" fill="#FFFFFF" rx="2"/>' +
+        '<path d="' + parts.join('') + '" fill="#0B1120"/>' +
+      '</svg>';
+    }
+    function getRoomInviteUrl() {
+      var base = (typeof window !== 'undefined' && window.location) ? window.location.href.split('?')[0].split('#')[0] : '';
+      return activeRoomCode ? (base + '?room=' + encodeURIComponent(activeRoomCode)) : base;
+    }
+    function openAdminQrModal() {
+      var url = getRoomInviteUrl();
+      var modal = document.getElementById('modal-admin-qr');
+      var lbl = document.getElementById('admin-qr-room-label');
+      var svgWrap = document.getElementById('admin-qr-svg-wrap');
+      var urlTxt = document.getElementById('admin-qr-url-text');
+      if (lbl) lbl.textContent = activeRoomCode ? ('Ruang #' + activeRoomCode) : 'Ruang Umum';
+      if (svgWrap) svgWrap.innerHTML = buildQrSvgHtml(url, 210);
+      if (urlTxt) urlTxt.textContent = url;
+      isAdminQrModalOpen = true;
+      if (modal) modal.classList.remove('hidden');
+    }
+    function closeAdminQrModal() {
+      isAdminQrModalOpen = false;
+      var modal = document.getElementById('modal-admin-qr');
+      if (modal) modal.classList.add('hidden');
+    }
+    function copyQrRoomLink() {
+      playPopClickFx();
+      var url = getRoomInviteUrl();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function() { showToast('Link undangan disalin!'); }).catch(function() { showToast('Salin link dari kotak di atas.'); });
+      } else {
+        showToast('Salin link dari kotak di atas.');
+      }
+    }
+    function openAdminProjector() {
+      isAdminProjectorOpen = true;
+      var modal = document.getElementById('modal-admin-projector');
+      if (modal) modal.classList.remove('hidden');
+      renderAdminProjector();
+    }
+    function closeAdminProjector() {
+      isAdminProjectorOpen = false;
+      var modal = document.getElementById('modal-admin-projector');
+      if (modal) modal.classList.add('hidden');
+    }
+    function renderAdminProjector() {
+      if (!isAdminProjectorOpen) return;
+      var url = getRoomInviteUrl();
+      var isVoy = isTeamParticipationAvailable();
+      var merged = mergeLiveAndFinishedLeaderboard(cloudLeaderboard, activePlayers, questions.length);
+      var rBadge = document.getElementById('projector-room-badge');
+      var mLbl = document.getElementById('projector-mode-label');
+      var qrEl = document.getElementById('projector-qr-svg');
+      var rCode = document.getElementById('projector-room-code');
+      var sCnt = document.getElementById('projector-standby-count');
+      var pCnt = document.getElementById('projector-playing-count');
+      var wWrap = document.getElementById('projector-waiting-wrap');
+      var wList = document.getElementById('projector-waiting-list');
+      var subEl = document.getElementById('projector-standings-subtitle');
+      var stList = document.getElementById('projector-standings-list');
+
+      if (rBadge) rBadge.textContent = 'Ruang: ' + (activeRoomCode ? ('#' + activeRoomCode) : 'Umum');
+      if (mLbl) mLbl.textContent = (isLiveSessionMode(currentSessionMode) ? 'Mode Live' : isFreeSessionMode(currentSessionMode) ? 'Mode Bebas' : 'Menunggu Mode') + ' · ' + (isVoy ? 'Berlayar' : 'Klasik');
+      if (qrEl && qrEl.getAttribute('data-url') !== url) {
+        qrEl.innerHTML = buildQrSvgHtml(url, 184);
+        qrEl.setAttribute('data-url', url);
+      }
+      if (rCode) rCode.textContent = activeRoomCode || 'UMUM';
+      if (sCnt) sCnt.textContent = String(waitingPlayers.length);
+      if (pCnt) pCnt.textContent = String(merged.length);
+      if (wWrap && wList) {
+        wWrap.classList.toggle('hidden', waitingPlayers.length === 0);
+        wList.innerHTML = waitingPlayers.slice(0, 12).map(function(w) {
+          return '<span class="px-2 py-0.5 rounded bg-[#0B1120] border border-[#23304C] text-[11px] font-semibold text-slate-200">' + escapeHtml(w.name) + '</span>';
+        }).join('');
+      }
+      if (subEl) subEl.textContent = merged.length > 0 ? (merged.length + ' peserta tercatat') : 'Menunggu peserta memulai...';
+      if (stList) {
+        if (merged.length === 0) {
+          stList.innerHTML = '<div class="flex-1 rounded-xl border border-dashed border-[#23304C] flex items-center justify-center p-8 text-center text-sm text-slate-400">Belum ada skor masuk. Peserta dapat memindai QR code di samping kiri.</div>';
+        } else {
+          stList.innerHTML = merged.slice(0, 8).map(function(p, idx) {
+            var rCls = idx === 0 ? 'bg-amber-400 text-slate-950' : idx === 1 ? 'bg-slate-300 text-slate-950' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-[#131C31] text-slate-300 border border-[#23304C]';
+            return '<div class="rounded-xl border border-[#23304C] bg-[#0B1120] px-4 py-3 flex items-center justify-between gap-3">' +
+              '<div class="flex items-center gap-3 min-w-0">' +
+                '<span class="w-8 h-8 rounded-lg flex items-center justify-center font-mono-num text-sm font-black shrink-0 ' + rCls + '">#' + (idx + 1) + '</span>' +
+                getAvatarBadgeSvgHtml(p.avatarId || 'garuda', isVoy, 'w-8 h-8') +
+                '<div class="min-w-0"><div class="text-base sm:text-lg font-extrabold text-white truncate">' + escapeHtml(p.name) + '</div>' +
+                '<div class="text-xs text-slate-400 font-mono-num">' + (p.teamName ? ('Tim ' + escapeHtml(p.teamName) + ' · ') : '') + (p.status === 'finished' ? 'Selesai' : ('Soal ' + p.currentQuestion + '/' + p.totalQuestions)) + '</div></div>' +
+              '</div>' +
+              '<div class="text-right shrink-0"><div class="text-xl sm:text-2xl font-extrabold font-mono-num text-amber-400">' + (p.score || 0) + '</div>' +
+              '<div class="text-[11px] font-mono-num text-emerald-400">' + (p.correct || 0) + '/' + (p.totalQuestions || questions.length) + ' benar</div></div>' +
+            '</div>';
+          }).join('');
+        }
+      }
+      refreshLiveCountdownBadges();
+    }
+
     function renderAdminStats() {
       var sorted = cloudLeaderboard.slice().sort(function(a, b) { return (b.score || 0) - (a.score || 0); });
+      var isVoy = isTeamParticipationAvailable();
       document.getElementById('admin-tab-stats').textContent = 'Statistik & Peserta (' + sorted.length + ')';
       var total = sorted.length;
       document.getElementById('stat-total-players').textContent = String(total);
@@ -3726,8 +4550,7 @@ export function buildGoogleSitesScripts(
         document.getElementById('stat-avg-correct').textContent = avgPct + '%';
       }
 
-      var qStatsEl = document.getElementById('admin-question-stats');
-      qStatsEl.innerHTML = questions.map(function(q, idx) {
+      var qStatsData = questions.map(function(q, idx) {
         var ansCount = 0; var corrCount = 0;
         for (var i = 0; i < sorted.length; i++) {
           var hist = sorted[i].history;
@@ -3735,11 +4558,46 @@ export function buildGoogleSitesScripts(
           var match = hist.filter(function(h) { return (q.id && h.questionId === q.id) || h.question === q.question; })[0] || hist[idx];
           if (match) { ansCount++; if (match.isCorrect) corrCount++; }
         }
-        var pct = ansCount > 0 ? Math.round((corrCount / ansCount) * 100) : 0;
+        return { index: idx, question: q.question, category: q.category, answeredCount: ansCount, correctTimes: corrCount, accuracyPct: ansCount > 0 ? Math.round((corrCount / ansCount) * 100) : 0 };
+      });
+
+      var insightsEl = document.getElementById('admin-question-insights');
+      if (insightsEl) {
+        var answeredQs = qStatsData.filter(function(item) { return item.answeredCount > 0; });
+        var hardest = answeredQs.length > 0 ? answeredQs.slice().sort(function(a, b) { return a.accuracyPct - b.accuracyPct; })[0] : null;
+        var fastestQ = null;
+        if (sorted.length > 0 && questions.length > 0) {
+          var bestAvg = Infinity;
+          questions.forEach(function(q, qIdx) {
+            var sumT = 0; var cntT = 0;
+            for (var si = 0; si < sorted.length; si++) {
+              var hList = Array.isArray(sorted[si].history) ? sorted[si].history : [];
+              var m = hList.filter(function(h) { return (q.id && h.questionId === q.id) || h.question === q.question; })[0] || hList[qIdx];
+              if (m && typeof m.timeTaken === 'number' && m.timeTaken > 0) { sumT += m.timeTaken; cntT++; }
+            }
+            if (cntT > 0) {
+              var avgT = Math.round((sumT / cntT) * 10) / 10;
+              if (avgT < bestAvg) { bestAvg = avgT; fastestQ = { index: qIdx, question: q.question, avgTimeSec: avgT }; }
+            }
+          });
+        }
+        if (hardest || fastestQ) {
+          insightsEl.classList.remove('hidden');
+          insightsEl.innerHTML =
+            (hardest ? ('<div class="bg-[#0B1120] border border-rose-500/35 rounded-xl p-4 space-y-1"><div class="flex items-center justify-between text-xs"><span class="font-extrabold text-rose-300">Soal Paling Sulit</span><span class="font-mono-num font-bold text-rose-200">Akurasi ' + hardest.accuracyPct + '% (' + hardest.answeredCount + ' penjawab)</span></div><p class="text-xs text-slate-200 font-semibold">#' + (hardest.index + 1) + ' · ' + escapeHtml(hardest.question) + '</p></div>') : '') +
+            (fastestQ ? ('<div class="bg-[#0B1120] border border-sky-400/35 rounded-xl p-4 space-y-1"><div class="flex items-center justify-between text-xs"><span class="font-extrabold text-sky-300">Soal Tercepat Dijawab</span><span class="font-mono-num font-bold text-sky-200">Rata-rata ' + fastestQ.avgTimeSec + ' detik</span></div><p class="text-xs text-slate-200 font-semibold">#' + (fastestQ.index + 1) + ' · ' + escapeHtml(fastestQ.question) + '</p></div>') : '');
+        } else {
+          insightsEl.classList.add('hidden');
+          insightsEl.innerHTML = '';
+        }
+      }
+
+      var qStatsEl = document.getElementById('admin-question-stats');
+      qStatsEl.innerHTML = qStatsData.map(function(qs) {
         return '<div class="bg-[#0B1120] border border-[#23304C] rounded-xl p-3">' +
-          '<div class="flex justify-between text-xs font-semibold mb-1"><span class="text-slate-300">Soal ' + (idx + 1) + ' · ' + escapeHtml(q.category) + '</span><span class="font-mono-num text-emerald-400">' + pct + '% (' + corrCount + '/' + ansCount + ')</span></div>' +
-          '<p class="text-xs text-slate-400 truncate mb-2">' + escapeHtml(q.question) + '</p>' +
-          '<div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden"><div class="bg-emerald-400 h-full" style="width:' + pct + '%"></div></div>' +
+          '<div class="flex justify-between text-xs font-semibold mb-1"><span class="text-slate-300">Soal ' + (qs.index + 1) + ' · ' + escapeHtml(qs.category) + '</span><span class="font-mono-num text-emerald-400">' + qs.accuracyPct + '% (' + qs.correctTimes + '/' + qs.answeredCount + ')</span></div>' +
+          '<p class="text-xs text-slate-400 truncate mb-2">' + escapeHtml(qs.question) + '</p>' +
+          '<div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden"><div class="bg-emerald-400 h-full" style="width:' + qs.accuracyPct + '%"></div></div>' +
         '</div>';
       }).join('');
 
@@ -3751,7 +4609,7 @@ export function buildGoogleSitesScripts(
           var tStr = p.completedAt ? new Date(p.completedAt).toLocaleString('id-ID') : '-';
           return '<tr class="hover:bg-slate-800/30">' +
             '<td class="py-3 px-4 font-mono-num font-bold">#' + (idx + 1) + '</td>' +
-            '<td class="py-3 px-4 font-bold text-white">' + escapeHtml(p.name) + '</td>' +
+            '<td class="py-3 px-4 font-bold text-white"><div class="flex items-center gap-2">' + getAvatarBadgeSvgHtml(p.avatarId || 'garuda', isVoy, 'w-6 h-6') + '<span>' + escapeHtml(p.name) + '</span></div></td>' +
             '<td class="py-3 px-4 text-center font-mono-num text-emerald-400 font-bold">' + (p.correct || 0) + '/' + (p.totalQuestions || questions.length) + '</td>' +
             '<td class="py-3 px-4 text-right font-mono-num font-extrabold text-amber-400">' + (p.score || 0) + '</td>' +
             '<td class="py-3 px-4 text-xs text-slate-400">' + escapeHtml(tStr) + '</td>' +
@@ -4333,6 +5191,7 @@ export function buildGoogleSitesScripts(
       }
       if (activeScreen === 'leaderboard') renderLeaderboardScreen();
       if (activeScreen === 'admin') { renderAdminStats(); renderAdminLiveLeaderboard(); }
+      renderAdminProjector();
     };
     window.onCloudClassGallery = function(items) {
       cloudClassGallery = items || [];
@@ -4360,6 +5219,7 @@ export function buildGoogleSitesScripts(
       ensureSessionCountdownInterval();
       handleSessionClockTick();
       updateLobbyUI();
+      renderAdminProjector();
     };
     window.onCloudSettings = function(cfg) {
       if (isAutostartDemo || !cfg || typeof cfg !== 'object') return;
@@ -4372,6 +5232,7 @@ export function buildGoogleSitesScripts(
       waitingPlayers = list || [];
       renderWaitingRoom();
       if (activeScreen === 'admin') renderAdminSessionControls();
+      renderAdminProjector();
     };
     window.onCloudActive = function(list) {
       activePlayers = list || [];
@@ -4379,6 +5240,7 @@ export function buildGoogleSitesScripts(
       renderLiveLeaderboardModal();
       if (activeScreen === 'leaderboard') renderLeaderboardScreen();
       if (activeScreen === 'admin') renderAdminSessionControls();
+      renderAdminProjector();
     };
     window.onCloudSabotage = function(ev) {
       if (!ev || ev.targetDeviceId !== myDeviceId || activeScreen !== 'quiz' || !isPowerupEnabled(ev.type)) return;
@@ -4412,27 +5274,91 @@ export function buildGoogleSitesScripts(
       updateLobbyUI();
       startGameplay('Pemain Uji', 'free', 'autostart', true, true);
     } else {
+      showScreen('login');
       updateLobbyUI();
     }
   </script>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, collection, doc, setDoc, deleteDoc, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInAnonymously, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, getDoc, setDoc, deleteDoc, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     var db = null;
+    var auth = null;
+    var isCloudAuthVerified = false;
+    var isCloudParticipant = false;
     var currentRoomAppId = window.getRoomFirebaseAppId ? window.getRoomFirebaseAppId(window.activeRoomCode || '') : ${JSON.stringify(defaultAppId)};
     var activeUnsubs = [];
+    var galleryUnsub = null;
     var lastSabotageTs = 0;
 
     function clearSubscriptions() {
       activeUnsubs.forEach(function(u) { try { u(); } catch (e) {} });
       activeUnsubs = [];
     }
+    function clearGallerySubscription() {
+      if (galleryUnsub) { try { galleryUnsub(); } catch (e) {} galleryUnsub = null; }
+    }
+    function getUid() {
+      return (auth && auth.currentUser && auth.currentUser.uid) ? auth.currentUser.uid : undefined;
+    }
+    function mapGoogleAuthErr(err) {
+      var code = (err && err.code) ? String(err.code) : '';
+      if (code === 'auth/popup-closed-by-user') return 'Jendela login Google ditutup sebelum selesai.';
+      if (code === 'auth/popup-blocked') return 'Popup login diblokir browser. Izinkan popup untuk situs ini lalu coba lagi.';
+      if (code === 'auth/cancelled-popup-request') return 'Permintaan login sebelumnya masih berjalan.';
+      if (code === 'auth/unauthorized-domain') return 'Domain belum diotorisasi di Firebase Console. Anda dapat masuk sebagai Tamu atau menambahkan domain ini.';
+      if (code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation') return 'Login Tamu Cloud (Anonymous) belum diaktifkan di Firebase Console. Aktifkan di Authentication → Sign-in method atau pilih Mode Lokal.';
+      if (code === 'auth/network-request-failed') return 'Koneksi jaringan bermasalah. Periksa internet Anda.';
+      return (err && err.message) ? String(err.message) : 'Gagal masuk ke Cloud.';
+    }
+    async function buildAuthProfile(user) {
+      if (!user) return null;
+      if (user.isAnonymous) {
+        return {
+          uid: user.uid,
+          displayName: 'Tamu Cloud',
+          email: '',
+          photoURL: undefined,
+          isAdmin: false,
+          isAnonymous: true,
+          emailVerified: false
+        };
+      }
+      if (!user.emailVerified || !user.email) return null;
+      var email = String(user.email || '').trim().toLowerCase();
+      var isAdmin = email === 'ryandradvn@gmail.com';
+      if (!isAdmin && db) {
+        try {
+          var aSnap = await getDoc(doc(db, 'admins', user.uid));
+          if (aSnap.exists()) isAdmin = true;
+        } catch (e) {}
+      }
+      var fallbackName = email ? email.split('@')[0] : 'Peserta';
+      return {
+        uid: user.uid,
+        displayName: String(user.displayName || fallbackName).trim().slice(0, 60),
+        email: String(user.email || ''),
+        photoURL: user.photoURL || undefined,
+        isAdmin: isAdmin,
+        isAnonymous: false,
+        emailVerified: Boolean(user.emailVerified)
+      };
+    }
+
+    function subscribeGallery() {
+      if (!db || !isCloudParticipant) return;
+      clearGallerySubscription();
+      galleryUnsub = onSnapshot(collection(db, 'artifacts', ${JSON.stringify(defaultAppId)}, 'public', 'data', 'class_gallery'), function(snap) {
+        var gList = [];
+        snap.forEach(function(d) { gList.push(d.data()); });
+        if (window.onCloudClassGallery) window.onCloudClassGallery(gList);
+      }, function() {});
+    }
 
     function subscribeRoom(code) {
-      if (!db) return;
+      if (!db || !isCloudParticipant) return;
       clearSubscriptions();
       currentRoomAppId = window.getRoomFirebaseAppId ? window.getRoomFirebaseAppId(code) : ${JSON.stringify(defaultAppId)};
       var base = ['artifacts', currentRoomAppId, 'public', 'data'];
@@ -4448,26 +5374,26 @@ export function buildGoogleSitesScripts(
 
       activeUnsubs.push(onSnapshot(doc(db, base[0], base[1], base[2], base[3], 'config', 'questions_v2'), function(snap) {
         if (snap.exists() && snap.data().items && window.onCloudQuestions) window.onCloudQuestions(snap.data().items);
-      }));
+      }, function() {}));
       activeUnsubs.push(onSnapshot(doc(db, base[0], base[1], base[2], base[3], 'config', 'session'), function(snap) {
         if (!window.onCloudSession) return;
         if (snap.exists()) window.onCloudSession(snap.data());
         else window.onCloudSession({ mode: 'unconfigured', runId: 'default', updatedAt: 0 });
-      }));
+      }, function() {}));
       activeUnsubs.push(onSnapshot(doc(db, base[0], base[1], base[2], base[3], 'config', 'settings'), function(snap) {
         if (snap.exists() && window.onCloudSettings) window.onCloudSettings(snap.data());
-      }));
+      }, function() {}));
       activeUnsubs.push(onSnapshot(collection(db, base[0], base[1], base[2], base[3], 'waiting_room'), function(snap) {
         var list = [];
         snap.forEach(function(d) { list.push(d.data()); });
         list.sort(function(a, b) { return (a.joinedAt || 0) - (b.joinedAt || 0); });
         if (window.onCloudWaiting) window.onCloudWaiting(list);
-      }));
+      }, function() {}));
       activeUnsubs.push(onSnapshot(collection(db, base[0], base[1], base[2], base[3], 'active_players'), function(snap) {
         var list = [];
         snap.forEach(function(d) { list.push(d.data()); });
         if (window.onCloudActive) window.onCloudActive(list);
-      }));
+      }, function() {}));
       activeUnsubs.push(onSnapshot(doc(db, base[0], base[1], base[2], base[3], 'sabotage', window.myDeviceId), function(snap) {
         if (snap.exists()) {
           var s = snap.data();
@@ -4476,22 +5402,35 @@ export function buildGoogleSitesScripts(
             if (window.onCloudSabotage) window.onCloudSabotage(s);
           }
         }
-      }));
+      }, function() {}));
     }
 
-    (async function initCloud() {
+    (function initCloud() {
       try {
         var app = initializeApp(window.FIREBASE_CONFIG);
-        var auth = getAuth(app);
-        db = getFirestore(app);
-        try { await signInAnonymously(auth); } catch (e) {}
-        onSnapshot(collection(db, 'artifacts', ${JSON.stringify(defaultAppId)}, 'public', 'data', 'class_gallery'), function(snap) {
-          var gList = [];
-          snap.forEach(function(d) { gList.push(d.data()); });
-          if (window.onCloudClassGallery) window.onCloudClassGallery(gList);
+        auth = getAuth(app);
+        db = window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.firestoreDatabaseId
+          ? getFirestore(app, window.FIREBASE_CONFIG.firestoreDatabaseId)
+          : getFirestore(app);
+        onAuthStateChanged(auth, async function(user) {
+          if (user && !user.isAnonymous && !user.emailVerified) {
+            try { void signOut(auth); } catch (e) {}
+          }
+          var profile = await buildAuthProfile(user);
+          isCloudParticipant = Boolean(profile);
+          isCloudAuthVerified = Boolean(profile && !profile.isAnonymous && profile.emailVerified);
+          if (window.onAuthProfileChanged) window.onAuthProfileChanged(profile);
+          if (isCloudParticipant) {
+            subscribeGallery();
+            subscribeRoom(window.activeRoomCode || '');
+          } else {
+            clearSubscriptions();
+            clearGallerySubscription();
+            if (window.onCloudStatus) window.onCloudStatus(false, 'Mode Lokal / Tamu');
+          }
         });
-        subscribeRoom(window.activeRoomCode || '');
       } catch (err) {
+        if (window.onAuthProfileChanged) window.onAuthProfileChanged(null);
         if (window.onCloudStatus) window.onCloudStatus(false, 'Mode Offline / Lokal');
       }
     })();
@@ -4508,15 +5447,68 @@ export function buildGoogleSitesScripts(
       return val;
     }
 
-    window.switchFirebaseRoom = function(newCode) { subscribeRoom(newCode); };
-    window.saveSessionStateToCloud = async function(payload) { if (!db) return; try { await setDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'config', 'session'), stripUndefined(payload)); } catch (e) {} };
-    window.saveQuizSettingsToCloud = async function(cfg) { if (!db) return; try { await setDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'config', 'settings'), stripUndefined(Object.assign({}, cfg, { updatedAt: Date.now() }))); } catch (e) {} };
-    window.joinWaitingRoomCloud = async function(p) { if (!db) return; try { await setDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'waiting_room', p.deviceId), stripUndefined(p)); } catch (e) {} };
-    window.leaveWaitingRoomCloud = async function(id) { if (!db || !id) return; try { await deleteDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'waiting_room', id)); } catch (e) {} };
-    window.upsertActivePlayerCloud = async function(p) { if (!db || !p.deviceId) return; try { await setDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'active_players', p.deviceId), stripUndefined(p)); } catch (e) {} };
-    window.unregisterActivePlayerCloud = async function(id) { if (!db || !id) return; try { await deleteDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'active_players', id)); } catch (e) {} };
+    window.signInAnonymouslyCloud = async function() {
+      if (!auth) throw new Error('Firebase Auth belum siap.');
+      try {
+        var cred = await signInAnonymously(auth);
+        return await buildAuthProfile(cred.user);
+      } catch (err) {
+        if (err && !err.friendlyMessage) err.friendlyMessage = mapGoogleAuthErr(err);
+        throw err;
+      }
+    };
+
+    window.signInWithGooglePopupCloud = async function() {
+      if (!auth) throw new Error('Firebase Auth belum siap.');
+      var provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      try {
+        var cred = await signInWithPopup(auth, provider);
+        if (!cred.user || cred.user.isAnonymous || !cred.user.emailVerified) {
+          var unv = new Error('Email belum terverifikasi');
+          unv.friendlyMessage = 'Gunakan akun Gmail yang sudah terverifikasi.';
+          throw unv;
+        }
+        var profile = await buildAuthProfile(cred.user);
+        if (db && profile) {
+          try {
+            await setDoc(doc(db, 'users', profile.uid), stripUndefined({
+              uid: profile.uid,
+              displayName: profile.displayName,
+              email: profile.email,
+              photoURL: profile.photoURL,
+              role: profile.isAdmin ? 'admin' : 'player',
+              lastRoomCode: window.activeRoomCode || '',
+              updatedAt: new Date().toISOString().slice(0, 64)
+            }), { merge: true });
+          } catch (e) {}
+        }
+        return profile;
+      } catch (err) {
+        if (err && !err.friendlyMessage) err.friendlyMessage = mapGoogleAuthErr(err);
+        throw err;
+      }
+    };
+    window.signOutFirebaseCloud = async function() {
+      if (!auth) return;
+      clearSubscriptions();
+      clearGallerySubscription();
+      isCloudAuthVerified = false;
+      isCloudParticipant = false;
+      await signOut(auth);
+    };
+
+    window.switchFirebaseRoom = function(newCode) {
+      if (isCloudParticipant) subscribeRoom(newCode);
+    };
+    window.saveSessionStateToCloud = async function(payload) { if (!db || !isCloudAuthVerified) return; try { await setDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'config', 'session'), stripUndefined(Object.assign({}, payload, { hostUid: getUid() }))); } catch (e) {} };
+    window.saveQuizSettingsToCloud = async function(cfg) { if (!db || !isCloudAuthVerified) return; try { await setDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'config', 'settings'), stripUndefined(Object.assign({}, cfg, { updatedAt: Date.now(), hostUid: getUid() }))); } catch (e) {} };
+    window.joinWaitingRoomCloud = async function(p) { if (!db || !isCloudParticipant) return; try { await setDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'waiting_room', p.deviceId), stripUndefined(Object.assign({}, p, { ownerUid: getUid() }))); } catch (e) {} };
+    window.leaveWaitingRoomCloud = async function(id) { if (!db || !isCloudParticipant || !id) return; try { await deleteDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'waiting_room', id)); } catch (e) {} };
+    window.upsertActivePlayerCloud = async function(p) { if (!db || !isCloudParticipant || !p.deviceId) return; try { await setDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'active_players', p.deviceId), stripUndefined(Object.assign({}, p, { ownerUid: getUid() }))); } catch (e) {} };
+    window.unregisterActivePlayerCloud = async function(id) { if (!db || !isCloudParticipant || !id) return; try { await deleteDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'active_players', id)); } catch (e) {} };
     window.clearActiveSessionPlayersCloud = async function() {
-      if (!db) return;
+      if (!db || !isCloudAuthVerified) return;
       try {
         var sA = await getDocs(collection(db, 'artifacts', currentRoomAppId, 'public', 'data', 'active_players'));
         var sW = await getDocs(collection(db, 'artifacts', currentRoomAppId, 'public', 'data', 'waiting_room'));
@@ -4526,20 +5518,20 @@ export function buildGoogleSitesScripts(
         await Promise.all(dels);
       } catch (e) {}
     };
-    window.saveScoreToCloud = async function(rec) { if (!db) return false; try { await setDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'leaderboard', rec.deviceId), stripUndefined(rec)); return true; } catch (e) { return false; } };
+    window.saveScoreToCloud = async function(rec) { if (!db || !isCloudParticipant) return false; try { await setDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'leaderboard', rec.deviceId), stripUndefined(Object.assign({}, rec, { ownerUid: getUid() }))); return true; } catch (e) { return false; } };
     window.fetchCloudLeaderboardOnce = async function() {
-      if (!db) return null;
+      if (!db || !isCloudParticipant) return null;
       try {
         var snap = await getDocs(collection(db, 'artifacts', currentRoomAppId, 'public', 'data', 'leaderboard'));
         var list = []; snap.forEach(function(d) { list.push(d.data()); });
         return list;
       } catch (e) { return null; }
     };
-    window.saveQuestionsToCloud = async function(items) { if (!db) return false; try { await setDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'config', 'questions_v2'), stripUndefined({ items: items, updatedAt: new Date().toISOString() })); return true; } catch (e) { return false; } };
-    window.sendSabotageToCloud = async function(payload) { if (!db || !payload.targetDeviceId) return; try { await setDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'sabotage', payload.targetDeviceId), stripUndefined(payload)); } catch (e) {} };
-    window.deleteSingleParticipantFromCloud = async function(id) { if (!db || !id) return; try { await deleteDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'leaderboard', id)); } catch (e) {} };
+    window.saveQuestionsToCloud = async function(items) { if (!db || !isCloudAuthVerified) return false; try { await setDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'config', 'questions_v2'), stripUndefined({ items: items, updatedAt: new Date().toISOString(), hostUid: getUid() })); return true; } catch (e) { return false; } };
+    window.sendSabotageToCloud = async function(payload) { if (!db || !isCloudParticipant || !payload.targetDeviceId) return; try { await setDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'sabotage', payload.targetDeviceId), stripUndefined(Object.assign({}, payload, { attackerUid: getUid() }))); } catch (e) {} };
+    window.deleteSingleParticipantFromCloud = async function(id) { if (!db || !isCloudAuthVerified || !id) return; try { await deleteDoc(doc(db, 'artifacts', currentRoomAppId, 'public', 'data', 'leaderboard', id)); } catch (e) {} };
     window.resetCloudLeaderboard = async function() {
-      if (!db) return;
+      if (!db || !isCloudAuthVerified) return;
       try {
         var snap = await getDocs(collection(db, 'artifacts', currentRoomAppId, 'public', 'data', 'leaderboard'));
         var dels = []; snap.forEach(function(d) { dels.push(deleteDoc(d.ref)); });
@@ -4547,8 +5539,8 @@ export function buildGoogleSitesScripts(
       } catch (e) {}
     };
     window.saveCompletedClassToCloud = async function(summary) {
-      if (!db || !summary || !summary.id) return;
-      try { await setDoc(doc(db, 'artifacts', ${JSON.stringify(defaultAppId)}, 'public', 'data', 'class_gallery', summary.id), stripUndefined(summary)); } catch (e) {}
+      if (!db || !isCloudAuthVerified || !summary || !summary.id) return;
+      try { await setDoc(doc(db, 'artifacts', ${JSON.stringify(defaultAppId)}, 'public', 'data', 'class_gallery', summary.id), stripUndefined(Object.assign({}, summary, { hostUid: getUid() }))); } catch (e) {}
     };
   </script>
 </body>`;

@@ -4,6 +4,7 @@ import {
   Award,
   CheckCircle2,
   Crown,
+  Download,
   Home,
   Medal,
   RefreshCw,
@@ -12,14 +13,21 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { downloadResultCertificatePng } from '../quiz/certificateCanvas';
 import {
   aggregateTeamLeaderboard,
+  computePlayerPerformanceStats,
   mergeLiveAndFinishedLeaderboard,
 } from '../quiz/engine';
 import { playPopClickFx } from '../quiz/soundFx';
-import type { ActivePlayer, PlayerRecord } from '../quiz/types';
+import type {
+  ActivePlayer,
+  GameplayMode,
+  PlayerRecord,
+} from '../quiz/types';
 import { GleamingTrophyIcon } from './AnimatedIcons';
 import { ConfettiBurst } from './ConfettiBurst';
+import { PlayerAvatarBadge } from './PlayerAvatarBadge';
 
 interface LeaderboardScreenProps {
   deviceId: string;
@@ -27,6 +35,8 @@ interface LeaderboardScreenProps {
   leaderboard: PlayerRecord[];
   activePlayers?: ActivePlayer[];
   playerResult: PlayerRecord | null;
+  roomCode?: string;
+  gameplayMode?: GameplayMode;
   allowReplay: boolean;
   showConfetti: boolean;
   isMuted: boolean;
@@ -42,6 +52,8 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
   leaderboard,
   activePlayers = [],
   playerResult,
+  roomCode,
+  gameplayMode = 'classic',
   allowReplay,
   showConfetti,
   isMuted,
@@ -88,6 +100,16 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
     if (!playerResult || !Array.isArray(playerResult.history)) return 0;
     return playerResult.history.filter((h) => !h.isCorrect).length;
   }, [playerResult]);
+
+  const perfStats = useMemo(() => {
+    if (!playerResult) return null;
+    return computePlayerPerformanceStats(
+      playerResult.history,
+      playerResult.totalQuestions || totalQuestions
+    );
+  }, [playerResult, totalQuestions]);
+
+  const topThreePodium = useMemo(() => mergedRows.slice(0, 3), [mergedRows]);
 
   const filteredHistory = useMemo(() => {
     if (!playerResult || !Array.isArray(playerResult.history)) return [];
@@ -181,39 +203,120 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
         </div>
       </div>
 
-      {/* Ringkasan Hasil Pemain */}
-      {playerResult && (
-        <div className="relative z-10 bg-[#0B1120] border border-amber-400/35 rounded-xl p-4 sm:p-5 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-          <div>
-            <div className="text-xs text-slate-400 font-medium">
-              Hasil Permainanmu
-            </div>
-            <div className="text-lg sm:text-xl font-extrabold text-white mt-0.5">
-              {playerResult.name}
-              {playerResult.teamName && (
-                <span className="ml-2 text-xs font-bold text-sky-300">
-                  · Tim {playerResult.teamName}
-                </span>
-              )}
-            </div>
-            {rankInfo.rank !== null && (
-              <div className="text-xs font-bold text-amber-300 mt-1 font-mono-num">
-                Peringkatmu saat ini: #{rankInfo.rank} dari {rankInfo.total} peserta
+      {/* Ringkasan Hasil Pemain + Statistik Performa + Unduh Sertifikat PNG */}
+      {playerResult && perfStats && (
+        <div
+          data-testid="player-result-summary"
+          className="relative z-10 bg-[#0B1120] border border-amber-400/35 rounded-xl p-4 sm:p-5 mb-6 space-y-4"
+        >
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+            <div className="flex flex-col sm:flex-row items-center gap-3 min-w-0">
+              <PlayerAvatarBadge
+                avatarId={playerResult.avatarId}
+                gameplayMode={gameplayMode}
+                size="lg"
+              />
+              <div className="min-w-0">
+                <div className="text-xs text-slate-400 font-medium">
+                  Hasil Permainanmu
+                </div>
+                <div className="text-lg sm:text-xl font-extrabold text-white mt-0.5 truncate">
+                  {playerResult.name}
+                  {playerResult.teamName && (
+                    <span className="ml-2 text-xs font-bold text-sky-300">
+                      · Tim {playerResult.teamName}
+                    </span>
+                  )}
+                </div>
+                {rankInfo.rank !== null && (
+                  <div className="text-xs font-bold text-amber-300 mt-0.5 font-mono-num">
+                    Peringkatmu saat ini: #{rankInfo.rank} dari {rankInfo.total}{' '}
+                    peserta
+                  </div>
+                )}
               </div>
-            )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center sm:justify-end gap-4 sm:gap-5">
+              <div className="text-center sm:text-right">
+                <div className="text-xs text-slate-400">Benar</div>
+                <div className="font-mono-num text-lg sm:text-xl font-extrabold text-emerald-400">
+                  {playerResult.correct}/
+                  {playerResult.totalQuestions || totalQuestions}
+                </div>
+              </div>
+              <div className="h-8 w-px bg-[#23304C]" />
+              <div className="text-center sm:text-right">
+                <div className="text-xs text-slate-400">Total Skor</div>
+                <div className="font-mono-num text-xl sm:text-2xl font-extrabold text-amber-400">
+                  {playerResult.score}
+                </div>
+              </div>
+              <button
+                type="button"
+                data-testid="download-certificate-btn"
+                onClick={() => {
+                  playPopClickFx();
+                  downloadResultCertificatePng({
+                    playerName: playerResult.name,
+                    teamName: playerResult.teamName,
+                    avatarId: playerResult.avatarId,
+                    rank: rankInfo.rank,
+                    totalParticipants: rankInfo.total,
+                    score: playerResult.score,
+                    correct: playerResult.correct,
+                    totalQuestions:
+                      playerResult.totalQuestions || totalQuestions,
+                    accuracyPct: perfStats.accuracyPct,
+                    bestStreak: perfStats.bestStreak,
+                    avgTimeSec: perfStats.avgTimeSec,
+                    roomCode,
+                    gameplayMode,
+                  });
+                }}
+                className="arcade-btn bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs px-3.5 py-2.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5" /> Unduh Kartu Hasil (PNG)
+              </button>
+            </div>
           </div>
-          <div className="flex items-center gap-6">
-            <div>
-              <div className="text-xs text-slate-400">Benar</div>
-              <div className="font-mono-num text-lg sm:text-xl font-extrabold text-emerald-400">
-                {playerResult.correct}/{playerResult.totalQuestions || totalQuestions}
+
+          <div
+            data-testid="player-performance-stats"
+            className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-[#23304C]/80 text-left"
+          >
+            <div className="rounded-lg bg-[#131C31] border border-[#23304C] px-3 py-2">
+              <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                Akurasi
+              </div>
+              <div className="font-mono-num text-sm sm:text-base font-extrabold text-emerald-300 mt-0.5">
+                {perfStats.accuracyPct}%
               </div>
             </div>
-            <div className="h-8 w-px bg-[#23304C]" />
-            <div>
-              <div className="text-xs text-slate-400">Total Skor</div>
-              <div className="font-mono-num text-xl sm:text-2xl font-extrabold text-amber-400">
-                {playerResult.score}
+            <div className="rounded-lg bg-[#131C31] border border-[#23304C] px-3 py-2">
+              <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                Rata-rata Waktu
+              </div>
+              <div className="font-mono-num text-sm sm:text-base font-extrabold text-sky-300 mt-0.5">
+                {perfStats.avgTimeSec} dtk
+              </div>
+            </div>
+            <div className="rounded-lg bg-[#131C31] border border-[#23304C] px-3 py-2">
+              <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                Tercepat
+              </div>
+              <div className="font-mono-num text-sm sm:text-base font-extrabold text-amber-300 mt-0.5">
+                {perfStats.fastestTimeSec !== null
+                  ? `${perfStats.fastestTimeSec} dtk`
+                  : '—'}
+              </div>
+            </div>
+            <div className="rounded-lg bg-[#131C31] border border-[#23304C] px-3 py-2">
+              <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                Streak Terbaik
+              </div>
+              <div className="font-mono-num text-sm sm:text-base font-extrabold text-fuchsia-300 mt-0.5">
+                {perfStats.bestStreak}x
               </div>
             </div>
           </div>
@@ -253,6 +356,71 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
           </button>
         </div>
       )}
+
+      {/* Podium Top 3 Juara */}
+      {(standingsTab === 'individual' || !hasAnyTeams) &&
+        topThreePodium.length >= 2 && (
+          <div
+            data-testid="champions-podium"
+            className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5 items-end"
+          >
+            {[1, 0, 2].map((posIdx) => {
+              const entry = topThreePodium[posIdx];
+              if (!entry) return null;
+              const rank = posIdx + 1;
+              const isMe = entry.deviceId === deviceId;
+              const orderCls =
+                rank === 1
+                  ? 'order-1 sm:order-2 border-amber-400/60 bg-gradient-to-b from-amber-400/15 to-[#0B1120] sm:pb-5'
+                  : rank === 2
+                    ? 'order-2 sm:order-1 border-slate-300/40 bg-[#0B1120]'
+                    : 'order-3 sm:order-3 border-amber-700/45 bg-[#0B1120]';
+
+              return (
+                <div
+                  key={entry.deviceId || `podium-${rank}`}
+                  className={`rounded-xl border p-3.5 flex flex-col items-center text-center gap-1.5 ${orderCls}`}
+                >
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold">
+                    {rank === 1 ? (
+                      <span className="inline-flex items-center gap-1 text-amber-300">
+                        <Crown className="w-4 h-4" />
+                        {gameplayMode === 'voyage' ? 'Juara #1 · Nakhoda' : 'Juara #1'}
+                      </span>
+                    ) : rank === 2 ? (
+                      <span className="inline-flex items-center gap-1 text-slate-200">
+                        <Medal className="w-3.5 h-3.5" /> Juara #2
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-amber-500">
+                        <Award className="w-3.5 h-3.5" /> Juara #3
+                      </span>
+                    )}
+                  </div>
+                  <PlayerAvatarBadge
+                    avatarId={entry.avatarId}
+                    gameplayMode={gameplayMode}
+                    size={rank === 1 ? 'lg' : 'md'}
+                  />
+                  <div className="w-full min-w-0">
+                    <div className="font-extrabold text-sm text-white truncate">
+                      {entry.name}
+                      {isMe ? ' (Kamu)' : ''}
+                    </div>
+                    {entry.teamName && (
+                      <div className="text-[11px] font-semibold text-sky-300 truncate">
+                        Tim {entry.teamName}
+                      </div>
+                    )}
+                  </div>
+                  <div className="font-mono-num font-extrabold text-base sm:text-lg text-amber-400">
+                    {entry.score}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
       {/* Tabel Leaderboard */}
       {standingsTab === 'individual' || !hasAnyTeams ? (
@@ -298,13 +466,20 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                       )}
                     </div>
                     <div className="col-span-5 truncate pr-2 text-white">
-                      <div className="truncate">
-                        {player.name}
-                        {isMe && (
-                          <span className="ml-1.5 text-xs text-amber-300 font-semibold">
-                            (Kamu)
-                          </span>
-                        )}
+                      <div className="flex items-center gap-2 min-w-0">
+                        <PlayerAvatarBadge
+                          avatarId={player.avatarId}
+                          gameplayMode={gameplayMode}
+                          size="xs"
+                        />
+                        <span className="truncate">
+                          {player.name}
+                          {isMe && (
+                            <span className="ml-1.5 text-xs text-amber-300 font-semibold">
+                              (Kamu)
+                            </span>
+                          )}
+                        </span>
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold truncate">
                         {player.teamName && (

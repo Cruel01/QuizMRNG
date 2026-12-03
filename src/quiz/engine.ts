@@ -1,16 +1,23 @@
 import { ALL_POWERUP_IDS, MAX_POWERUP_SLOTS, POWERUP_CATALOG } from './questions';
 import type {
   ActivePlayer,
+  AuthUserProfile,
   CompletedClassSummary,
+  GameplayMode,
   MergedLeaderboardRow,
+  OwnedRoom,
   PlayerRecord,
   PowerupId,
   PowerupKind,
   Question,
+  QuestionHistoryItem,
+  QuestionPack,
   QuizSettings,
   SessionMode,
   SessionState,
+  SharedQuestionPack,
   TeamLeaderboardEntry,
+  UserQuizHistoryEntry,
   VoyageCheckpoint,
   VoyageProgressState,
   WaitingPlayer,
@@ -525,6 +532,7 @@ export function mergeLiveAndFinishedLeaderboard(
       deviceId: id,
       name: p.name,
       teamName: p.teamName,
+      avatarId: p.avatarId,
       score: p.score || 0,
       correct: p.correct || 0,
       currentQuestion: p.totalQuestions || defaultTotalQuestions,
@@ -539,6 +547,7 @@ export function mergeLiveAndFinishedLeaderboard(
       deviceId: ap.deviceId,
       name: ap.name,
       teamName: ap.teamName,
+      avatarId: ap.avatarId,
       score: ap.score ?? 0,
       correct: ap.correct ?? 0,
       currentQuestion: ap.currentQuestion || 1,
@@ -1199,6 +1208,7 @@ export function buildCompletedClassSummary(params: {
     topPlayers: sorted.slice(0, 10).map((r) => ({
       name: r.name,
       teamName: r.teamName,
+      avatarId: (r as { avatarId?: string }).avatarId,
       score: r.score || 0,
       correct: r.correct || 0,
       totalQuestions: r.totalQuestions || safeTotalQuestions,
@@ -1243,3 +1253,499 @@ export function filterCompletedClassSummaries(
   });
 }
 
+export const WAITING_REACTIONS_CLASSIC = ['Siap!', 'Semangat!', 'Gas!', 'Hadir!'] as const;
+export const WAITING_REACTIONS_VOYAGE = ['Siap Berlayar!', 'Angkat Sauh!', 'Gas Kru!', 'Ayo!'] as const;
+export const WAITING_REACTION_TTL_MS = 12_000;
+
+export function getWaitingReactions(gameplayMode: GameplayMode = 'classic'): readonly string[] {
+  return gameplayMode === 'voyage'
+    ? WAITING_REACTIONS_VOYAGE
+    : WAITING_REACTIONS_CLASSIC;
+}
+
+export function isFreshWaitingReaction(
+  player: Pick<WaitingPlayer, 'reaction' | 'reactionAt'>,
+  now: number = Date.now()
+): boolean {
+  if (!player.reaction || !player.reactionAt) return false;
+  return now - player.reactionAt <= WAITING_REACTION_TTL_MS;
+}
+
+export interface AnswerSpeedBadge {
+  label: 'Kilat!' | 'Cepat!' | 'Tepat!';
+  tier: 'lightning' | 'fast' | 'steady';
+}
+
+export function getAnswerSpeedBadge(
+  timeTaken: number,
+  maxTime: number,
+  isCorrect: boolean,
+  isTimeout: boolean
+): AnswerSpeedBadge | null {
+  if (!isCorrect || isTimeout) return null;
+  const safeMax = Math.max(5, Number(maxTime) || 25);
+  const ratio = Math.max(0, Number(timeTaken) || 0) / safeMax;
+  if (timeTaken <= 4 || ratio <= 0.25) {
+    return { label: 'Kilat!', tier: 'lightning' };
+  }
+  if (timeTaken <= 9 || ratio <= 0.52) {
+    return { label: 'Cepat!', tier: 'fast' };
+  }
+  return { label: 'Tepat!', tier: 'steady' };
+}
+
+export interface PlayerPerformanceStats {
+  accuracyPct: number;
+  avgTimeSec: number;
+  fastestTimeSec: number | null;
+  bestStreak: number;
+  totalTimeSec: number;
+}
+
+export function computePlayerPerformanceStats(
+  history: QuestionHistoryItem[] | undefined,
+  totalQuestions: number
+): PlayerPerformanceStats {
+  const list = Array.isArray(history) ? history : [];
+  const denom = Math.max(1, totalQuestions || list.length || 1);
+  let correctCount = 0;
+  let streak = 0;
+  let bestStreak = 0;
+  let totalTimeSec = 0;
+  let timedCount = 0;
+  let fastest: number | null = null;
+
+  for (const item of list) {
+    if (item.isCorrect) {
+      correctCount++;
+      streak++;
+      if (streak > bestStreak) bestStreak = streak;
+    } else {
+      streak = 0;
+    }
+    if (typeof item.timeTaken === 'number' && item.timeTaken >= 0) {
+      totalTimeSec += item.timeTaken;
+      timedCount++;
+      if (fastest === null || item.timeTaken < fastest) {
+        fastest = item.timeTaken;
+      }
+    }
+  }
+
+  return {
+    accuracyPct: Math.round((correctCount / denom) * 100),
+    avgTimeSec: timedCount > 0 ? Math.round((totalTimeSec / timedCount) * 10) / 10 : 0,
+    fastestTimeSec: fastest,
+    bestStreak,
+    totalTimeSec,
+  };
+}
+
+export interface AdminQuestionInsights {
+  hardestQuestion: {
+    index: number;
+    question: string;
+    category: string;
+    accuracyPct: number;
+    answeredCount: number;
+  } | null;
+  fastestQuestion: {
+    index: number;
+    question: string;
+    category: string;
+    avgTimeSec: number;
+  } | null;
+}
+
+export function computeAdminQuestionInsights(
+  questionStats: Array<{
+    index: number;
+    category: string;
+    question: string;
+    answeredCount: number;
+    correctTimes: number;
+    accuracyPct: number;
+  }>,
+  leaderboard: PlayerRecord[],
+  questions: Question[]
+): AdminQuestionInsights {
+  const answered = questionStats.filter((q) => q.answeredCount > 0);
+  const hardest =
+    answered.length > 0
+      ? [...answered].sort((a, b) => a.accuracyPct - b.accuracyPct)[0]
+      : null;
+
+  let fastestQuestion: AdminQuestionInsights['fastestQuestion'] = null;
+  if (leaderboard.length > 0 && questions.length > 0) {
+    let bestAvg = Infinity;
+    questions.forEach((q, idx) => {
+      let sum = 0;
+      let count = 0;
+      for (const p of leaderboard) {
+        const hist = Array.isArray(p.history) ? p.history : [];
+        const match =
+          (q.id && hist.find((h) => h.questionId === q.id)) ||
+          hist.find((h) => h.question === q.question) ||
+          hist[idx];
+        if (match && typeof match.timeTaken === 'number' && match.timeTaken > 0) {
+          sum += match.timeTaken;
+          count++;
+        }
+      }
+      if (count > 0) {
+        const avg = Math.round((sum / count) * 10) / 10;
+        if (avg < bestAvg) {
+          bestAvg = avg;
+          fastestQuestion = {
+            index: idx,
+            question: q.question,
+            category: q.category,
+            avgTimeSec: avg,
+          };
+        }
+      }
+    });
+  }
+
+  return {
+    hardestQuestion: hardest
+      ? {
+          index: hardest.index,
+          question: hardest.question,
+          category: hardest.category,
+          accuracyPct: hardest.accuracyPct,
+          answeredCount: hardest.answeredCount,
+        }
+      : null,
+    fastestQuestion,
+  };
+}
+
+export function sanitizeShareCode(raw: string): string {
+  return raw
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, '')
+    .slice(0, 24);
+}
+
+export function generateQuestionPackShareCode(prefix = 'SOAL'): string {
+  const cleanPrefix = sanitizeShareCode(prefix).slice(0, 8) || 'SOAL';
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let suffix = '';
+  for (let i = 0; i < 6; i++) {
+    suffix += alphabet[Math.floor(Math.random() * alphabet.length)];
+  }
+  return `${cleanPrefix}-${suffix}`;
+}
+
+export function generateSafeDocId(prefix = 'item', now: number = Date.now()): string {
+  const cleanPrefix =
+    prefix
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, '')
+      .slice(0, 20) || 'item';
+  const rand = Math.random().toString(36).slice(2, 8);
+  return `${cleanPrefix}-${now.toString(36)}-${rand}`.slice(0, 128);
+}
+
+export function isVerifiedAccountUser(
+  authUser: AuthUserProfile | null | undefined
+): authUser is AuthUserProfile {
+  return Boolean(authUser && !authUser.isAnonymous && authUser.emailVerified);
+}
+
+export function isCloudParticipantUser(
+  authUser: AuthUserProfile | null | undefined
+): authUser is AuthUserProfile {
+  return Boolean(authUser && (authUser.isAnonymous || authUser.emailVerified));
+}
+
+export function canUserDirectManageRoom(
+  authUser: AuthUserProfile | null | undefined,
+  roomCode: string,
+  ownedRooms: OwnedRoom[] = [],
+  sessionHostUid?: string
+): boolean {
+  if (!isVerifiedAccountUser(authUser)) return false;
+  if (authUser.isAdmin) return true;
+  if (sessionHostUid && sessionHostUid === authUser.uid) return true;
+  const cleanRoom = sanitizeRoomCode(roomCode);
+  if (!cleanRoom) return false;
+  return ownedRooms.some(
+    (r) =>
+      sanitizeRoomCode(r.roomCode) === cleanRoom && r.hostUid === authUser.uid
+  );
+}
+
+export interface UserProfileStats {
+  totalRoomsCreated: number;
+  totalPacksCreated: number;
+  totalQuizzesPlayed: number;
+  bestScore: number;
+  avgAccuracyPct: number;
+  totalCorrectAnswers: number;
+}
+
+export function computeUserProfileStats(
+  ownedRooms: OwnedRoom[],
+  packs: QuestionPack[],
+  history: UserQuizHistoryEntry[]
+): UserProfileStats {
+  const totalRoomsCreated = ownedRooms.length;
+  const totalPacksCreated = packs.length;
+  const totalQuizzesPlayed = history.length;
+
+  if (totalQuizzesPlayed === 0) {
+    return {
+      totalRoomsCreated,
+      totalPacksCreated,
+      totalQuizzesPlayed: 0,
+      bestScore: 0,
+      avgAccuracyPct: 0,
+      totalCorrectAnswers: 0,
+    };
+  }
+
+  let bestScore = 0;
+  let sumAcc = 0;
+  let totalCorrectAnswers = 0;
+
+  for (const h of history) {
+    if ((h.score || 0) > bestScore) bestScore = h.score || 0;
+    sumAcc += h.accuracyPct || 0;
+    totalCorrectAnswers += h.correct || 0;
+  }
+
+  return {
+    totalRoomsCreated,
+    totalPacksCreated,
+    totalQuizzesPlayed,
+    bestScore,
+    avgAccuracyPct: Math.round(sumAcc / totalQuizzesPlayed),
+    totalCorrectAnswers,
+  };
+}
+
+export function buildUserQuizHistoryEntry(params: {
+  id?: string;
+  ownerUid: string;
+  roomCode: string;
+  record: PlayerRecord;
+  gameplayMode: GameplayMode;
+  rank: number | null;
+  totalParticipants: number;
+  createdAt?: number;
+}): UserQuizHistoryEntry {
+  const now = params.createdAt ?? Date.now();
+  const cleanRoom = sanitizeRoomCode(params.roomCode || '');
+  const normalizedRoom =
+    !cleanRoom || cleanRoom === 'UMUM' || cleanRoom === 'DEFAULT'
+      ? ''
+      : cleanRoom;
+  const totalQuestions = Math.max(
+    1,
+    params.record.totalQuestions || params.record.history?.length || 1
+  );
+  const perf = computePlayerPerformanceStats(params.record.history, totalQuestions);
+  const rawId =
+    params.id ||
+    generateSafeDocId(`hist-${normalizedRoom || 'umum'}`, now);
+
+  return {
+    id: rawId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128),
+    ownerUid: params.ownerUid,
+    roomCode: normalizedRoom,
+    displayRoom: normalizedRoom ? `#${normalizedRoom}` : 'UMUM',
+    playerName: (params.record.name || 'Peserta').slice(0, 40),
+    teamName: params.record.teamName
+      ? params.record.teamName.slice(0, 40)
+      : undefined,
+    avatarId: params.record.avatarId,
+    gameplayMode: params.gameplayMode === 'voyage' ? 'voyage' : 'classic',
+    score: params.record.score || 0,
+    correct: params.record.correct || 0,
+    totalQuestions,
+    accuracyPct: perf.accuracyPct,
+    bestStreak: perf.bestStreak,
+    avgTimeSec: perf.avgTimeSec,
+    rank: params.rank ?? undefined,
+    totalParticipants:
+      params.totalParticipants > 0 ? params.totalParticipants : undefined,
+    history: Array.isArray(params.record.history)
+      ? params.record.history.slice(0, 250)
+      : [],
+    completedAt: params.record.completedAt || new Date(now).toISOString(),
+    createdAt: now,
+  };
+}
+
+export function cloneSharedPackToPersonalPack(
+  shared: SharedQuestionPack,
+  ownerUid: string,
+  now: number = Date.now()
+): QuestionPack {
+  const clonedItems = (shared.items || []).slice(0, 250).map((q, idx) => ({
+    ...q,
+    id: q.id || `cloned-${now}-${idx + 1}`,
+    options: Array.isArray(q.options) ? [...q.options] : undefined,
+    answer: Array.isArray(q.answer) ? [...q.answer] : q.answer,
+    acceptedAnswers: Array.isArray(q.acceptedAnswers)
+      ? [...q.acceptedAnswers]
+      : undefined,
+  }));
+
+  return {
+    id: generateSafeDocId('pack', now),
+    ownerUid,
+    title: `${shared.title} (Salinan)`.slice(0, 100),
+    description: shared.description
+      ? shared.description.slice(0, 240)
+      : `Disalin dari ${shared.authorName} (${shared.shareCode})`.slice(0, 240),
+    categoryTag: shared.categoryTag ? shared.categoryTag.slice(0, 40) : undefined,
+    items: clonedItems,
+    questionCount: clonedItems.length,
+    isShared: false,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+export function filterOwnedRooms(
+  rooms: OwnedRoom[],
+  query: string
+): OwnedRoom[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return rooms;
+  return rooms.filter((r) => {
+    const hay = `${r.roomCode} ${r.title} ${r.description || ''} ${
+      r.gameplayMode === 'voyage' ? 'berlayar' : 'klasik'
+    }`.toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+export function filterQuestionPacks(
+  packs: QuestionPack[],
+  query: string
+): QuestionPack[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return packs;
+  return packs.filter((p) => {
+    const hay = `${p.title} ${p.description || ''} ${p.categoryTag || ''} ${
+      p.shareCode || ''
+    }`.toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+export function filterUserQuizHistory(
+  history: UserQuizHistoryEntry[],
+  query: string,
+  modeFilter: 'all' | GameplayMode = 'all'
+): UserQuizHistoryEntry[] {
+  const q = query.trim().toLowerCase();
+  return history.filter((item) => {
+    if (modeFilter !== 'all' && item.gameplayMode !== modeFilter) {
+      return false;
+    }
+    if (!q) return true;
+    const hay = `${item.displayRoom} ${item.roomCode || ''} ${
+      item.playerName
+    } ${item.teamName || ''}`.toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+export interface JoinedRoomSummary {
+  roomCode: string;
+  displayRoom: string;
+  gameplayMode: GameplayMode;
+  lastScore: number;
+  correct: number;
+  totalQuestions: number;
+  lastPlayedAt: number;
+  playsCount: number;
+}
+
+export function extractJoinedRoomsFromHistory(
+  history: UserQuizHistoryEntry[],
+  ownedRooms: OwnedRoom[] = []
+): JoinedRoomSummary[] {
+  const ownedSet = new Set(
+    ownedRooms.map((r) => sanitizeRoomCode(r.roomCode)).filter(Boolean)
+  );
+  const map = new Map<string, JoinedRoomSummary>();
+  const sorted = [...history].sort(
+    (a, b) => (b.createdAt || 0) - (a.createdAt || 0)
+  );
+
+  for (const item of sorted) {
+    const cleanRoom = sanitizeRoomCode(item.roomCode || '');
+    const normalizedRoom =
+      !cleanRoom || cleanRoom === 'UMUM' || cleanRoom === 'DEFAULT'
+        ? ''
+        : cleanRoom;
+    if (normalizedRoom && ownedSet.has(normalizedRoom)) {
+      continue;
+    }
+    const key = normalizedRoom || 'UMUM';
+    const existing = map.get(key);
+    if (!existing) {
+      map.set(key, {
+        roomCode: normalizedRoom,
+        displayRoom: normalizedRoom ? `#${normalizedRoom}` : 'UMUM',
+        gameplayMode: item.gameplayMode === 'voyage' ? 'voyage' : 'classic',
+        lastScore: item.score || 0,
+        correct: item.correct || 0,
+        totalQuestions: item.totalQuestions || 1,
+        lastPlayedAt: item.createdAt || 0,
+        playsCount: 1,
+      });
+    } else {
+      existing.playsCount += 1;
+      if ((item.createdAt || 0) > existing.lastPlayedAt) {
+        existing.lastPlayedAt = item.createdAt || 0;
+        existing.lastScore = item.score || 0;
+        existing.correct = item.correct || 0;
+        existing.totalQuestions = item.totalQuestions || 1;
+        existing.gameplayMode =
+          item.gameplayMode === 'voyage' ? 'voyage' : 'classic';
+      }
+    }
+  }
+
+  return Array.from(map.values()).sort(
+    (a, b) => b.lastPlayedAt - a.lastPlayedAt
+  );
+}
+
+export function duplicateQuestionPack(
+  pack: QuestionPack,
+  ownerUid: string,
+  now: number = Date.now()
+): QuestionPack {
+  const copiedItems = (pack.items || []).slice(0, 250).map((q, idx) => ({
+    ...q,
+    id: q.id || `dup-${now}-${idx + 1}`,
+    options: Array.isArray(q.options) ? [...q.options] : undefined,
+    answer: Array.isArray(q.answer) ? [...q.answer] : q.answer,
+    acceptedAnswers: Array.isArray(q.acceptedAnswers)
+      ? [...q.acceptedAnswers]
+      : undefined,
+  }));
+
+  return {
+    id: generateSafeDocId('pack', now),
+    ownerUid,
+    title: `${pack.title} (Salinan)`.slice(0, 100),
+    description: pack.description ? pack.description.slice(0, 240) : undefined,
+    categoryTag: pack.categoryTag ? pack.categoryTag.slice(0, 40) : undefined,
+    items: copiedItems,
+    questionCount: copiedItems.length,
+    isShared: false,
+    createdAt: now,
+    updatedAt: now,
+  };
+}

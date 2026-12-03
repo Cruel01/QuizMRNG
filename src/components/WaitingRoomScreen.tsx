@@ -12,6 +12,10 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import {
+  getWaitingReactions,
+  isFreshWaitingReaction,
+} from '../quiz/engine';
 import { playPopClickFx } from '../quiz/soundFx';
 import type {
   GameplayMode,
@@ -20,9 +24,11 @@ import type {
   WaitingPlayer,
 } from '../quiz/types';
 import { LiveRadarIcon, SpinningHourglassIcon } from './AnimatedIcons';
+import { PlayerAvatarBadge } from './PlayerAvatarBadge';
 
 interface WaitingRoomScreenProps {
   playerName: string;
+  avatarId?: string;
   teamName?: string;
   roomCode?: string;
   sessionMode?: SessionMode;
@@ -33,6 +39,7 @@ interface WaitingRoomScreenProps {
   waitingPlayers: WaitingPlayer[];
   showLiveLeaderboardToPlayers?: boolean;
   onOpenLiveLeaderboard?: () => void;
+  onSendReaction?: (reaction: string) => void;
   isMuted: boolean;
   onToggleMute: () => void;
   onLeave: () => void;
@@ -40,6 +47,7 @@ interface WaitingRoomScreenProps {
 
 export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
   playerName,
+  avatarId,
   teamName,
   roomCode,
   sessionMode = 'live_waiting',
@@ -50,10 +58,17 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
   waitingPlayers,
   showLiveLeaderboardToPlayers,
   onOpenLiveLeaderboard,
+  onSendReaction,
   isMuted,
   onToggleMute,
   onLeave,
 }) => {
+  const reactionChoices = getWaitingReactions(gameplayMode);
+  const myWaitingEntry = waitingPlayers.find((p) => p.deviceId === deviceId);
+  const myFreshReaction =
+    myWaitingEntry && isFreshWaitingReaction(myWaitingEntry)
+      ? myWaitingEntry.reaction
+      : null;
   const isVoyage = gameplayMode === 'voyage';
   const isFreeWaiting = sessionMode === 'free_waiting' || sessionMode === 'free';
   const isUnconfigured = sessionMode === 'unconfigured';
@@ -186,22 +201,60 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
       </p>
 
       {/* Identitas Peserta Aktif */}
-      <div className="max-w-lg mx-auto mb-4 bg-[#0B1120] border border-[#23304C] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-left text-xs">
-        <div className="min-w-0">
-          <div className="text-[11px] text-slate-400">Identitas Kamu</div>
-          <div className="font-bold text-white truncate">
-            {playerName}
-            {isVoyage && (
-              <span className="ml-2 text-sky-300 font-semibold">
-                {teamName ? `· Tim ${teamName}` : '· Solo'}
-              </span>
-            )}
+      <div className="max-w-lg mx-auto mb-4 bg-[#0B1120] border border-[#23304C] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-left text-xs">
+        <div className="flex items-center gap-3 min-w-0">
+          <PlayerAvatarBadge
+            avatarId={avatarId}
+            gameplayMode={gameplayMode}
+            size="md"
+          />
+          <div className="min-w-0">
+            <div className="text-[11px] text-slate-400">Identitas Kamu</div>
+            <div className="font-bold text-white truncate">
+              {playerName}
+              {isVoyage && (
+                <span className="ml-2 text-sky-300 font-semibold">
+                  {teamName ? `· Tim ${teamName}` : '· Solo'}
+                </span>
+              )}
+            </div>
           </div>
         </div>
         <span className="font-mono-num text-[11px] font-bold text-emerald-400">
           {isFreeWaiting ? 'Standby Mode Bebas' : 'Siap Mulai Serentak'}
         </span>
       </div>
+
+      {/* Reaksi Cepat di Ruang Tunggu */}
+      {onSendReaction && (
+        <div className="max-w-lg mx-auto mb-4 bg-[#0B1120] border border-[#23304C] rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-left">
+          <span className="text-[11px] font-semibold text-slate-400">
+            Sapa peserta lain:
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {reactionChoices.map((label) => {
+              const active = myFreshReaction === label;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => {
+                    playPopClickFx();
+                    onSendReaction(label);
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer whitespace-nowrap ${
+                    active
+                      ? 'bg-sky-400/20 border-sky-400 text-sky-200'
+                      : 'bg-[#131C31] border-[#23304C] text-slate-300 hover:border-slate-500 hover:text-white'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {effectiveDuration > 0 && (
         <div
@@ -239,21 +292,40 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
           <div className="flex flex-wrap gap-2 max-h-52 overflow-y-auto">
             {waitingPlayers.map((p) => {
               const isMe = p.deviceId === deviceId;
+              const freshReaction = isFreshWaitingReaction(p) ? p.reaction : null;
               return (
                 <motion.span
                   key={p.deviceId}
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ duration: 0.16 }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold ${
                     isMe
                       ? 'bg-amber-400 text-slate-950'
                       : 'bg-[#131C31] text-slate-200 border border-[#23304C]'
                   }`}
                 >
-                  {p.name}
-                  {isVoyage && p.teamName ? ` · ${p.teamName}` : ''}
-                  {isMe ? ' (Kamu)' : ''}
+                  <PlayerAvatarBadge
+                    avatarId={p.avatarId}
+                    gameplayMode={gameplayMode}
+                    size="xs"
+                  />
+                  <span>
+                    {p.name}
+                    {isVoyage && p.teamName ? ` · ${p.teamName}` : ''}
+                    {isMe ? ' (Kamu)' : ''}
+                  </span>
+                  {freshReaction && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold ${
+                        isMe
+                          ? 'bg-slate-950/20 text-slate-950'
+                          : 'bg-sky-400/20 text-sky-200 border border-sky-400/35'
+                      }`}
+                    >
+                      {freshReaction}
+                    </span>
+                  )}
                 </motion.span>
               );
             })}
