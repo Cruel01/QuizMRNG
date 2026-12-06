@@ -183,9 +183,9 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="island-minigame-title"
-      className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 bg-slate-900/55 dark:bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4"
     >
-      <div className="bg-[#131C31] border border-amber-400/40 rounded-2xl overflow-hidden max-w-md w-full shadow-2xl text-center">
+      <div className="bg-white dark:bg-[#131A3A] border border-amber-300 dark:border-amber-400/40 rounded-2xl overflow-hidden max-w-md w-full shadow-2xl text-center">
         {/* Lightweight coastal horizon strip */}
         <div
           aria-hidden="true"
@@ -238,12 +238,12 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
         </div>
 
         <div className="p-6 sm:p-7">
-          <div className="text-[11px] font-mono-num font-extrabold uppercase tracking-wider text-amber-300 mb-1">
+          <div className="text-[11px] font-mono-num font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-300 mb-1">
             Pulau {island.islandNumber} · {biomeLabel} · #{island.questionNumber}
           </div>
           <h3
             id="island-minigame-title"
-            className="text-xl font-extrabold text-white mb-1"
+            className="font-display text-xl font-extrabold text-slate-900 dark:text-white mb-1"
           >
             {island.name}
           </h3>
@@ -252,9 +252,9 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
             <div className="mt-4">
               {gameKind === 'chest' && (
                 <>
-                  <p className="text-xs text-slate-300 mb-4 leading-relaxed">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mb-4 leading-relaxed">
                     Awak kapal menemukan 3 peti peninggalan pelaut! Pilih{' '}
-                    <strong className="text-amber-300">1 peti harta karun</strong>{' '}
+                    <strong className="text-amber-700 dark:text-amber-300">1 peti harta karun</strong>{' '}
                     untuk mendapatkan Paket Hadiah Pelayaran &amp; item aktif.
                   </p>
                   <div className="grid grid-cols-3 gap-3">
@@ -265,12 +265,12 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
                         onClick={() => handlePickChest(idx)}
                         className={`arcade-btn rounded-xl p-4 border flex flex-col items-center gap-2 cursor-pointer ${
                           selectedChest === idx
-                            ? 'bg-amber-400/20 border-amber-400 text-amber-300'
-                            : 'bg-[#0B1120] hover:bg-slate-800 border-[#23304C] text-amber-300'
+                            ? 'bg-amber-100 dark:bg-amber-400/20 border-amber-500 dark:border-amber-400 text-amber-700 dark:text-amber-300'
+                            : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border-slate-200 dark:border-[#253059] text-amber-600 dark:text-amber-300'
                         }`}
                       >
                         <Gem className="w-7 h-7" />
-                        <span className="text-xs font-extrabold text-white">
+                        <span className="text-xs font-extrabold text-slate-900 dark:text-white">
                           Peti #{idx + 1}
                         </span>
                       </button>
@@ -281,25 +281,25 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
 
               {gameKind === 'helm' && (
                 <>
-                  <p className="text-xs text-slate-300 mb-4 leading-relaxed">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mb-4 leading-relaxed">
                     Ombak besar menerjang teluk! Hentikan jarum kemudi di{' '}
-                    <strong className="text-emerald-300">zona emas tengah</strong>{' '}
+                    <strong className="text-emerald-700 dark:text-emerald-300">zona emas tengah</strong>{' '}
                     untuk meraih jarahan terbaik.
                   </p>
-                  <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-4 mb-4">
-                    <div className="relative h-6 rounded-full bg-slate-800 overflow-hidden border border-[#23304C]">
+                  <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-4 mb-4">
+                    <div className="relative h-6 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden border border-slate-300 dark:border-[#253059]">
                       <div
-                        className="absolute inset-y-0 bg-emerald-400/35 border-x border-emerald-400"
+                        className="absolute inset-y-0 bg-emerald-400/35 border-x border-emerald-500 dark:border-emerald-400"
                         style={{ left: '36%', width: '28%' }}
                       />
                       <div
-                        className="absolute top-0 bottom-0 w-2 rounded-full bg-amber-400 shadow"
+                        className="absolute top-0 bottom-0 w-2 rounded-full bg-amber-500 dark:bg-amber-400 shadow"
                         style={{ left: `calc(${needlePos}% - 4px)` }}
                       />
                     </div>
-                    <div className="flex items-center justify-between text-[10px] text-slate-400 mt-2 font-mono-num">
+                    <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 mt-2 font-mono-num">
                       <span>Ombak Kiri</span>
-                      <span className="text-emerald-300 font-bold">Zona Emas</span>
+                      <span className="text-emerald-700 dark:text-emerald-300 font-bold">Zona Emas</span>
                       <span>Ombak Kanan</span>
                     </div>
                   </div>
@@ -315,9 +315,9 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
 
               {gameKind === 'compass' && (
                 <>
-                  <p className="text-xs text-slate-300 mb-3 leading-relaxed">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mb-3 leading-relaxed">
                     Kompas pulau menunjukkan angin mengarah ke{' '}
-                    <strong className="text-amber-300 text-sm">
+                    <strong className="text-amber-700 dark:text-amber-300 text-sm">
                       {targetDir.label}
                     </strong>
                     ! Pilih arah kompas yang sesuai untuk membuka suplai kapal.
@@ -330,11 +330,11 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
                         onClick={() => handlePickCompass(dir.id)}
                         className={`arcade-btn rounded-xl p-3.5 border flex items-center justify-center gap-2 text-xs font-extrabold cursor-pointer ${
                           compassPick === dir.id
-                            ? 'bg-amber-400 text-slate-950 border-amber-300'
-                            : 'bg-[#0B1120] hover:bg-slate-800 border-[#23304C] text-white'
+                            ? 'bg-amber-400 text-slate-950 border-amber-400'
+                            : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border-slate-200 dark:border-[#253059] text-slate-900 dark:text-white'
                         }`}
                       >
-                        <Navigation className="w-4 h-4 text-sky-400" />
+                        <Navigation className="w-4 h-4 text-sky-600 dark:text-sky-400" />
                         <span>{dir.label}</span>
                       </button>
                     ))}
@@ -344,8 +344,8 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
 
               {gameKind === 'trade_wind' && (
                 <>
-                  <p className="text-xs text-slate-300 mb-3 leading-relaxed">
-                    Kondisi laut: <strong className="text-sky-300">{windChallenge.windLabel}</strong>. Setel sudut layar kapal paling aman &amp; cepat!
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mb-3 leading-relaxed">
+                    Kondisi laut: <strong className="text-sky-700 dark:text-sky-300">{windChallenge.windLabel}</strong>. Setel sudut layar kapal paling aman &amp; cepat!
                   </p>
                   <div className="space-y-2">
                     {[
@@ -357,9 +357,9 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
                         key={opt.angle}
                         type="button"
                         onClick={() => handlePickSailAngle(opt.angle)}
-                        className="arcade-btn w-full rounded-xl p-3.5 border bg-[#0B1120] hover:bg-slate-800 border-[#23304C] hover:border-sky-400 text-xs font-extrabold text-white flex items-center justify-center gap-2 cursor-pointer"
+                        className="arcade-btn w-full rounded-xl p-3.5 border bg-slate-50 hover:bg-slate-100 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border-slate-200 dark:border-[#253059] hover:border-sky-400 text-xs font-extrabold text-slate-900 dark:text-white flex items-center justify-center gap-2 cursor-pointer"
                       >
-                        <Wind className="w-4 h-4 text-sky-300" />
+                        <Wind className="w-4 h-4 text-sky-600 dark:text-sky-300" />
                         <span>{opt.label}</span>
                       </button>
                     ))}
@@ -373,49 +373,49 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
                 className={`rounded-xl p-4 text-left border-2 space-y-2 ${
                   rewardSpec
                     ? rewardSpec.kind === 'buff'
-                      ? 'bg-emerald-500/10 border-emerald-400/50'
-                      : 'bg-rose-500/10 border-rose-400/50'
-                    : 'bg-[#0B1120] border-amber-400/40'
+                      ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-400 dark:border-emerald-400/50'
+                      : 'bg-rose-50 dark:bg-rose-500/10 border-rose-400 dark:border-rose-400/50'
+                    : 'bg-slate-50 dark:bg-[#0E1430] border-amber-300 dark:border-amber-400/40'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-white">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-slate-900 dark:text-white">
                     {reward.powerupId === 'TORNADO' ? (
-                      <Tornado className="w-4 h-4 text-rose-400 shrink-0" />
+                      <Tornado className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                     ) : (
-                      <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+                      <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0" />
                     )}
                     {rewardSpec ? rewardSpec.name : reward.packageTitle || 'Harta Karun Ekspedisi'}
                   </span>
-                  <span className="font-mono-num text-xs font-extrabold text-emerald-400 shrink-0">
+                  <span className="font-mono-num text-xs font-extrabold text-emerald-700 dark:text-emerald-400 shrink-0">
                     +{reward.bonusPoints} Poin
                   </span>
                 </div>
 
                 {reward.packageTitle && (
                   <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
-                    <span className="rounded-md bg-amber-400/15 border border-amber-400/40 px-2 py-0.5 text-amber-200">
+                    <span className="rounded-md bg-amber-100 dark:bg-amber-400/15 border border-amber-300 dark:border-amber-400/40 px-2 py-0.5 text-amber-800 dark:text-amber-200">
                       {reward.packageTitle}
                     </span>
                     {reward.extraHint && (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-sky-500/15 border border-sky-400/40 px-2 py-0.5 text-sky-200">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-sky-100 dark:bg-sky-500/15 border border-sky-300 dark:border-sky-400/40 px-2 py-0.5 text-sky-800 dark:text-sky-200">
                         <Lightbulb className="w-3 h-3" /> +{reward.extraHint} Petunjuk
                       </span>
                     )}
                     {reward.healHeart && (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-rose-500/15 border border-rose-400/40 px-2 py-0.5 text-rose-200">
-                        <Heart className="w-3 h-3 fill-rose-400" /> Jimat Pemulihan
+                      <span className="inline-flex items-center gap-1 rounded-md bg-rose-100 dark:bg-rose-500/15 border border-rose-300 dark:border-rose-400/40 px-2 py-0.5 text-rose-800 dark:text-rose-200">
+                        <Heart className="w-3 h-3 fill-rose-500 dark:fill-rose-400" /> Jimat Pemulihan
                       </span>
                     )}
                   </div>
                 )}
 
                 {rewardSpec ? (
-                  <p className="text-xs text-slate-200 leading-relaxed">
+                  <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
                     {rewardSpec.desc}
                   </p>
                 ) : (
-                  <p className="text-xs text-slate-300 leading-relaxed">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                     Ekspedisi pulau berhasil! Bonus poin dan paket bekal langsung ditambahkan.
                   </p>
                 )}

@@ -5,8 +5,10 @@ import {
   Compass,
   DoorOpen,
   LogOut,
+  Moon,
   Radio,
   Ship,
+  Sun,
   Trophy,
   Users,
   Volume2,
@@ -18,6 +20,7 @@ import {
   isFreshWaitingReaction,
 } from '../quiz/engine';
 import { playPopClickFx } from '../quiz/soundFx';
+import type { ThemeMode } from '../quiz/theme';
 import type {
   GameplayMode,
   SessionMode,
@@ -43,6 +46,8 @@ interface WaitingRoomScreenProps {
   onSendReaction?: (reaction: string) => void;
   isMuted: boolean;
   onToggleMute: () => void;
+  themeMode?: ThemeMode;
+  onToggleTheme?: () => void;
   onLeave: () => void;
 }
 
@@ -62,6 +67,8 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
   onSendReaction,
   isMuted,
   onToggleMute,
+  themeMode = 'light',
+  onToggleTheme,
   onLeave,
 }) => {
   const reactionChoices = getWaitingReactions(gameplayMode);
@@ -73,6 +80,7 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
   const isVoyage = gameplayMode === 'voyage';
   const isFreeWaiting = sessionMode === 'free_waiting' || sessionMode === 'free';
   const isUnconfigured = sessionMode === 'unconfigured';
+  const isDark = themeMode === 'dark';
   const effectiveDuration =
     Number(
       sessionState?.durationMinutes !== undefined
@@ -86,16 +94,20 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
       aria-label={isFreeWaiting ? 'Ruang Tunggu Mode Bebas' : 'Ruang Tunggu Live'}
-      className={`relative bg-[#131C31] rounded-2xl p-6 sm:p-9 shadow-xl text-center border ${
-        isFreeWaiting ? 'border-emerald-400/35' : 'border-amber-400/35'
+      className={`relative bg-white dark:bg-[#131A3A] rounded-2xl p-6 sm:p-9 shadow-sm dark:shadow-xl text-center border transition-colors ${
+        isFreeWaiting
+          ? 'border-emerald-300 dark:border-emerald-400/35'
+          : 'border-amber-300 dark:border-amber-400/35'
       }`}
     >
       {/* Top Context Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#23304C] pb-4 mb-6 text-left">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300 font-mono-num">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-[#253059] pb-4 mb-6 text-left">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300 font-mono-num">
           <span
             className={`inline-flex items-center gap-1.5 font-bold ${
-              isFreeWaiting ? 'text-emerald-300' : 'text-amber-300'
+              isFreeWaiting
+                ? 'text-emerald-700 dark:text-emerald-300'
+                : 'text-amber-700 dark:text-amber-300'
             }`}
           >
             {isFreeWaiting ? (
@@ -108,20 +120,24 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
               </>
             )}
           </span>
-          <span className="text-slate-600" aria-hidden="true">
+          <span className="text-slate-400 dark:text-slate-600" aria-hidden="true">
             ·
           </span>
-          <span className="inline-flex items-center gap-1 text-sky-300 font-bold">
+          <span className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-300 font-bold">
             <DoorOpen className="w-3.5 h-3.5" />{' '}
             {roomCode ? `#${roomCode}` : 'Umum'}
           </span>
-          <span className="text-slate-600 hidden sm:inline" aria-hidden="true">
+          <span
+            className="text-slate-400 dark:text-slate-600 hidden sm:inline"
+            aria-hidden="true"
+          >
             ·
           </span>
-          <span className="hidden sm:inline-flex items-center gap-1 text-slate-300">
+          <span className="hidden sm:inline-flex items-center gap-1 text-slate-600 dark:text-slate-300">
             {isVoyage ? (
               <>
-                <Ship className="w-3.5 h-3.5 text-sky-300" /> {getGameplayModeLabel(gameplayMode)}
+                <Ship className="w-3.5 h-3.5 text-sky-600 dark:text-sky-300" />{' '}
+                {getGameplayModeLabel(gameplayMode)}
               </>
             ) : (
               <>
@@ -140,9 +156,28 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
                 playPopClickFx();
                 onOpenLiveLeaderboard();
               }}
-              className="arcade-btn px-3 py-2 rounded-lg bg-[#0B1120] border border-[#23304C] text-xs font-bold text-amber-300 hover:bg-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
+              className="arcade-btn px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] text-xs font-bold text-amber-700 dark:text-amber-300 inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Trophy className="w-3.5 h-3.5" /> Klasemen
+            </button>
+          )}
+          {onToggleTheme && (
+            <button
+              type="button"
+              data-testid="theme-toggle-btn"
+              onClick={() => {
+                playPopClickFx();
+                onToggleTheme();
+              }}
+              aria-label={isDark ? 'Aktifkan Mode Terang' : 'Aktifkan Mode Gelap'}
+              title={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+              className="arcade-btn p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-200 cursor-pointer"
+            >
+              {isDark ? (
+                <Sun className="w-4 h-4 text-amber-300" />
+              ) : (
+                <Moon className="w-4 h-4 text-indigo-600" />
+              )}
             </button>
           )}
           <button
@@ -150,12 +185,12 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
             onClick={onToggleMute}
             aria-label={isMuted ? 'Aktifkan suara efek' : 'Bisukan suara efek'}
             title={isMuted ? 'Aktifkan suara efek' : 'Bisukan suara efek'}
-            className="arcade-btn p-2 rounded-lg bg-[#0B1120] border border-[#23304C] text-slate-200 hover:bg-slate-800 cursor-pointer"
+            className="arcade-btn p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-200 cursor-pointer"
           >
             {isMuted ? (
-              <VolumeX className="w-4 h-4 text-rose-400" />
+              <VolumeX className="w-4 h-4 text-rose-500 dark:text-rose-400" />
             ) : (
-              <Volume2 className="w-4 h-4 text-emerald-400" />
+              <Volume2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             )}
           </button>
         </div>
@@ -165,8 +200,8 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
       <div
         className={`w-14 h-14 rounded-2xl border flex items-center justify-center mx-auto mb-4 ${
           isFreeWaiting
-            ? 'bg-emerald-400/15 border-emerald-400/30 text-emerald-300'
-            : 'bg-amber-400/15 border-amber-400/30 text-amber-300'
+            ? 'bg-emerald-50 dark:bg-emerald-400/15 border-emerald-200 dark:border-emerald-400/30 text-emerald-600 dark:text-emerald-300'
+            : 'bg-amber-50 dark:bg-amber-400/15 border-amber-200 dark:border-amber-400/30 text-amber-600 dark:text-amber-300'
         }`}
       >
         {isFreeWaiting ? (
@@ -176,33 +211,43 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
         )}
       </div>
 
-      <h2 className="text-xl sm:text-3xl font-extrabold text-white mb-2">
+      <h2 className="text-xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mb-2">
         {isUnconfigured
           ? 'Menunggu Admin Memilih Mode'
           : isFreeWaiting
             ? 'Mode Bebas Siap · Menunggu Start Admin'
             : 'Menunggu Admin Memulai Sesi Live'}
       </h2>
-      <p className="text-slate-400 text-xs sm:text-sm max-w-lg mx-auto mb-6 leading-relaxed">
+      <p className="text-slate-600 dark:text-slate-400 text-xs sm:text-sm max-w-lg mx-auto mb-6 leading-relaxed">
         {isUnconfigured ? (
           'Admin sedang meninjau ulang mode pelaksanaan. Tampilan ini akan otomatis menyesuaikan secara real-time.'
         ) : isFreeWaiting ? (
           <>
-            Admin memilih <strong className="text-emerald-300">Mode Bebas</strong>.
-            Kuis akan langsung terbuka otomatis segera setelah Admin menekan
-            tombol <strong className="text-emerald-300">Mulai Mode Bebas</strong>.
+            Admin memilih{' '}
+            <strong className="text-emerald-700 dark:text-emerald-300">
+              Mode Bebas
+            </strong>
+            . Kuis akan langsung terbuka otomatis segera setelah Admin menekan
+            tombol{' '}
+            <strong className="text-emerald-700 dark:text-emerald-300">
+              Mulai Mode Bebas
+            </strong>
+            .
           </>
         ) : (
           <>
             Tetap buka halaman ini. Layar pertanyaan akan terbuka secara serentak
             untuk seluruh peserta segera setelah Admin menekan tombol{' '}
-            <strong className="text-amber-300">Mulai Live Sekarang</strong>.
+            <strong className="text-amber-700 dark:text-amber-300">
+              Mulai Live Sekarang
+            </strong>
+            .
           </>
         )}
       </p>
 
       {/* Identitas Peserta Aktif */}
-      <div className="max-w-lg mx-auto mb-4 bg-[#0B1120] border border-[#23304C] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-left text-xs">
+      <div className="max-w-lg mx-auto mb-4 bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-left text-xs">
         <div className="flex items-center gap-3 min-w-0">
           <PlayerAvatarBadge
             avatarId={avatarId}
@@ -210,26 +255,28 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
             size="md"
           />
           <div className="min-w-0">
-            <div className="text-[11px] text-slate-400">Identitas Kamu</div>
-            <div className="font-bold text-white truncate">
+            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+              Identitas Kamu
+            </div>
+            <div className="font-bold text-slate-900 dark:text-white truncate">
               {playerName}
               {isVoyage && (
-                <span className="ml-2 text-sky-300 font-semibold">
+                <span className="ml-2 text-sky-700 dark:text-sky-300 font-semibold">
                   {teamName ? `· Tim ${teamName}` : '· Solo'}
                 </span>
               )}
             </div>
           </div>
         </div>
-        <span className="font-mono-num text-[11px] font-bold text-emerald-400">
+        <span className="font-mono-num text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
           {isFreeWaiting ? 'Standby Mode Bebas' : 'Siap Mulai Serentak'}
         </span>
       </div>
 
       {/* Reaksi Cepat di Ruang Tunggu */}
       {onSendReaction && (
-        <div className="max-w-lg mx-auto mb-4 bg-[#0B1120] border border-[#23304C] rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-left">
-          <span className="text-[11px] font-semibold text-slate-400">
+        <div className="max-w-lg mx-auto mb-4 bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-left">
+          <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
             Sapa peserta lain:
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -245,8 +292,8 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
                   }}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'bg-sky-400/20 border-sky-400 text-sky-200'
-                      : 'bg-[#131C31] border-[#23304C] text-slate-300 hover:border-slate-500 hover:text-white'
+                      ? 'bg-sky-50 dark:bg-sky-400/20 border-sky-400 text-sky-800 dark:text-sky-200'
+                      : 'bg-white dark:bg-[#131A3A] border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-500 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {label}
@@ -260,9 +307,9 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
       {effectiveDuration > 0 && (
         <div
           data-testid="waiting-timer-banner"
-          className="max-w-lg mx-auto mb-4 bg-amber-400/10 border border-amber-400/30 rounded-xl px-4 py-2.5 flex items-center justify-center gap-2 text-xs font-bold text-amber-200 font-mono-num"
+          className="max-w-lg mx-auto mb-4 bg-amber-50 dark:bg-amber-400/10 border border-amber-200 dark:border-amber-400/30 rounded-xl px-4 py-2.5 flex items-center justify-center gap-2 text-xs font-bold text-amber-800 dark:text-amber-200 font-mono-num"
         >
-          <Clock className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+          <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300 shrink-0" />
           <span>
             Durasi Kuis: {effectiveDuration} Menit · Dihitung sejak Admin
             menekan Mulai
@@ -271,16 +318,16 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
       )}
 
       {/* Daftar Peserta Standby */}
-      <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-4 sm:p-5 max-w-lg mx-auto mb-6 text-left">
-        <div className="flex items-center justify-between text-xs font-semibold text-slate-400 mb-3">
+      <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-4 sm:p-5 max-w-lg mx-auto mb-6 text-left">
+        <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-400 mb-3">
           <span className="inline-flex items-center gap-1.5">
-            <SpinningHourglassIcon className="w-3.5 h-3.5 text-amber-300" />
+            <SpinningHourglassIcon className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
             <span>
-              <Users className="w-3.5 h-3.5 inline mr-1 text-slate-400" />
+              <Users className="w-3.5 h-3.5 inline mr-1 text-slate-500 dark:text-slate-400" />
               Peserta Standby di Ruang Tunggu
             </span>
           </span>
-          <span className="font-mono-num text-emerald-400 font-bold">
+          <span className="font-mono-num text-emerald-700 dark:text-emerald-400 font-bold">
             {waitingPlayers.length} Bergabung
           </span>
         </div>
@@ -303,7 +350,7 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold ${
                     isMe
                       ? 'bg-amber-400 text-slate-950'
-                      : 'bg-[#131C31] text-slate-200 border border-[#23304C]'
+                      : 'bg-white dark:bg-[#131A3A] text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-[#253059]'
                   }`}
                 >
                   <PlayerAvatarBadge
@@ -320,8 +367,8 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
                     <span
                       className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold ${
                         isMe
-                          ? 'bg-slate-950/20 text-slate-950'
-                          : 'bg-sky-400/20 text-sky-200 border border-sky-400/35'
+                          ? 'bg-slate-950/15 text-slate-950'
+                          : 'bg-sky-50 dark:bg-sky-400/20 text-sky-800 dark:text-sky-200 border border-sky-200 dark:border-sky-400/35'
                       }`}
                     >
                       {freshReaction}
@@ -340,7 +387,7 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
           playPopClickFx();
           onLeave();
         }}
-        className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-slate-400 hover:text-white underline py-2 px-4 cursor-pointer"
+        className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white underline py-2 px-4 cursor-pointer"
       >
         <LogOut className="w-3.5 h-3.5" /> Ganti Nama / Keluar Ruang Tunggu
       </button>

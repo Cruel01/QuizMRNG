@@ -16,6 +16,11 @@ import { TopNavBar } from './components/TopNavBar';
 import { WaitingRoomScreen } from './components/WaitingRoomScreen';
 import { DEFAULT_AVATAR_ID } from './quiz/avatars';
 import {
+  applyThemeMode,
+  getInitialThemeMode,
+  type ThemeMode,
+} from './quiz/theme';
+import {
   applyBossDamageToState,
   applySurvivalOutcome,
   applyWagerOutcome,
@@ -380,8 +385,19 @@ export default function App() {
   const [nameError, setNameError] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState(() => getSoundMuted());
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() =>
+    getInitialThemeMode()
+  );
   const [showConfetti, setShowConfetti] = useState(false);
   const [liveLbModalOpen, setLiveLbModalOpen] = useState(false);
+
+  useEffect(() => {
+    applyThemeMode(themeMode);
+  }, [themeMode]);
+
+  const handleToggleTheme = useCallback(() => {
+    setThemeMode((prev) => (prev === 'light' ? 'dark' : 'light'));
+  }, []);
 
   const handleAvatarChange = useCallback((nextId: string) => {
     setAvatarId(nextId);
@@ -2987,14 +3003,34 @@ export default function App() {
   const activeQuestion = playDeck[currentQuestionIndex] || playDeck[0];
   const showTopNav =
     screen !== 'login' && screen !== 'quiz' && screen !== 'waiting';
+  const useWideWorkspace =
+    screen === 'login' ||
+    screen === 'lobby' ||
+    screen === 'my_classes' ||
+    screen === 'question_banks' ||
+    screen === 'gallery' ||
+    screen === 'profile' ||
+    screen === 'admin';
 
   return (
     <MotionConfig reducedMotion="user">
       <div
-        className={`min-h-screen bg-[#0B1120] text-slate-100 flex flex-col items-center justify-start ${
-          showTopNav ? 'pb-20' : 'px-3 pb-20 ' + (settings.compactMode ? 'pt-2 sm:p-4' : 'pt-4 sm:p-6')
+        className={`relative min-h-screen overflow-x-hidden bg-[#F8FAFC] dark:bg-[#0B0F26] text-slate-900 dark:text-slate-100 flex flex-col items-center justify-start transition-colors duration-200 ${
+          showTopNav
+            ? 'pb-20'
+            : 'px-3 pb-20 ' + (settings.compactMode ? 'pt-2 sm:p-4' : 'pt-4 sm:p-6')
         }`}
       >
+        {/* Subtle Hybrid Nusantara Ambient Horizon */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 overflow-hidden z-0"
+        >
+          <div className="absolute -top-36 -right-28 w-[420px] h-[420px] rounded-full bg-emerald-200/45 dark:bg-emerald-500/[0.08] blur-3xl" />
+          <div className="absolute top-1/3 -left-36 w-[380px] h-[380px] rounded-full bg-amber-100/55 dark:bg-indigo-600/[0.12] blur-3xl" />
+          <div className="hidden dark:block absolute -bottom-32 right-1/4 w-[360px] h-[360px] rounded-full bg-sky-500/[0.07] blur-3xl" />
+        </div>
+
         {showTopNav && (
           <TopNavBar
             activeScreen={screen}
@@ -3004,6 +3040,8 @@ export default function App() {
             galleryCount={completedClasses.length}
             isMuted={isMuted}
             onToggleMute={handleToggleMute}
+            themeMode={themeMode}
+            onToggleTheme={handleToggleTheme}
             onNavigate={(nextScreen) => {
               setShowConfetti(false);
               setScreen(nextScreen);
@@ -3017,9 +3055,11 @@ export default function App() {
         )}
 
         <main
-          className={`w-full max-w-4xl mx-auto min-w-0 ${
+          className={`relative z-10 w-full mx-auto min-w-0 ${
+            useWideWorkspace ? 'max-w-6xl' : 'max-w-4xl'
+          } ${
             showTopNav
-              ? `px-3 ${settings.compactMode ? 'pt-3 sm:px-4 sm:pt-4' : 'pt-4 sm:px-6 sm:pt-6'}`
+              ? `px-3 pb-20 sm:pb-12 ${settings.compactMode ? 'pt-3 sm:px-4 sm:pt-4' : 'pt-4 sm:px-6 sm:pt-6'}`
               : ''
           }`}
         >
@@ -3032,6 +3072,8 @@ export default function App() {
               canReturnToGuestLobby={guestMode || Boolean(authUser?.isAnonymous)}
               isMuted={isMuted}
               onToggleMute={handleToggleMute}
+              themeMode={themeMode}
+              onToggleTheme={handleToggleTheme}
               onSignInWithGoogle={handleGoogleSignIn}
               onSignInAnonymously={handleAnonymousSignIn}
               onContinueAsGuest={handleContinueAsGuest}
@@ -3214,6 +3256,8 @@ export default function App() {
               onSendReaction={handleSendWaitingReaction}
               isMuted={isMuted}
               onToggleMute={handleToggleMute}
+              themeMode={themeMode}
+              onToggleTheme={handleToggleTheme}
               onLeave={() => {
                 leaveWaitingRoomCloud(deviceId);
                 setScreen('lobby');
@@ -3227,7 +3271,7 @@ export default function App() {
                 <div
                   role="status"
                   aria-live="assertive"
-                  className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-6 text-center"
+                  className="fixed inset-0 bg-slate-900/75 dark:bg-[#0B0F26]/85 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-6 text-center"
                 >
                   <div className="text-xs font-bold uppercase tracking-widest text-amber-300 mb-3">
                     Bersiap Memulai Kuis
@@ -3244,7 +3288,7 @@ export default function App() {
                       setPreCountdown(null);
                       playCountdownGoFx();
                     }}
-                    className="mt-6 text-xs text-slate-400 hover:text-white underline cursor-pointer"
+                    className="mt-6 text-xs text-slate-200 hover:text-white underline cursor-pointer"
                   >
                     Lewati Hitung Mundur
                   </button>
@@ -3339,6 +3383,8 @@ export default function App() {
                 suppressFeedbackPopup={Boolean(dockedIslandModal || liveLbModalOpen)}
                 isMuted={isMuted}
                 onToggleMute={handleToggleMute}
+                themeMode={themeMode}
+                onToggleTheme={handleToggleTheme}
                 onSelectSingle={handleSelectSingle}
                 onToggleMultiple={handleToggleMultiple}
                 onTextAnswerChange={setTextAnswer}
@@ -3432,16 +3478,16 @@ export default function App() {
         </main>
 
         {/* Bottom Floating Status & Admin Access */}
-        {screen !== 'login' && (
+        {screen !== 'login' && screen !== 'quiz' && (
           <div className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 flex items-center gap-2 z-40">
-            <div className="bg-[#131C31]/95 text-slate-300 text-[11px] px-3 py-1.5 rounded-lg border border-[#23304C] flex items-center gap-1.5 shadow-lg">
+            <div className="bg-white/95 dark:bg-[#131A3A]/95 text-slate-700 dark:text-slate-300 text-[11px] font-medium px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#253059] flex items-center gap-1.5 shadow-sm dark:shadow-lg backdrop-blur-sm">
               <span
                 className={`w-2 h-2 rounded-full shrink-0 ${
                   cloudStatus === 'connected'
-                    ? 'bg-emerald-400'
+                    ? 'bg-emerald-500 dark:bg-emerald-400'
                     : cloudStatus === 'error'
                       ? 'bg-rose-500'
-                      : 'bg-amber-400 animate-pulse'
+                      : 'bg-amber-500 dark:bg-amber-400'
                 }`}
               />
               <span className="truncate">{cloudLabel}</span>
@@ -3465,9 +3511,9 @@ export default function App() {
                   setAdminPinError(false);
                   setAdminModalOpen(true);
                 }}
-                className="bg-[#131C31]/95 hover:bg-slate-800 text-slate-100 text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#23304C] inline-flex items-center gap-1.5 shadow-lg cursor-pointer"
+                className="bg-white/95 dark:bg-[#131A3A]/95 hover:bg-slate-100 dark:hover:bg-[#1B244E] text-slate-900 dark:text-slate-100 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#253059] inline-flex items-center gap-1.5 shadow-sm dark:shadow-lg cursor-pointer backdrop-blur-sm transition-colors"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+                <ShieldCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                 <span>{canDirectAdmin ? 'Kelola Kelas' : 'Admin'}</span>
               </button>
             )}
@@ -3480,24 +3526,24 @@ export default function App() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="room-modal-title"
-            className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
           >
-            <div className="bg-[#131C31] border border-[#23304C] rounded-2xl p-6 max-w-sm w-full shadow-2xl text-center relative">
+            <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-6 max-w-sm w-full shadow-2xl text-center relative">
               <button
                 type="button"
                 aria-label="Tutup modal ruangan"
                 onClick={() => setRoomModalOpen(false)}
-                className="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer"
+                className="absolute top-4 right-4 text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
-              <div className="w-12 h-12 rounded-xl bg-sky-400/15 text-sky-300 flex items-center justify-center mx-auto mb-3">
+              <div className="w-12 h-12 rounded-xl bg-sky-50 dark:bg-sky-400/15 border border-sky-200 dark:border-sky-400/30 text-sky-600 dark:text-sky-300 flex items-center justify-center mx-auto mb-3">
                 <DoorOpen className="w-6 h-6" />
               </div>
-              <h3 id="room-modal-title" className="text-lg font-extrabold text-white mb-1">
+              <h3 id="room-modal-title" className="font-display text-lg font-extrabold text-slate-900 dark:text-white mb-1">
                 Pilih Ruangan / Kelas
               </h3>
-              <p className="text-xs text-slate-400 mb-4">
+              <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
                 Masukkan kode ruangan dari penyelenggara, atau kosongkan untuk bergabung ke ruang umum.
               </p>
               <input
@@ -3514,13 +3560,13 @@ export default function App() {
                   }
                 }}
                 placeholder="Contoh: KELAS8A (Kosong = Umum)"
-                className="w-full px-4 py-3 rounded-xl bg-white text-slate-950 font-mono-num font-bold text-center text-sm tracking-wider mb-4 uppercase focus:outline-none focus:ring-2 focus:ring-sky-400"
+                className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white font-mono-num font-bold text-center text-sm tracking-wider mb-4 uppercase placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:focus:ring-sky-400"
               />
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => setRoomModalOpen(false)}
-                  className="flex-1 bg-[#0B1120] hover:bg-slate-800 text-white font-semibold py-2.5 rounded-xl border border-[#23304C] cursor-pointer"
+                  className="flex-1 bg-slate-100 dark:bg-[#0E1430] hover:bg-slate-200 dark:hover:bg-[#19234D] text-slate-700 dark:text-slate-200 font-semibold py-2.5 rounded-xl border border-slate-200 dark:border-[#253059] cursor-pointer"
                 >
                   Batal
                 </button>
@@ -3531,7 +3577,7 @@ export default function App() {
                     handleSwitchRoom(roomInputDraft);
                     setRoomModalOpen(false);
                   }}
-                  className="flex-1 bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer"
+                  className="flex-1 bg-emerald-600 hover:bg-emerald-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer"
                 >
                   Masuk Ruang
                 </button>
@@ -3546,24 +3592,24 @@ export default function App() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="admin-login-title"
-            className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
           >
-            <div className="bg-[#131C31] border border-[#23304C] rounded-2xl p-6 max-w-sm w-full shadow-2xl text-center relative">
+            <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-6 max-w-sm w-full shadow-2xl text-center relative">
               <button
                 type="button"
                 aria-label="Tutup modal admin"
                 onClick={() => setAdminModalOpen(false)}
-                className="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer"
+                className="absolute top-4 right-4 text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
-              <div className="w-12 h-12 rounded-xl bg-amber-400/15 text-amber-300 flex items-center justify-center mx-auto mb-3">
+              <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-400/15 border border-amber-200 dark:border-amber-400/30 text-amber-600 dark:text-amber-300 flex items-center justify-center mx-auto mb-3">
                 <ShieldCheck className="w-6 h-6" />
               </div>
-              <h3 id="admin-login-title" className="text-lg font-extrabold text-white mb-1">
+              <h3 id="admin-login-title" className="font-display text-lg font-extrabold text-slate-900 dark:text-white mb-1">
                 Akses Dashboard Admin
               </h3>
-              <p className="text-xs text-slate-400 mb-4">
+              <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
                 Masukkan PIN Admin untuk mengontrol sesi Live, kelola soal &amp;
                 ekspor Google Sites.
               </p>
@@ -3577,7 +3623,7 @@ export default function App() {
                     setAdminPinError(false);
                     setScreen('admin');
                   }}
-                  className="arcade-btn w-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs py-2.5 px-3 rounded-xl mb-3 cursor-pointer"
+                  className="arcade-btn w-full bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-slate-950 font-extrabold text-xs py-2.5 px-3 rounded-xl mb-3 cursor-pointer"
                 >
                   Masuk Admin Langsung ({authUser.email})
                 </button>
@@ -3599,10 +3645,10 @@ export default function App() {
                   if (e.key === 'Enter') handleVerifyAdminPin();
                 }}
                 placeholder="Masukkan PIN Admin"
-                className="w-full px-4 py-3 rounded-xl bg-white text-slate-950 font-mono-num font-bold text-center text-lg tracking-widest mb-2 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white font-mono-num font-bold text-center text-lg tracking-widest mb-2 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500 dark:focus:ring-amber-400"
               />
               {adminPinError && (
-                <p className="text-rose-400 text-xs mb-3" role="alert">
+                <p className="text-rose-600 dark:text-rose-400 text-xs mb-3" role="alert">
                   PIN salah! Silakan coba lagi.
                 </p>
               )}
@@ -3610,7 +3656,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setAdminModalOpen(false)}
-                  className="flex-1 bg-[#0B1120] hover:bg-slate-800 text-white font-semibold py-2.5 rounded-xl border border-[#23304C] cursor-pointer"
+                  className="flex-1 bg-slate-100 dark:bg-[#0E1430] hover:bg-slate-200 dark:hover:bg-[#19234D] text-slate-700 dark:text-slate-200 font-semibold py-2.5 rounded-xl border border-slate-200 dark:border-[#253059] cursor-pointer"
                 >
                   Batal
                 </button>
@@ -3640,7 +3686,7 @@ export default function App() {
         {toastMessage && (
           <div
             role="status"
-            className="pointer-events-none fixed bottom-14 sm:bottom-5 left-1/2 -translate-x-1/2 z-50 bg-[#131C31] text-white border border-amber-400/50 px-5 py-3 rounded-xl shadow-2xl text-xs sm:text-sm font-bold max-w-[calc(100vw-2rem)] text-center"
+            className="pointer-events-none fixed bottom-14 sm:bottom-5 left-1/2 -translate-x-1/2 z-50 bg-white dark:bg-[#131A3A] text-slate-900 dark:text-white border border-emerald-500/40 dark:border-amber-400/50 px-5 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-bold max-w-[calc(100vw-2rem)] text-center"
           >
             {toastMessage}
           </div>

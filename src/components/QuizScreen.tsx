@@ -13,6 +13,7 @@ import {
   ImageOff,
   Lightbulb,
   Link2,
+  Moon,
   Scissors,
   Shield,
   Ship,
@@ -20,6 +21,7 @@ import {
   Snowflake,
   Sparkles,
   Star,
+  Sun,
   Tornado,
   Trophy,
   Volume2,
@@ -40,6 +42,7 @@ import {
   type WagerOption,
 } from '../quiz/engine';
 import { playPopClickFx } from '../quiz/soundFx';
+import type { ThemeMode } from '../quiz/theme';
 import type {
   ActivePlayer,
   BossPresetId,
@@ -146,6 +149,8 @@ interface QuizScreenProps {
   suppressFeedbackPopup?: boolean;
   isMuted: boolean;
   onToggleMute: () => void;
+  themeMode?: ThemeMode;
+  onToggleTheme?: () => void;
   onSelectSingle: (origIdx: number) => void;
   onToggleMultiple: (origIdx: number) => void;
   onTextAnswerChange: (val: string) => void;
@@ -166,25 +171,25 @@ function PowerupIcon({
   const isVoyage = gameplayMode === 'voyage';
   switch (id) {
     case 'DOUBLE_SCORE':
-      return <Zap className={`${className} text-amber-300`} />;
+      return <Zap className={`${className} text-amber-600 dark:text-amber-300`} />;
     case 'FIFTY_FIFTY':
       return isVoyage ? (
-        <Compass className={`${className} text-sky-300`} />
+        <Compass className={`${className} text-sky-600 dark:text-sky-300`} />
       ) : (
-        <Scissors className={`${className} text-sky-300`} />
+        <Scissors className={`${className} text-sky-600 dark:text-sky-300`} />
       );
     case 'SHIELD':
-      return <Shield className={`${className} text-emerald-300`} />;
+      return <Shield className={`${className} text-emerald-600 dark:text-emerald-300`} />;
     case 'FREEZE_LEADER':
       return isVoyage ? (
-        <Anchor className={`${className} text-cyan-300`} />
+        <Anchor className={`${className} text-cyan-600 dark:text-cyan-300`} />
       ) : (
-        <Snowflake className={`${className} text-cyan-300`} />
+        <Snowflake className={`${className} text-cyan-600 dark:text-cyan-300`} />
       );
     case 'GLITCH_SHUFFLE':
-      return <Shuffle className={`${className} text-fuchsia-300`} />;
+      return <Shuffle className={`${className} text-fuchsia-600 dark:text-fuchsia-300`} />;
     case 'TORNADO':
-      return <Tornado className={`${className} text-rose-300`} />;
+      return <Tornado className={`${className} text-rose-600 dark:text-rose-300`} />;
   }
 }
 
@@ -260,6 +265,8 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
   suppressFeedbackPopup = false,
   isMuted,
   onToggleMute,
+  themeMode = 'light',
+  onToggleTheme,
   onSelectSingle,
   onToggleMultiple,
   onTextAnswerChange,
@@ -271,6 +278,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
   const [imgError, setImgError] = useState(false);
   const [imageZoomOpen, setImageZoomOpen] = useState(false);
   const [selectedMatchLeft, setSelectedMatchLeft] = useState<number | null>(null);
+  const isDark = themeMode === 'dark';
 
   const safeImgUrl = sanitizeImageUrl(question.imageUrl);
   const awaitingWagerPick = Boolean(
@@ -290,11 +298,6 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
     }
   }, [questionIndex, question.type, feedback, isFrozen, awaitingWagerPick, eliminated]);
 
-  // Keyboard shortcuts:
-  // - Escape closes zoomed question image
-  // - MC / TF: 1-4 or A-D picks & submits immediately
-  // - MS: 1-4 or A-D toggles option; Enter submits when >= 1 selected
-  // - Feedback shown: Enter goes to next question
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (imageZoomOpen) {
@@ -437,29 +440,29 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
   return (
     <section
       aria-label="Arena Kuis"
-      className={compactMode ? 'space-y-2' : 'space-y-2.5 sm:space-y-3'}
+      className={compactMode ? 'space-y-2' : 'space-y-2.5'}
     >
       {/* Top HUD Bar */}
-      <div className="bg-[#131C31] border border-[#23304C] rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-300 min-w-0">
-          <span className="font-mono-num font-bold text-white shrink-0">
+      <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-xl px-3.5 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+        <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 min-w-0">
+          <span className="font-mono-num font-bold text-slate-900 dark:text-white shrink-0">
             {questionIndex + 1} / {totalQuestions}
           </span>
-          <span className="text-slate-600" aria-hidden="true">
+          <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
             ·
           </span>
-          <span className="font-semibold text-amber-300 truncate">
+          <span className="font-semibold text-emerald-700 dark:text-amber-300 truncate">
             {question.category}
           </span>
-          <span className="text-slate-600 hidden sm:inline" aria-hidden="true">
+          <span className="text-slate-300 dark:text-slate-600 hidden sm:inline" aria-hidden="true">
             ·
           </span>
-          <span className="text-slate-400 hidden sm:inline">
+          <span className="text-slate-500 dark:text-slate-400 hidden sm:inline">
             {typeLabelMap[question.type]}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
           {gameplayMode === 'survival' && (
             <SurvivalHeartsBadge livesLeft={livesLeft} maxLives={maxLives} />
           )}
@@ -469,56 +472,56 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
               data-testid="fever-multiplier-badge"
               className={`anim-fever-pulse inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-mono-num font-extrabold ${
                 feverState.tier === 'inferno'
-                  ? 'bg-rose-500/20 border-rose-400/55 text-rose-200'
-                  : 'bg-amber-400/20 border-amber-400/55 text-amber-200'
+                  ? 'bg-rose-100 dark:bg-rose-500/20 border-rose-300 dark:border-rose-400/55 text-rose-800 dark:text-rose-200'
+                  : 'bg-amber-100 dark:bg-amber-400/20 border-amber-300 dark:border-amber-400/55 text-amber-800 dark:text-amber-200'
               }`}
             >
-              <Flame className="w-3.5 h-3.5 text-amber-300" />
+              <Flame className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
               {feverState.tierLabel}
             </span>
           )}
 
           {gamificationEnabled &&
             (doubleScoreActive || immuneQuestionsRemaining > 0) && (
-              <div className="flex items-center gap-2 text-xs font-extrabold">
+              <div className="flex items-center gap-1.5 text-xs font-extrabold">
                 {doubleScoreActive && (
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-amber-400/20 border border-amber-400/45 px-2 py-0.5 text-amber-200">
-                    <Zap className="w-3.5 h-3.5 text-amber-300" />
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 dark:bg-amber-400/20 border border-amber-300 dark:border-amber-400/45 px-2 py-0.5 text-amber-800 dark:text-amber-200">
+                    <Zap className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
                     {gameplayMode === 'voyage' ? 'Layar 2x' : '2x'}
                   </span>
                 )}
                 {immuneQuestionsRemaining > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-400/20 border border-emerald-400/45 px-2 py-0.5 text-emerald-200">
-                    <Shield className="w-3.5 h-3.5 text-emerald-300" />
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 dark:bg-emerald-400/20 border border-emerald-300 dark:border-emerald-400/45 px-2 py-0.5 text-emerald-800 dark:text-emerald-200">
+                    <Shield className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-300" />
                     {gameplayMode === 'voyage' ? 'Lambung Baja' : 'Perisai'}
                   </span>
                 )}
               </div>
             )}
 
-          {/* Spinning Hourglass Timer (Global vs Per-Question) */}
+          {/* Spinning Hourglass Timer */}
           <div
             data-testid="quiz-timer-display"
             className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold font-mono-num ${
-              isUrgent ? 'text-rose-400 anim-urgent-tick' : 'text-slate-300'
+              isUrgent ? 'text-rose-600 dark:text-rose-400 anim-urgent-tick' : 'text-slate-700 dark:text-slate-300'
             }`}
           >
             <SpinningHourglassIcon
               fast={isUrgent}
               className={`w-4 h-4 ${
-                isUrgent ? 'text-rose-400' : 'text-amber-300'
+                isUrgent ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-300'
               }`}
             />
             {isGlobalTimer && (
-              <span className="hidden sm:inline text-[11px] text-slate-400 font-sans">
+              <span className="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400 font-sans">
                 Sisa Kuis
               </span>
             )}
             <span
               className={
                 activeTimerVal <= urgentThreshold
-                  ? 'text-rose-400 font-bold'
-                  : 'text-white'
+                  ? 'text-rose-600 dark:text-rose-400 font-bold'
+                  : 'text-slate-900 dark:text-white font-bold'
               }
             >
               {isGlobalTimer
@@ -527,12 +530,12 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             </span>
           </div>
 
-          {/* Score Counter + Floating +pts Burst */}
-          <div className="relative inline-flex items-center gap-1.5 bg-[#0B1120] border border-[#23304C] px-3 py-1 rounded-lg">
-            <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+          {/* Score Counter */}
+          <div className="relative inline-flex items-center gap-1.5 bg-slate-100 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] px-2.5 py-1 rounded-lg">
+            <Star className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 fill-amber-500 dark:fill-amber-400" />
             <span
               data-testid="quiz-score"
-              className="font-mono-num font-extrabold text-sm sm:text-base text-white"
+              className="font-mono-num font-extrabold text-sm text-slate-900 dark:text-white"
             >
               {score}
             </span>
@@ -544,7 +547,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                   animate={{ opacity: 1, y: -18, scale: 1 }}
                   exit={{ opacity: 0, y: -26 }}
                   transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                  className="pointer-events-none absolute -top-2 right-1 text-[11px] font-mono-num font-extrabold text-emerald-400 whitespace-nowrap"
+                  className="pointer-events-none absolute -top-2 right-1 text-[11px] font-mono-num font-extrabold text-emerald-600 dark:text-emerald-400 whitespace-nowrap"
                 >
                   +{feedback.pointsEarned}
                 </motion.span>
@@ -561,10 +564,30 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
               }}
               aria-label="Lihat klasemen sementara"
               title="Klasemen Sementara"
-              className="arcade-btn px-2.5 py-2 rounded-lg bg-[#0B1120] border border-[#23304C] text-xs font-bold text-amber-300 hover:bg-slate-800 inline-flex items-center gap-1 cursor-pointer"
+              className="arcade-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] text-xs font-bold text-amber-700 dark:text-amber-300 inline-flex items-center gap-1 cursor-pointer"
             >
               <Trophy className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Klasemen</span>
+            </button>
+          )}
+
+          {onToggleTheme && (
+            <button
+              type="button"
+              data-testid="theme-toggle-btn"
+              onClick={() => {
+                playPopClickFx();
+                onToggleTheme();
+              }}
+              aria-label={isDark ? 'Aktifkan Mode Terang' : 'Aktifkan Mode Gelap'}
+              title={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+              className="arcade-btn p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-200 cursor-pointer"
+            >
+              {isDark ? (
+                <Sun className="w-3.5 h-3.5 text-amber-300" />
+              ) : (
+                <Moon className="w-3.5 h-3.5 text-indigo-600" />
+              )}
             </button>
           )}
 
@@ -573,12 +596,12 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             onClick={onToggleMute}
             aria-label={isMuted ? 'Aktifkan suara efek' : 'Bisukan suara efek'}
             title={isMuted ? 'Aktifkan suara efek' : 'Bisukan suara efek'}
-            className="arcade-btn p-2 rounded-lg bg-[#0B1120] border border-[#23304C] text-slate-300 hover:text-white cursor-pointer"
+            className="arcade-btn p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-300 cursor-pointer"
           >
             {isMuted ? (
-              <VolumeX className="w-4 h-4 text-rose-400" />
+              <VolumeX className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
             ) : (
-              <Volume2 className="w-4 h-4 text-emerald-400" />
+              <Volume2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             )}
           </button>
         </div>
@@ -591,15 +614,15 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         aria-valuemin={0}
         aria-valuemax={activeTimerMax}
         aria-label={isGlobalTimer ? 'Sisa waktu kuis global' : 'Sisa waktu soal'}
-        className="w-full bg-[#0B1120] border border-[#23304C] h-2 rounded-full overflow-hidden"
+        className="w-full bg-slate-200 dark:bg-[#0E1430] border border-slate-300/70 dark:border-[#253059] h-2 rounded-full overflow-hidden"
       >
         <div
           className={`h-full transition-all duration-1000 ease-linear ${
             activeTimerVal <= urgentThreshold
               ? 'bg-rose-500'
               : activeTimerVal <= warnThreshold
-                ? 'bg-amber-400'
-                : 'bg-emerald-400'
+                ? 'bg-amber-500 dark:bg-amber-400'
+                : 'bg-emerald-500 dark:bg-emerald-400'
           }`}
           style={{ width: `${timerPct}%` }}
         />
@@ -611,10 +634,11 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           bossState={bossState}
           bossPresetId={bossPresetId}
           playerDamageDealt={damageDealt}
+          compact
         />
       )}
 
-      {/* Voyage Sea Roadmap (Mode Berlayar Mencari Harta Karun) */}
+      {/* Voyage Sea Roadmap */}
       {gameplayMode === 'voyage' && voyageProgress && (
         <VoyageRoadmap
           progress={voyageProgress}
@@ -632,69 +656,51 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         <LiveReactionBar
           reactions={liveReactions}
           onSendReaction={onSendLiveReaction}
-          compact={compactMode}
+          compact
         />
       )}
 
-      {/* Dek Arsenal Buff & Debuff (Menonjol, Terpisah Buff vs Debuff, & Bertema Pelayaran) */}
+      {/* Dek Arsenal Buff & Debuff */}
       {gamificationEnabled && enabledPowerups.length > 0 && (
         <div
           data-testid="quiz-gamification-bar"
-          className={`rounded-2xl border-2 p-2.5 sm:p-3 space-y-2 transition-colors ${
+          className={`rounded-2xl border p-2.5 space-y-2 transition-colors ${
             powerupInventory.some(Boolean) && !powerupUsedThisQuestion && !feedback
-              ? 'bg-[#12203B] border-amber-400/55 shadow-[0_10px_28px_rgba(245,158,11,0.12)]'
+              ? 'bg-amber-50/80 dark:bg-[#12203B] border-amber-400 dark:border-amber-400/55 shadow-sm'
               : gameplayMode === 'voyage'
-                ? 'bg-[#101C36] border-sky-400/35 shadow-lg'
-                : 'bg-[#131C31] border-[#23304C] shadow-lg'
+                ? 'bg-sky-50/60 dark:bg-[#101C36] border-sky-200 dark:border-sky-400/35'
+                : 'bg-white dark:bg-[#131A3A] border-slate-200 dark:border-[#253059]'
           }`}
         >
-          {/* Header Arsenal: Judul Mode + Streak Tracker + Status Item */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div className="space-y-1.5 min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-white">
-                  {gameplayMode === 'voyage' ? (
-                    <Ship className="w-4 h-4 text-sky-300 shrink-0" />
-                  ) : (
-                    <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
-                  )}
-                  <span>
-                    {gameplayMode === 'voyage'
-                      ? 'Bekal Kapal · Buff & Debuff'
-                      : 'Arsenal Buff & Debuff'}
-                  </span>
-                </span>
-
-                {streakEnabled && (
-                  <>
-                    <span className="text-slate-600" aria-hidden="true">
-                      ·
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-300 font-mono-num shrink-0">
-                      <AnimatedFlameIcon
-                        active={currentStreak > 0}
-                        className="w-4 h-4 text-amber-400"
-                      />
-                      Streak {currentStreak}/{streakTarget}
-                    </span>
-                    {currentStreak >= 2 && (
-                      <motion.span
-                        key={`combo-${currentStreak}`}
-                        initial={{ scale: 0.75, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        className="font-mono-num font-extrabold text-xs text-emerald-400"
-                      >
-                        Kombo x{currentStreak}!
-                      </motion.span>
-                    )}
-                  </>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
+              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-900 dark:text-white">
+                {gameplayMode === 'voyage' ? (
+                  <Ship className="w-3.5 h-3.5 text-sky-600 dark:text-sky-300 shrink-0" />
+                ) : (
+                  <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300 shrink-0" />
                 )}
-              </div>
+                <span>
+                  {gameplayMode === 'voyage'
+                    ? 'Bekal Kapal'
+                    : 'Arsenal Buff & Debuff'}
+                </span>
+              </span>
 
               {streakEnabled ? (
-                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                <>
+                  <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-700 dark:text-amber-300 font-mono-num shrink-0">
+                    <AnimatedFlameIcon
+                      active={currentStreak > 0}
+                      className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400"
+                    />
+                    Streak {currentStreak}/{streakTarget}
+                  </span>
                   <div
-                    className="grid gap-1 w-full sm:w-44 shrink-0"
+                    className="grid gap-1 w-24 shrink-0"
                     style={{
                       gridTemplateColumns: `repeat(${streakTarget}, minmax(0, 1fr))`,
                     }}
@@ -704,57 +710,56 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                       <div
                         key={i}
                         className={`h-1.5 rounded-full transition-colors ${
-                          i < currentStreak ? 'bg-amber-400' : 'bg-[#0B1120]'
+                          i < currentStreak
+                            ? 'bg-amber-500 dark:bg-amber-400'
+                            : 'bg-slate-200 dark:bg-[#0E1430]'
                         }`}
                       />
                     ))}
                   </div>
-                  <span className="text-[11px] text-slate-300">
-                    {enabledPowerups.length === 1
-                      ? `${getPowerupDisplaySpec(enabledPowerups[0], gameplayMode).name} tiap ${streakTarget} benar`
-                      : `Raih item tiap ${streakTarget} jawaban benar`}
-                    {milestoneDropsEnabled &&
+                  {currentStreak >= 2 && (
+                    <span className="font-mono-num font-extrabold text-xs text-emerald-600 dark:text-emerald-400">
+                      Kombo x{currentStreak}!
+                    </span>
+                  )}
+                  {milestoneDropsEnabled &&
                     enabledPowerups.some(
                       (id) => getPowerupDisplaySpec(id, gameplayMode).kind === 'debuff'
                     ) &&
-                    milestones.length > 0
-                      ? ` · Drop Debuff di soal #${milestones.join(', #')}`
-                      : ''}
-                    {gameplayMode === 'voyage' ? ' · Hadiah pulau' : ''}
-                  </span>
-                </div>
+                    milestones.length > 0 && (
+                      <span className="hidden md:inline text-[11px] text-slate-500 dark:text-slate-400">
+                        · Drop #{milestones.join(', #')}
+                      </span>
+                    )}
+                </>
               ) : (
-                <div className="text-[11px] text-slate-300 font-medium">
-                  Item aktif:{' '}
-                  <span className="text-amber-300 font-bold">
-                    {enabledPowerups
-                      .map((id) => getPowerupDisplaySpec(id, gameplayMode).name)
-                      .join(', ')}
-                  </span>
-                </div>
+                <span className="text-[11px] text-slate-600 dark:text-slate-300">
+                  {enabledPowerups
+                    .map((id) => getPowerupDisplaySpec(id, gameplayMode).name)
+                    .join(', ')}
+                </span>
               )}
             </div>
 
-            {/* Status Siap Pakai */}
-            <div className="flex items-center gap-2 shrink-0 text-xs font-bold">
+            <div className="flex items-center gap-2 shrink-0 text-[11px] font-bold">
               {(() => {
                 const readyCount = powerupInventory.filter(Boolean).length;
                 if (readyCount === 0) {
                   return (
-                    <span className="text-slate-400">
+                    <span className="text-slate-500 dark:text-slate-400">
                       0/2 Slot Terisi
                     </span>
                   );
                 }
                 if (powerupUsedThisQuestion) {
                   return (
-                    <span className="text-slate-300 bg-[#0B1120] border border-[#23304C] rounded-lg px-2.5 py-1">
-                      1 item sudah dipakai di soal ini
+                    <span className="text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-lg px-2 py-0.5">
+                      1 item dipakai di soal ini
                     </span>
                   );
                 }
                 return (
-                  <span className="text-amber-200 bg-amber-400/15 border border-amber-400/45 rounded-lg px-2.5 py-1 font-mono-num">
+                  <span className="text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-400/15 border border-amber-300 dark:border-amber-400/45 rounded-lg px-2 py-0.5 font-mono-num">
                     {readyCount} Item Siap Dipakai!
                   </span>
                 );
@@ -762,8 +767,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             </div>
           </div>
 
-          {/* 2 Kartu Slot Taktis Buff & Debuff */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {[0, 1].map((slotIdx) => {
               const itemId = powerupInventory[slotIdx];
               const spec = itemId
@@ -773,21 +777,19 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                 return (
                   <div
                     key={slotIdx}
-                    className="rounded-xl border border-dashed border-[#2B3D63] bg-[#0B1120]/70 px-3 py-2 flex items-center gap-3 min-h-[56px]"
+                    className="rounded-xl border border-dashed border-slate-300 dark:border-[#2B3D63] bg-slate-50 dark:bg-[#0E1430]/70 px-3 py-2 flex items-center gap-2.5 min-h-[48px]"
                   >
-                    <div className="w-10 h-10 rounded-xl bg-[#131C31] border border-[#23304C] text-slate-500 font-mono-num font-extrabold text-sm flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] text-slate-400 dark:text-slate-500 font-mono-num font-extrabold text-xs flex items-center justify-center shrink-0">
                       {slotIdx + 1}
                     </div>
                     <div className="min-w-0 text-left">
-                      <div className="text-xs font-bold text-slate-300">
+                      <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
                         {gameplayMode === 'voyage'
                           ? `Peti Bekal #${slotIdx + 1} Kosong`
                           : `Slot Item #${slotIdx + 1} Kosong`}
                       </div>
-                      <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
-                        {gameplayMode === 'voyage'
-                          ? `Jawab ${streakTarget}x beruntun atau berlabuh di pulau untuk dapat Buff/Debuff.`
-                          : `Raih streak ${streakTarget}x benar untuk mengisi slot ini.`}
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight truncate">
+                        Streak {streakTarget}x benar untuk mengisi slot
                       </p>
                     </div>
                   </div>
@@ -800,19 +802,19 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
               const isDouble = itemId === 'DOUBLE_SCORE';
               const cardBorderSurface = isBuff
                 ? isDouble
-                  ? 'border-amber-400/70 bg-gradient-to-br from-amber-500/15 via-[#0E182E] to-[#0B1120]'
-                  : 'border-emerald-400/65 bg-gradient-to-br from-emerald-500/15 via-[#0E182E] to-[#0B1120]'
-                : 'border-rose-400/70 bg-gradient-to-br from-rose-500/15 via-[#17122B] to-[#0B1120]';
+                  ? 'border-amber-400 dark:border-amber-400/70 bg-amber-50/70 dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-[#0E182E] dark:to-[#0B1120]'
+                  : 'border-emerald-400 dark:border-emerald-400/65 bg-emerald-50/70 dark:bg-gradient-to-br dark:from-emerald-500/15 dark:via-[#0E182E] dark:to-[#0B1120]'
+                : 'border-rose-400 dark:border-rose-400/70 bg-rose-50/70 dark:bg-gradient-to-br dark:from-rose-500/15 dark:via-[#17122B] dark:to-[#0B1120]';
               const medallionStyle = isBuff
                 ? isDouble
-                  ? 'bg-amber-400/20 border-amber-400/50'
-                  : 'bg-emerald-400/20 border-emerald-400/50'
-                : 'bg-rose-400/20 border-rose-400/50';
+                  ? 'bg-amber-100 dark:bg-amber-400/20 border-amber-300 dark:border-amber-400/50'
+                  : 'bg-emerald-100 dark:bg-emerald-400/20 border-emerald-300 dark:border-emerald-400/50'
+                : 'bg-rose-100 dark:bg-rose-400/20 border-rose-300 dark:border-rose-400/50';
               const kindBadgeStyle = isBuff
                 ? isDouble
-                  ? 'text-amber-300'
-                  : 'text-emerald-300'
-                : 'text-rose-300';
+                  ? 'text-amber-700 dark:text-amber-300'
+                  : 'text-emerald-700 dark:text-emerald-300'
+                : 'text-rose-700 dark:text-rose-300';
 
               return (
                 <motion.div
@@ -820,42 +822,38 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                   initial={{ scale: 0.94, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                  className={`rounded-xl border-2 ${cardBorderSurface} p-3 sm:p-3.5 flex items-center justify-between gap-3 shadow-md`}
+                  className={`rounded-xl border ${cardBorderSurface} p-2.5 flex items-center justify-between gap-2.5 shadow-sm`}
                 >
-                  <div className="flex items-start gap-3 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <div
-                      className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${medallionStyle}`}
+                      className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${medallionStyle}`}
                     >
                       <PowerupIcon
                         id={itemId}
                         gameplayMode={gameplayMode}
-                        className="w-5 h-5"
+                        className="w-4 h-4"
                       />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-sm font-extrabold text-white leading-tight">
+                      <div className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white leading-tight truncate">
                         {spec.name}
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-1 text-[11px] sm:text-xs leading-snug">
+                      <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] leading-snug">
                         <span className={`font-bold ${kindBadgeStyle}`}>
-                          {isBuff
-                            ? gameplayMode === 'voyage'
-                              ? 'Buff Kapal'
-                              : 'Buff'
-                            : gameplayMode === 'voyage'
-                              ? 'Debuff Bajak Laut'
-                              : 'Debuff'}
+                          {isBuff ? 'Buff' : 'Debuff'}
                         </span>
-                        <span className="text-slate-500" aria-hidden="true">
+                        <span className="text-slate-400" aria-hidden="true">
                           ·
                         </span>
-                        <span className="text-slate-300">{spec.shortEffect}</span>
+                        <span className="text-slate-600 dark:text-slate-300 truncate">
+                          {spec.shortEffect}
+                        </span>
                       </div>
                       {!isBuff && (
-                        <div className="mt-1 text-[11px] font-semibold text-rose-200/90 truncate">
+                        <div className="text-[10px] font-semibold text-rose-700 dark:text-rose-200/90 truncate">
                           {sabotageTarget
-                            ? `Target: ${sabotageTarget.name} (${sabotageTarget.score} poin)`
-                            : 'Mode Solo: +100 poin bonus'}
+                            ? `Target: ${sabotageTarget.name}`
+                            : 'Mode Solo: +100 poin'}
                         </div>
                       )}
                     </div>
@@ -866,10 +864,10 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                     disabled={disabled}
                     title={spec.desc}
                     onClick={() => onActivatePowerup(slotIdx)}
-                    className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                    className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                       isBuff
                         ? 'arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950'
-                        : 'arcade-btn bg-rose-400 hover:bg-rose-300 text-slate-950'
+                        : 'arcade-btn bg-rose-500 hover:bg-rose-400 text-white'
                     }`}
                   >
                     {spec.actionLabel}
@@ -887,69 +885,64 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         initial={{ opacity: 0, y: 8, scale: 0.99 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-        className={`relative bg-[#131C31] border border-[#23304C] rounded-2xl shadow-xl overflow-hidden ${
-          compactMode ? 'p-4 sm:p-5' : 'p-4 sm:p-6'
+        className={`relative bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl shadow-lg dark:shadow-2xl overflow-hidden ${
+          compactMode ? 'p-4' : 'p-4 sm:p-6'
         } ${
           gamificationEnabled && tornadoCountdown > 0
-            ? 'tornado-storm-active border-fuchsia-400/60'
+            ? 'tornado-storm-active border-fuchsia-400/70'
             : ''
         }`}
       >
-        {/* Status Buff Aktif Menonjol di Dalam Kartu Soal */}
         {gamificationEnabled &&
           (doubleScoreActive || immuneQuestionsRemaining > 0) && (
             <div
               data-testid="active-buffs-banner"
-              className="mb-4 flex flex-wrap items-center gap-2.5"
+              className="mb-3 flex flex-wrap items-center gap-2"
             >
               {doubleScoreActive && (
-                <div className="inline-flex items-center gap-2 rounded-xl bg-amber-400/15 border border-amber-400/50 px-3 py-1.5 text-xs font-extrabold text-amber-200">
-                  <Zap className="w-4 h-4 text-amber-300 shrink-0" />
+                <div className="inline-flex items-center gap-1.5 rounded-xl bg-amber-100 dark:bg-amber-400/15 border border-amber-300 dark:border-amber-400/50 px-3 py-1 text-xs font-extrabold text-amber-800 dark:text-amber-200">
+                  <Zap className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300 shrink-0" />
                   <span>
                     {gameplayMode === 'voyage'
-                      ? 'Layar Emas 2x Aktif — Poin berlayar soal ini digandakan!'
+                      ? 'Layar Emas 2x Aktif — Poin digandakan!'
                       : 'Skor 2x Aktif — Poin soal ini digandakan!'}
                   </span>
                 </div>
               )}
               {immuneQuestionsRemaining > 0 && (
-                <div className="inline-flex items-center gap-2 rounded-xl bg-emerald-400/15 border border-emerald-400/50 px-3 py-1.5 text-xs font-extrabold text-emerald-200">
-                  <Shield className="w-4 h-4 text-emerald-300 shrink-0" />
+                <div className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-400/15 border border-emerald-300 dark:border-emerald-400/50 px-3 py-1 text-xs font-extrabold text-emerald-800 dark:text-emerald-200">
+                  <Shield className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-300 shrink-0" />
                   <span>
                     {gameplayMode === 'voyage'
-                      ? `Lambung Baja Aktif — Kebal serangan lawan (${immuneQuestionsRemaining} soal)`
-                      : `Perisai Aktif — Kebal Debuff lawan (${immuneQuestionsRemaining} soal)`}
+                      ? `Lambung Baja Aktif (${immuneQuestionsRemaining} soal)`
+                      : `Perisai Aktif (${immuneQuestionsRemaining} soal)`}
                   </span>
                 </div>
               )}
             </div>
           )}
 
-        {/* Banner Gangguan Puting Beliung (Tornado Debuff) */}
         {gamificationEnabled && tornadoCountdown > 0 && (
           <div
             role="alert"
-            className="mb-4 rounded-xl bg-fuchsia-500/15 border border-fuchsia-400/45 px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-fuchsia-200"
+            className="mb-3 rounded-xl bg-fuchsia-100 dark:bg-fuchsia-500/15 border border-fuchsia-300 dark:border-fuchsia-400/45 px-4 py-2 flex items-center justify-between gap-2 text-xs text-fuchsia-900 dark:text-fuchsia-200"
           >
             <div className="flex items-center gap-2 font-bold min-w-0">
-              <Tornado className="w-4 h-4 text-fuchsia-300 shrink-0 animate-spin" />
+              <Tornado className="w-4 h-4 text-fuchsia-600 dark:text-fuchsia-300 shrink-0 animate-spin" />
               <span className="truncate">
-                {gameplayMode === 'voyage'
-                  ? `Puting Beliung Samudra dari ${tornadoAttackerName || 'kapal lawan'}! Dek terguncang & kompas opsi teracak!`
-                  : `Badai Puting Beliung dari ${tornadoAttackerName || 'lawan'}! Layar terguncang & opsi teracak!`}
+                Badai Puting Beliung dari {tornadoAttackerName || 'lawan'}! Layar terguncang &amp; opsi teracak!
               </span>
             </div>
-            <span className="font-mono-num font-extrabold text-fuchsia-300 shrink-0">
+            <span className="font-mono-num font-extrabold text-fuchsia-700 dark:text-fuchsia-300 shrink-0">
               {tornadoCountdown}d
             </span>
           </div>
         )}
 
-        {/* Overlay Beku (Freeze Debuff) */}
         {gamificationEnabled && isFrozen && (
           <div
             role="alert"
-            className="absolute inset-0 z-30 bg-sky-950/95 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 border border-sky-400/40 rounded-2xl"
+            className="absolute inset-0 z-30 bg-sky-900/95 dark:bg-sky-950/95 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 border border-sky-400/40 rounded-2xl"
           >
             <div className="w-14 h-14 rounded-2xl bg-sky-400/20 text-sky-300 flex items-center justify-center mb-3 animate-bounce">
               {gameplayMode === 'voyage' ? (
@@ -958,16 +951,13 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                 <Snowflake className="w-8 h-8" />
               )}
             </div>
-            <h3 className="text-xl sm:text-2xl font-extrabold text-sky-200 mb-1">
+            <h3 className="font-display text-xl sm:text-2xl font-extrabold text-sky-100 mb-1">
               {gameplayMode === 'voyage'
                 ? 'Kapal Tertahan Jangkar Es!'
                 : 'Layarmu Dibekukan!'}
             </h3>
             <p className="text-xs sm:text-sm text-sky-100/90 max-w-sm mb-3">
-              {freezeAttackerName || 'Pemain lain'}{' '}
-              {gameplayMode === 'voyage'
-                ? 'melempar Jangkar Es ke kapalmu! Timer dijeda hingga es mencair.'
-                : 'mengirim serangan es! Timer dijeda sementara hingga es mencair.'}
+              {freezeAttackerName || 'Pemain lain'} mengirim serangan es! Timer dijeda sementara hingga es mencair.
             </p>
             <div className="bg-sky-300 text-slate-950 font-extrabold px-4 py-1.5 rounded-lg text-xs sm:text-sm font-mono-num">
               Mencair dalam {Math.max(0, freezeCountdown)} detik...
@@ -975,26 +965,26 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5 text-xs text-slate-500 dark:text-slate-400">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="sm:hidden">{typeLabelMap[question.type]}</span>
+            <span className="sm:hidden font-semibold">{typeLabelMap[question.type]}</span>
             {isBlitz && (
               <span
                 data-testid="blitz-round-banner"
-                className="inline-flex items-center gap-1 rounded-lg bg-sky-500/20 border border-sky-400/50 px-2.5 py-0.5 text-[11px] font-extrabold text-sky-200"
+                className="inline-flex items-center gap-1 rounded-lg bg-sky-100 dark:bg-sky-500/20 border border-sky-300 dark:border-sky-400/50 px-2.5 py-0.5 text-[11px] font-extrabold text-sky-800 dark:text-sky-200"
               >
-                <Zap className="w-3.5 h-3.5 text-sky-300" />
+                <Zap className="w-3.5 h-3.5 text-sky-600 dark:text-sky-300" />
                 RONDE BLITZ · POIN 2X · WAKTU KILAT
               </span>
             )}
             {isWagerRound && wagerLockedAmount !== null && (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-amber-400/20 border border-amber-400/50 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-200 font-mono-num">
-                <Coins className="w-3.5 h-3.5 text-amber-300" />
+              <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 dark:bg-amber-400/20 border border-amber-300 dark:border-amber-400/50 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800 dark:text-amber-200 font-mono-num">
+                <Coins className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
                 Taruhan Terkunci: {wagerLockedAmount} poin
               </span>
             )}
             {!feedback && !awaitingWagerPick && question.type !== 'TEXT' && question.type !== 'ORDER' && question.type !== 'MATCH' && (
-              <span className="hidden sm:inline text-[11px] text-slate-500">
+              <span className="hidden sm:inline text-[11px] text-slate-400 dark:text-slate-500">
                 {question.type === 'MS'
                   ? 'Pintasan keyboard: 1–4 / A–D pilih opsi, Enter kirim'
                   : `Pintasan keyboard: tekan 1–${question.type === 'TF' ? '2 / A–B' : '4 / A–D'}`}
@@ -1011,9 +1001,9 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                 playPopClickFx();
                 onUseHint();
               }}
-              className="arcade-btn min-h-[36px] px-3 py-1 rounded-lg bg-[#0B1120] hover:bg-slate-800 border border-amber-400/45 text-xs font-bold text-amber-200 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="arcade-btn min-h-[34px] px-3 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-amber-300 dark:border-amber-400/45 text-xs font-bold text-amber-800 dark:text-amber-200 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              <Lightbulb className="w-3.5 h-3.5 text-amber-300" />
+              <Lightbulb className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
               <span>
                 {revealedHint
                   ? 'Petunjuk Dibuka'
@@ -1023,22 +1013,22 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           )}
         </div>
 
-        {/* Kartu Pilihan Taruhan Poin Sebelum Soal Dibuka */}
+        {/* Kartu Pilihan Taruhan Poin */}
         {awaitingWagerPick && onSelectWager && (
           <div
             data-testid="wager-picker-card"
-            className="mb-5 rounded-2xl border-2 border-amber-400/60 bg-gradient-to-br from-amber-500/15 via-[#131C31] to-[#0B1120] p-4 sm:p-5 space-y-3"
+            className="mb-4 rounded-2xl border-2 border-amber-400 dark:border-amber-400/60 bg-amber-50/70 dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-[#131A3A] dark:to-[#0E1430] p-4 space-y-3"
           >
             <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-400/50 text-amber-300 flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-400/20 border border-amber-300 dark:border-amber-400/50 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
                 <Coins className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm sm:text-base font-extrabold text-white">
+                <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
                   Ronde Taruhan Poin Nusantara!
                 </h3>
-                <p className="text-xs text-slate-300">
-                  Pilih jumlah poin yang ingin dipertaruhkan sebelum timer soal #{questionIndex + 1} berjalan. Jawaban benar menambah taruhanmu; salah mengurangi taruhan!
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  Pilih poin yang dipertaruhkan sebelum timer soal #{questionIndex + 1} berjalan. Benar menambah taruhan; salah mengurangi taruhan!
                 </p>
               </div>
             </div>
@@ -1048,10 +1038,10 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                   key={opt.pct}
                   type="button"
                   onClick={() => onSelectWager(opt.amount)}
-                  className="arcade-btn min-h-[52px] rounded-xl bg-[#0B1120] hover:bg-amber-400/15 border border-[#23304C] hover:border-amber-400 px-3 py-2.5 text-center cursor-pointer"
+                  className="arcade-btn min-h-[48px] rounded-xl bg-white hover:bg-amber-100/80 dark:bg-[#0E1430] dark:hover:bg-amber-400/15 border border-slate-200 dark:border-[#253059] hover:border-amber-400 px-3 py-2 text-center cursor-pointer"
                 >
-                  <div className="text-xs font-bold text-slate-200">{opt.label}</div>
-                  <div className="text-sm font-mono-num font-extrabold text-amber-300 mt-0.5">
+                  <div className="text-xs font-bold text-slate-700 dark:text-slate-200">{opt.label}</div>
+                  <div className="text-sm font-mono-num font-extrabold text-amber-700 dark:text-amber-300 mt-0.5">
                     {opt.amount} poin
                   </div>
                 </button>
@@ -1061,7 +1051,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         )}
 
         <h2
-          className={`font-bold leading-snug text-white ${
+          className={`font-display font-bold leading-snug text-slate-900 dark:text-white ${
             compactMode
               ? 'text-base sm:text-xl mb-3'
               : 'text-lg sm:text-2xl mb-4'
@@ -1073,16 +1063,15 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         {revealedHint && !awaitingWagerPick && (
           <div
             data-testid="revealed-hint-box"
-            className="mb-4 rounded-xl bg-amber-400/10 border border-amber-400/45 px-4 py-3 flex items-start gap-2.5 text-xs sm:text-sm text-amber-100"
+            className="mb-3.5 rounded-xl bg-amber-50 dark:bg-amber-400/10 border border-amber-300 dark:border-amber-400/45 px-4 py-2.5 flex items-start gap-2.5 text-xs sm:text-sm text-amber-900 dark:text-amber-100"
           >
-            <Lightbulb className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+            <Lightbulb className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
             <span>{revealedHint}</span>
           </div>
         )}
 
-        {/* Opsional Gambar Pendukung Soal + Klik untuk Perbesar */}
         {safeImgUrl && !awaitingWagerPick && (
-          <div className="mb-5">
+          <div className="mb-4">
             {!imgError ? (
               <button
                 type="button"
@@ -1091,22 +1080,22 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                   setImageZoomOpen(true);
                 }}
                 aria-label="Perbesar ilustrasi soal"
-                className="group relative w-full rounded-xl overflow-hidden border border-[#23304C] hover:border-sky-400/60 bg-[#0B1120] max-h-60 flex items-center justify-center cursor-zoom-in transition"
+                className="group relative w-full rounded-xl overflow-hidden border border-slate-200 dark:border-[#253059] hover:border-emerald-500/60 dark:hover:border-sky-400/60 bg-slate-50 dark:bg-[#0E1430] max-h-52 flex items-center justify-center cursor-zoom-in transition"
               >
                 <img
                   src={safeImgUrl}
                   alt={`Ilustrasi soal ${questionIndex + 1}`}
                   referrerPolicy="no-referrer"
                   onError={() => setImgError(true)}
-                  className="max-h-60 w-auto object-contain mx-auto"
+                  className="max-h-52 w-auto object-contain mx-auto"
                 />
-                <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg bg-slate-950/85 border border-slate-700/80 px-2.5 py-1 text-[11px] font-semibold text-slate-200 group-hover:text-sky-300">
+                <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg bg-white/90 dark:bg-slate-950/85 border border-slate-200 dark:border-slate-700/80 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
                   <ZoomIn className="w-3.5 h-3.5" /> Perbesar
                 </span>
               </button>
             ) : (
-              <div className="rounded-xl border border-dashed border-[#23304C] bg-[#0B1120] p-4 flex items-center justify-center gap-2 text-xs text-slate-400">
-                <ImageOff className="w-4 h-4 text-slate-500" />
+              <div className="rounded-xl border border-dashed border-slate-300 dark:border-[#253059] bg-slate-50 dark:bg-[#0E1430] p-4 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <ImageOff className="w-4 h-4 text-slate-400" />
                 <span>Gambar soal gagal dimuat dari tautan eksternal.</span>
               </div>
             )}
@@ -1115,292 +1104,306 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
 
         {/* Opsi Jawaban */}
         {!awaitingWagerPick && (
-        <div className={`space-y-2 ${glitchShake ? 'glitch-active' : ''}`}>
-          {(question.type === 'MC' || question.type === 'TF') &&
-            optionOrder.map((origIdx, dispIdx) => {
-              const optText = question.options?.[origIdx] ?? '';
-              const isEliminated = eliminatedIndices.includes(origIdx);
-              const isLocked = Boolean(feedback) || isFrozen || isEliminated;
-              const isCorrectChoice = origIdx === question.answer;
-              const isSelectedChoice = origIdx === selectedSingleIndex;
+          <div className={glitchShake ? 'glitch-active' : ''}>
+            {(question.type === 'MC' || question.type === 'TF') && (
+              <div
+                data-testid="options-grid-2x2"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+              >
+                {optionOrder.map((origIdx, dispIdx) => {
+                  const optText = question.options?.[origIdx] ?? '';
+                  const isEliminated = eliminatedIndices.includes(origIdx);
+                  const isLocked = Boolean(feedback) || isFrozen || isEliminated;
+                  const isCorrectChoice = origIdx === question.answer;
+                  const isSelectedChoice = origIdx === selectedSingleIndex;
 
-              let btnClass =
-                'arcade-btn bg-[#0B1120] hover:bg-slate-800/90 border-[#23304C] text-slate-100';
-              if (feedback) {
-                if (isCorrectChoice) {
-                  btnClass =
-                    'bg-emerald-500 border-emerald-300 text-slate-950 font-extrabold';
-                } else if (isSelectedChoice && !feedback.isCorrect) {
-                  btnClass = 'bg-rose-600 border-rose-400 text-white';
-                } else {
-                  btnClass =
-                    'bg-[#0B1120] border-[#23304C] text-slate-400 opacity-40';
-                }
-              } else if (isEliminated) {
-                btnClass =
-                  'bg-[#0B1120] border-[#23304C] text-slate-500 opacity-25 line-through';
-              }
+                  let btnClass =
+                    'arcade-btn bg-slate-50 hover:bg-emerald-50/80 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border-slate-200 hover:border-emerald-500/60 dark:border-[#253059] dark:hover:border-sky-400/60 text-slate-900 dark:text-slate-100';
+                  let badgeClass =
+                    'bg-white dark:bg-[#131A3A] text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-[#253059]';
 
-              return (
-                <button
-                  key={`${questionIndex}-${origIdx}`}
-                  type="button"
-                  disabled={isLocked}
-                  onClick={() => onSelectSingle(origIdx)}
-                  className={`w-full text-left px-4 py-3 rounded-xl border font-semibold text-sm sm:text-base flex items-center gap-3.5 min-h-[48px] cursor-pointer disabled:cursor-default ${btnClass}`}
-                >
-                  <span
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center font-extrabold text-xs shrink-0 ${
-                      feedback && isCorrectChoice
-                        ? 'bg-slate-950/20 text-slate-950'
-                        : 'bg-[#131C31] text-slate-300 border border-[#23304C]'
-                    }`}
-                  >
-                    {letters[dispIdx]}
-                  </span>
-                  <span className="flex-1">{optText}</span>
-                </button>
-              );
-            })}
-
-          {question.type === 'MS' &&
-            optionOrder.map((origIdx, dispIdx) => {
-              const optText = question.options?.[origIdx] ?? '';
-              const isEliminated = eliminatedIndices.includes(origIdx);
-              const isSelected = selectedMultipleIndices.includes(origIdx);
-              const isCorrectChoice = correctIndices.includes(origIdx);
-              const isLocked = Boolean(feedback) || isFrozen || isEliminated;
-
-              let btnClass =
-                'arcade-btn bg-[#0B1120] hover:bg-slate-800/80 border-[#23304C] text-slate-100';
-              if (feedback) {
-                if (isCorrectChoice) {
-                  btnClass =
-                    'bg-emerald-500 border-emerald-300 text-slate-950 font-extrabold';
-                } else if (isSelected) {
-                  btnClass = 'bg-rose-600 border-rose-400 text-white';
-                } else {
-                  btnClass =
-                    'bg-[#0B1120] border-[#23304C] text-slate-400 opacity-40';
-                }
-              } else if (isEliminated) {
-                btnClass =
-                  'bg-[#0B1120] border-[#23304C] text-slate-500 opacity-25 line-through';
-              } else if (isSelected) {
-                btnClass = 'arcade-btn bg-amber-400/15 border-amber-400 text-white';
-              }
-
-              return (
-                <button
-                  key={`${questionIndex}-${origIdx}`}
-                  type="button"
-                  disabled={isLocked}
-                  onClick={() => {
-                    playPopClickFx();
-                    onToggleMultiple(origIdx);
-                  }}
-                  aria-pressed={isSelected}
-                  className={`w-full text-left p-4 rounded-xl border font-semibold text-sm sm:text-base flex items-center justify-between gap-3.5 min-h-[52px] cursor-pointer disabled:cursor-default ${btnClass}`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-7 h-7 rounded-lg bg-[#131C31] text-slate-300 border border-[#23304C] flex items-center justify-center font-extrabold text-xs shrink-0">
-                      {letters[dispIdx]}
-                    </span>
-                    <span>{optText}</span>
-                  </div>
-                  <span
-                    className={`w-6 h-6 rounded border flex items-center justify-center shrink-0 ${
-                      isSelected
-                        ? 'bg-amber-400 border-amber-400 text-slate-950'
-                        : 'border-slate-600'
-                    }`}
-                  >
-                    {isSelected && <Check className="w-4 h-4 stroke-[3]" />}
-                  </span>
-                </button>
-              );
-            })}
-
-          {question.type === 'TEXT' && (
-            <div>
-              <label htmlFor="text-answer-input" className="sr-only">
-                Jawaban singkat
-              </label>
-              <input
-                ref={textInputRef}
-                id="text-answer-input"
-                type="text"
-                value={textAnswer}
-                disabled={Boolean(feedback) || isFrozen}
-                onChange={(e) => onTextAnswerChange(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !feedback) onSubmitComplex();
-                }}
-                placeholder="Ketik jawabanmu di sini..."
-                autoComplete="off"
-                className="w-full px-4 py-3.5 rounded-xl bg-white text-slate-950 font-bold text-base sm:text-lg placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400 disabled:bg-slate-200"
-              />
-            </div>
-          )}
-          {question.type === 'ORDER' && (
-            <div data-testid="order-question-list" className="space-y-2.5">
-              <p className="text-xs text-slate-400 mb-2">
-                Susun item dari urutan pertama (#1) hingga terakhir menggunakan tombol panah naik/turun.
-              </p>
-              {orderSelection.map((origIdx, pos) => {
-                const label = question.orderItems?.[origIdx] ?? '';
-                const isExactPos = Boolean(feedback) && origIdx === pos;
-                const rowClass = feedback
-                  ? isExactPos
-                    ? 'bg-emerald-500/20 border-emerald-400 text-emerald-100'
-                    : 'bg-rose-500/15 border-rose-400/60 text-rose-100'
-                  : 'bg-[#0B1120] border-[#23304C] text-slate-100';
-
-                return (
-                  <div
-                    key={`${questionIndex}-ord-${origIdx}`}
-                    className={`rounded-xl border p-3 sm:p-3.5 flex items-center justify-between gap-3 ${rowClass}`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-8 h-8 rounded-lg bg-[#131C31] border border-[#23304C] font-mono-num font-extrabold text-xs text-amber-300 flex items-center justify-center shrink-0">
-                        #{pos + 1}
-                      </span>
-                      <span className="font-semibold text-sm sm:text-base">{label}</span>
-                    </div>
-
-                    {!feedback && (
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          disabled={isFrozen || pos === 0}
-                          aria-label={`Naikkan ${label}`}
-                          onClick={() => {
-                            playPopClickFx();
-                            onMoveOrderItem(pos, pos - 1);
-                          }}
-                          className="arcade-btn min-w-[44px] min-h-[44px] rounded-lg bg-[#131C31] hover:bg-slate-800 border border-[#23304C] text-slate-200 flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                        >
-                          <ArrowUp className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isFrozen || pos === orderSelection.length - 1}
-                          aria-label={`Turunkan ${label}`}
-                          onClick={() => {
-                            playPopClickFx();
-                            onMoveOrderItem(pos, pos + 1);
-                          }}
-                          className="arcade-btn min-w-[44px] min-h-[44px] rounded-lg bg-[#131C31] hover:bg-slate-800 border border-[#23304C] text-slate-200 flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                        >
-                          <ArrowDown className="w-4 h-4" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {question.type === 'MATCH' && (
-            <div data-testid="match-question-board" className="space-y-3">
-              <p className="text-xs text-slate-400">
-                Ketuk kartu kiri lalu ketuk kartu kanan pasangannya. Ketuk kartu kiri yang sudah berpasangan untuk mengganti.
-              </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {/* Left Prompts */}
-                <div className="space-y-2">
-                  {(question.matchPairs || []).map((pair, leftIdx) => {
-                    const matchedRightIdx = matchSelection[leftIdx];
-                    const hasMatch = typeof matchedRightIdx === 'number' && matchedRightIdx >= 0;
-                    const isFocused = selectedMatchLeft === leftIdx;
-                    const isCorrectPair =
-                      Boolean(feedback) &&
-                      hasMatch &&
-                      matchedRightIdx === leftIdx;
-
-                    let cardCls =
-                      'arcade-btn bg-[#0B1120] border-[#23304C] text-slate-100 hover:bg-slate-800/80';
-                    if (feedback) {
-                      cardCls = isCorrectPair
-                        ? 'bg-emerald-500/20 border-emerald-400 text-emerald-100'
-                        : 'bg-rose-500/15 border-rose-400/60 text-rose-100';
-                    } else if (isFocused) {
-                      cardCls = 'arcade-btn bg-sky-500/20 border-sky-400 text-white';
-                    } else if (hasMatch) {
-                      cardCls = 'arcade-btn bg-amber-400/15 border-amber-400/70 text-white';
+                  if (feedback) {
+                    if (isCorrectChoice) {
+                      btnClass =
+                        'bg-emerald-500 border-emerald-400 text-white dark:text-slate-950 font-extrabold';
+                      badgeClass =
+                        'bg-white/25 dark:bg-slate-950/20 text-white dark:text-slate-950 border border-transparent';
+                    } else if (isSelectedChoice && !feedback.isCorrect) {
+                      btnClass = 'bg-rose-600 border-rose-500 text-white';
+                      badgeClass = 'bg-white/20 text-white border border-transparent';
+                    } else {
+                      btnClass =
+                        'bg-slate-50 dark:bg-[#0E1430] border-slate-200 dark:border-[#253059] text-slate-400 opacity-45';
                     }
+                  } else if (isEliminated) {
+                    btnClass =
+                      'bg-slate-50 dark:bg-[#0E1430] border-slate-200 dark:border-[#253059] text-slate-400 opacity-30 line-through';
+                  }
 
-                    return (
-                      <button
-                        key={`${questionIndex}-ml-${leftIdx}`}
-                        type="button"
-                        disabled={Boolean(feedback) || isFrozen}
-                        onClick={() => {
-                          playPopClickFx();
-                          setSelectedMatchLeft((prev) => (prev === leftIdx ? null : leftIdx));
-                        }}
-                        className={`w-full text-left p-3.5 rounded-xl border font-semibold text-sm flex items-center justify-between gap-2.5 min-h-[52px] cursor-pointer disabled:cursor-default ${cardCls}`}
+                  return (
+                    <button
+                      key={`${questionIndex}-${origIdx}`}
+                      type="button"
+                      disabled={isLocked}
+                      onClick={() => onSelectSingle(origIdx)}
+                      className={`w-full text-left px-4 py-3.5 rounded-xl border font-semibold text-sm sm:text-base flex items-center gap-3 min-h-[56px] cursor-pointer disabled:cursor-default ${btnClass}`}
+                    >
+                      <span
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center font-mono-num font-extrabold text-xs shrink-0 ${badgeClass}`}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="w-7 h-7 rounded-lg bg-[#131C31] border border-[#23304C] font-mono-num font-extrabold text-xs text-amber-300 flex items-center justify-center shrink-0">
-                            {leftIdx + 1}
-                          </span>
-                          <span className="truncate">{pair.left}</span>
-                        </div>
-                        {hasMatch && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-[#131C31] border border-[#23304C] px-2 py-0.5 text-[11px] text-amber-200 max-w-[130px] truncate shrink-0">
-                            <Link2 className="w-3 h-3 shrink-0" />
-                            {question.matchPairs?.[matchedRightIdx]?.right}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+                        {letters[dispIdx]}
+                      </span>
+                      <span className="flex-1 leading-snug">{optText}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
-                {/* Right Shuffled Options */}
-                <div className="space-y-2">
-                  {matchRightOrder.map((rightOrigIdx) => {
-                    const rightText = question.matchPairs?.[rightOrigIdx]?.right ?? '';
-                    const pairedLeftIdx = matchSelection.findIndex((r) => r === rightOrigIdx);
-                    const isPaired = pairedLeftIdx >= 0;
+            {question.type === 'MS' && (
+              <div
+                data-testid="options-grid-2x2"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+              >
+                {optionOrder.map((origIdx, dispIdx) => {
+                  const optText = question.options?.[origIdx] ?? '';
+                  const isEliminated = eliminatedIndices.includes(origIdx);
+                  const isSelected = selectedMultipleIndices.includes(origIdx);
+                  const isCorrectChoice = correctIndices.includes(origIdx);
+                  const isLocked = Boolean(feedback) || isFrozen || isEliminated;
 
-                    return (
-                      <button
-                        key={`${questionIndex}-mr-${rightOrigIdx}`}
-                        type="button"
-                        disabled={Boolean(feedback) || isFrozen}
-                        onClick={() => {
-                          if (selectedMatchLeft !== null) {
-                            playPopClickFx();
-                            onAssignMatchPair(selectedMatchLeft, rightOrigIdx);
-                            const nextUnpaired = (question.matchPairs || []).findIndex(
-                              (_, idx) => idx !== selectedMatchLeft && (matchSelection[idx] ?? -1) < 0
-                            );
-                            setSelectedMatchLeft(nextUnpaired >= 0 ? nextUnpaired : null);
-                          }
-                        }}
-                        className={`w-full text-left p-3.5 rounded-xl border font-semibold text-sm flex items-center justify-between gap-2.5 min-h-[52px] cursor-pointer disabled:cursor-default ${
-                          isPaired
-                            ? 'bg-amber-400/15 border-amber-400/70 text-amber-100'
-                            : selectedMatchLeft !== null
-                              ? 'arcade-btn bg-[#0B1120] hover:bg-sky-500/15 border-sky-400/60 text-white'
-                              : 'bg-[#0B1120] border-[#23304C] text-slate-300'
+                  let btnClass =
+                    'arcade-btn bg-slate-50 hover:bg-emerald-50/70 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border-slate-200 dark:border-[#253059] text-slate-900 dark:text-slate-100';
+                  if (feedback) {
+                    if (isCorrectChoice) {
+                      btnClass =
+                        'bg-emerald-500 border-emerald-400 text-white dark:text-slate-950 font-extrabold';
+                    } else if (isSelected) {
+                      btnClass = 'bg-rose-600 border-rose-500 text-white';
+                    } else {
+                      btnClass =
+                        'bg-slate-50 dark:bg-[#0E1430] border-slate-200 dark:border-[#253059] text-slate-400 opacity-45';
+                    }
+                  } else if (isEliminated) {
+                    btnClass =
+                      'bg-slate-50 dark:bg-[#0E1430] border-slate-200 dark:border-[#253059] text-slate-400 opacity-30 line-through';
+                  } else if (isSelected) {
+                    btnClass =
+                      'arcade-btn bg-amber-50 dark:bg-amber-400/15 border-amber-500 dark:border-amber-400 text-slate-900 dark:text-white';
+                  }
+
+                  return (
+                    <button
+                      key={`${questionIndex}-${origIdx}`}
+                      type="button"
+                      disabled={isLocked}
+                      onClick={() => {
+                        playPopClickFx();
+                        onToggleMultiple(origIdx);
+                      }}
+                      aria-pressed={isSelected}
+                      className={`w-full text-left p-3.5 rounded-xl border font-semibold text-sm sm:text-base flex items-center justify-between gap-3 min-h-[56px] cursor-pointer disabled:cursor-default ${btnClass}`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-7 h-7 rounded-lg bg-white dark:bg-[#131A3A] text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-[#253059] flex items-center justify-center font-mono-num font-extrabold text-xs shrink-0">
+                          {letters[dispIdx]}
+                        </span>
+                        <span className="leading-snug">{optText}</span>
+                      </div>
+                      <span
+                        className={`w-6 h-6 rounded border flex items-center justify-center shrink-0 ${
+                          isSelected
+                            ? 'bg-amber-400 border-amber-500 text-slate-950'
+                            : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-transparent'
                         }`}
                       >
-                        <span>{rightText}</span>
-                        <span className="font-mono-num text-xs font-extrabold px-2 py-0.5 rounded bg-[#131C31] border border-[#23304C] text-sky-300 shrink-0">
-                          {isPaired ? `[${pairedLeftIdx + 1}]` : 'Pilih'}
+                        {isSelected && <Check className="w-4 h-4 stroke-[3]" />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {question.type === 'TEXT' && (
+              <div>
+                <label htmlFor="text-answer-input" className="sr-only">
+                  Jawaban singkat
+                </label>
+                <input
+                  ref={textInputRef}
+                  id="text-answer-input"
+                  type="text"
+                  value={textAnswer}
+                  disabled={Boolean(feedback) || isFrozen}
+                  onChange={(e) => onTextAnswerChange(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !feedback) onSubmitComplex();
+                  }}
+                  placeholder="Ketik jawabanmu di sini..."
+                  autoComplete="off"
+                  className="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white font-bold text-base sm:text-lg placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:focus:ring-amber-400 disabled:opacity-60"
+                />
+              </div>
+            )}
+
+            {question.type === 'ORDER' && (
+              <div data-testid="order-question-list" className="space-y-2.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
+                  Susun item dari urutan pertama (#1) hingga terakhir menggunakan tombol panah naik/turun.
+                </p>
+                {orderSelection.map((origIdx, pos) => {
+                  const label = question.orderItems?.[origIdx] ?? '';
+                  const isExactPos = Boolean(feedback) && origIdx === pos;
+                  const rowClass = feedback
+                    ? isExactPos
+                      ? 'bg-emerald-50 dark:bg-emerald-500/20 border-emerald-400 text-emerald-900 dark:text-emerald-100'
+                      : 'bg-rose-50 dark:bg-rose-500/15 border-rose-400/60 text-rose-900 dark:text-rose-100'
+                    : 'bg-slate-50 dark:bg-[#0E1430] border-slate-200 dark:border-[#253059] text-slate-900 dark:text-slate-100';
+
+                  return (
+                    <div
+                      key={`${questionIndex}-ord-${origIdx}`}
+                      className={`rounded-xl border p-3 sm:p-3.5 flex items-center justify-between gap-3 ${rowClass}`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-8 h-8 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] font-mono-num font-extrabold text-xs text-emerald-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                          #{pos + 1}
                         </span>
-                      </button>
-                    );
-                  })}
+                        <span className="font-semibold text-sm sm:text-base">{label}</span>
+                      </div>
+
+                      {!feedback && (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            disabled={isFrozen || pos === 0}
+                            aria-label={`Naikkan ${label}`}
+                            onClick={() => {
+                              playPopClickFx();
+                              onMoveOrderItem(pos, pos - 1);
+                            }}
+                            className="arcade-btn min-w-[40px] min-h-[40px] rounded-lg bg-white hover:bg-slate-100 dark:bg-[#131A3A] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                          >
+                            <ArrowUp className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isFrozen || pos === orderSelection.length - 1}
+                            aria-label={`Turunkan ${label}`}
+                            onClick={() => {
+                              playPopClickFx();
+                              onMoveOrderItem(pos, pos + 1);
+                            }}
+                            className="arcade-btn min-w-[40px] min-h-[40px] rounded-lg bg-white hover:bg-slate-100 dark:bg-[#131A3A] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                          >
+                            <ArrowDown className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {question.type === 'MATCH' && (
+              <div data-testid="match-question-board" className="space-y-3">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Ketuk kartu kiri lalu ketuk kartu kanan pasangannya. Ketuk kartu kiri yang sudah berpasangan untuk mengganti.
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    {(question.matchPairs || []).map((pair, leftIdx) => {
+                      const matchedRightIdx = matchSelection[leftIdx];
+                      const hasMatch = typeof matchedRightIdx === 'number' && matchedRightIdx >= 0;
+                      const isFocused = selectedMatchLeft === leftIdx;
+                      const isCorrectPair =
+                        Boolean(feedback) &&
+                        hasMatch &&
+                        matchedRightIdx === leftIdx;
+
+                      let cardCls =
+                        'arcade-btn bg-slate-50 hover:bg-slate-100 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border-slate-200 dark:border-[#253059] text-slate-900 dark:text-slate-100';
+                      if (feedback) {
+                        cardCls = isCorrectPair
+                          ? 'bg-emerald-50 dark:bg-emerald-500/20 border-emerald-400 text-emerald-900 dark:text-emerald-100'
+                          : 'bg-rose-50 dark:bg-rose-500/15 border-rose-400/60 text-rose-900 dark:text-rose-100';
+                      } else if (isFocused) {
+                        cardCls = 'arcade-btn bg-sky-50 dark:bg-sky-500/20 border-sky-500 dark:border-sky-400 text-slate-900 dark:text-white';
+                      } else if (hasMatch) {
+                        cardCls = 'arcade-btn bg-amber-50 dark:bg-amber-400/15 border-amber-400 text-slate-900 dark:text-white';
+                      }
+
+                      return (
+                        <button
+                          key={`${questionIndex}-ml-${leftIdx}`}
+                          type="button"
+                          disabled={Boolean(feedback) || isFrozen}
+                          onClick={() => {
+                            playPopClickFx();
+                            setSelectedMatchLeft((prev) => (prev === leftIdx ? null : leftIdx));
+                          }}
+                          className={`w-full text-left p-3 rounded-xl border font-semibold text-sm flex items-center justify-between gap-2.5 min-h-[50px] cursor-pointer disabled:cursor-default ${cardCls}`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="w-7 h-7 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] font-mono-num font-extrabold text-xs text-emerald-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                              {leftIdx + 1}
+                            </span>
+                            <span className="truncate">{pair.left}</span>
+                          </div>
+                          {hasMatch && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] px-2 py-0.5 text-[11px] text-amber-700 dark:text-amber-200 max-w-[130px] truncate shrink-0">
+                              <Link2 className="w-3 h-3 shrink-0" />
+                              {question.matchPairs?.[matchedRightIdx]?.right}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="space-y-2">
+                    {matchRightOrder.map((rightOrigIdx) => {
+                      const rightText = question.matchPairs?.[rightOrigIdx]?.right ?? '';
+                      const pairedLeftIdx = matchSelection.findIndex((r) => r === rightOrigIdx);
+                      const isPaired = pairedLeftIdx >= 0;
+
+                      return (
+                        <button
+                          key={`${questionIndex}-mr-${rightOrigIdx}`}
+                          type="button"
+                          disabled={Boolean(feedback) || isFrozen}
+                          onClick={() => {
+                            if (selectedMatchLeft !== null) {
+                              playPopClickFx();
+                              onAssignMatchPair(selectedMatchLeft, rightOrigIdx);
+                              const nextUnpaired = (question.matchPairs || []).findIndex(
+                                (_, idx) => idx !== selectedMatchLeft && (matchSelection[idx] ?? -1) < 0
+                              );
+                              setSelectedMatchLeft(nextUnpaired >= 0 ? nextUnpaired : null);
+                            }
+                          }}
+                          className={`w-full text-left p-3 rounded-xl border font-semibold text-sm flex items-center justify-between gap-2.5 min-h-[50px] cursor-pointer disabled:cursor-default ${
+                            isPaired
+                              ? 'bg-amber-50 dark:bg-amber-400/15 border-amber-400 text-amber-900 dark:text-amber-100'
+                              : selectedMatchLeft !== null
+                                ? 'arcade-btn bg-slate-50 hover:bg-sky-50 dark:bg-[#0E1430] dark:hover:bg-sky-500/15 border-sky-400 text-slate-900 dark:text-white'
+                                : 'bg-slate-50 dark:bg-[#0E1430] border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          <span>{rightText}</span>
+                          <span className="font-mono-num text-xs font-extrabold px-2 py-0.5 rounded bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] text-sky-700 dark:text-sky-300 shrink-0">
+                            {isPaired ? `[${pairedLeftIdx + 1}]` : 'Pilih'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
         )}
 
         {/* Tombol Kirim untuk Multiple Select, Isian Singkat, ORDER & MATCH */}
@@ -1410,7 +1413,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             question.type === 'TEXT' ||
             question.type === 'ORDER' ||
             question.type === 'MATCH') && (
-            <div className="mt-5">
+            <div className="mt-4">
               <button
                 type="button"
                 data-testid="submit-complex-btn"
@@ -1426,25 +1429,25 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                           matchSelection.some((v) => v < 0))
                 }
                 onClick={onSubmitComplex}
-                className="arcade-btn-amber w-full bg-amber-400 hover:bg-amber-300 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-extrabold py-3.5 rounded-xl cursor-pointer disabled:cursor-not-allowed"
+                className="arcade-btn-amber w-full bg-amber-400 hover:bg-amber-300 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 text-slate-950 font-extrabold py-3 rounded-xl cursor-pointer disabled:cursor-not-allowed"
               >
                 Kirim Jawaban
               </button>
             </div>
           )}
 
-        {/* Status Terkunci saat Mode Serentak (Host-Paced) Menunggu Pembahasan Host */}
+        {/* Status Terkunci saat Mode Serentak (Host-Paced) */}
         {hostPaced && feedback && syncPhase === 'question' && (
           <div
             data-testid="host-paced-waiting-card"
-            className="mt-5 rounded-xl bg-sky-500/15 border border-sky-400/50 p-4 flex items-center gap-3 text-xs sm:text-sm text-sky-100"
+            className="mt-4 rounded-xl bg-sky-50 dark:bg-sky-500/15 border border-sky-300 dark:border-sky-400/50 p-4 flex items-center gap-3 text-xs sm:text-sm text-sky-900 dark:text-sky-100"
           >
-            <Hourglass className="w-5 h-5 text-sky-300 shrink-0 animate-pulse" />
+            <Hourglass className="w-5 h-5 text-sky-600 dark:text-sky-300 shrink-0" />
             <div>
-              <div className="font-extrabold text-white">
+              <div className="font-extrabold text-slate-900 dark:text-white">
                 Jawabanmu sudah terkunci!
               </div>
-              <p className="text-xs text-sky-200/90 mt-0.5">
+              <p className="text-xs text-sky-800 dark:text-sky-200/90 mt-0.5">
                 Menunggu Host / Admin membuka pembahasan dan nilai untuk seluruh peserta...
               </p>
             </div>
@@ -1452,7 +1455,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         )}
       </motion.div>
 
-      {/* Popup Feedback & Pembahasan di Tengah Layar */}
+      {/* Popup Feedback & Pembahasan */}
       <AnimatePresence>
         {feedback &&
           !suppressFeedbackPopup &&
@@ -1466,22 +1469,24 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
               aria-modal="true"
               aria-labelledby="feedback-popup-title"
               data-testid="feedback-popup"
-              className="fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"
+              className="fixed inset-0 z-40 bg-slate-900/55 dark:bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"
             >
               <motion.div
                 initial={{ opacity: 0, scale: 0.94, y: 10 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.96, y: 6 }}
                 transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                className={`w-full max-w-lg max-h-[90vh] overflow-y-auto bg-[#131C31] rounded-2xl border shadow-2xl ${
+                className={`w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white dark:bg-[#131A3A] rounded-2xl border shadow-2xl ${
                   feedback.isCorrect
-                    ? 'border-emerald-400/50'
-                    : 'border-rose-400/50'
+                    ? 'border-emerald-400/70'
+                    : 'border-rose-400/70'
                 }`}
               >
                 <div
                   className={`p-5 sm:p-6 ${
-                    feedback.isCorrect ? 'bg-emerald-500/10' : 'bg-rose-500/10'
+                    feedback.isCorrect
+                      ? 'bg-emerald-50/70 dark:bg-emerald-500/10'
+                      : 'bg-rose-50/70 dark:bg-rose-500/10'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-3 mb-2.5">
@@ -1489,8 +1494,8 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                       <div
                         className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
                           feedback.isCorrect
-                            ? 'bg-emerald-400 text-slate-950'
-                            : 'bg-rose-500 text-white'
+                            ? 'bg-emerald-600 dark:bg-emerald-400 text-white dark:text-slate-950'
+                            : 'bg-rose-600 dark:bg-rose-500 text-white'
                         }`}
                       >
                         {feedback.isCorrect ? (
@@ -1501,8 +1506,10 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                       </div>
                       <h3
                         id="feedback-popup-title"
-                        className={`font-extrabold text-sm sm:text-base ${
-                          feedback.isCorrect ? 'text-emerald-300' : 'text-rose-300'
+                        className={`font-display font-extrabold text-sm sm:text-base ${
+                          feedback.isCorrect
+                            ? 'text-emerald-800 dark:text-emerald-300'
+                            : 'text-rose-800 dark:text-rose-300'
                         }`}
                       >
                         {feedback.isCorrect
@@ -1518,23 +1525,22 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                           data-testid="feedback-speed-badge"
                           className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-extrabold border ${
                             feedback.speedBadge.tier === 'lightning'
-                              ? 'bg-amber-400/20 border-amber-400/50 text-amber-200'
+                              ? 'bg-amber-100 dark:bg-amber-400/20 border-amber-300 dark:border-amber-400/50 text-amber-800 dark:text-amber-200'
                               : feedback.speedBadge.tier === 'fast'
-                                ? 'bg-sky-400/20 border-sky-400/45 text-sky-200'
-                                : 'bg-emerald-400/15 border-emerald-400/40 text-emerald-200'
+                                ? 'bg-sky-100 dark:bg-sky-400/20 border-sky-300 dark:border-sky-400/45 text-sky-800 dark:text-sky-200'
+                                : 'bg-emerald-100 dark:bg-emerald-400/15 border-emerald-300 dark:border-emerald-400/40 text-emerald-800 dark:text-emerald-200'
                           }`}
                         >
                           <Zap className="w-3 h-3" />
                           {feedback.speedBadge.label}
                         </span>
                       )}
-                      <span className="font-mono-num font-bold text-xs sm:text-sm text-amber-300">
+                      <span className="font-mono-num font-bold text-xs sm:text-sm text-amber-700 dark:text-amber-300">
                         +{feedback.pointsEarned} poin
                       </span>
                     </div>
                   </div>
 
-                  {/* Ringkasan Mekanik Khusus (Taruhan, Boss Damage, Nyawa Survival) */}
                   {(typeof feedback.wagerDelta === 'number' && feedback.wagerDelta !== 0) ||
                   (feedback.bossDamageDealt && feedback.bossDamageDealt > 0) ||
                   feedback.lostLife ||
@@ -1545,43 +1551,43 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                         <span
                           className={`rounded-lg px-2.5 py-1 border font-mono-num ${
                             feedback.wagerDelta > 0
-                              ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
-                              : 'bg-rose-500/20 border-rose-400/50 text-rose-200'
+                              ? 'bg-emerald-100 dark:bg-emerald-500/20 border-emerald-300 dark:border-emerald-400/50 text-emerald-800 dark:text-emerald-200'
+                              : 'bg-rose-100 dark:bg-rose-500/20 border-rose-300 dark:border-rose-400/50 text-rose-800 dark:text-rose-200'
                           }`}
                         >
                           Taruhan: {feedback.wagerDelta > 0 ? `+${feedback.wagerDelta}` : feedback.wagerDelta} poin
                         </span>
                       )}
                       {feedback.bossDamageDealt && feedback.bossDamageDealt > 0 && (
-                        <span className="rounded-lg px-2.5 py-1 border bg-rose-500/20 border-rose-400/50 text-rose-200 font-mono-num">
+                        <span className="rounded-lg px-2.5 py-1 border bg-rose-100 dark:bg-rose-500/20 border-rose-300 dark:border-rose-400/50 text-rose-800 dark:text-rose-200 font-mono-num">
                           Damage Bos: -{feedback.bossDamageDealt} HP
                           {feedback.bossIsCrit ? ' (CRIT!)' : ''}
                         </span>
                       )}
                       {feedback.lostLife && (
-                        <span className="rounded-lg px-2.5 py-1 border bg-rose-500/20 border-rose-400/50 text-rose-200">
+                        <span className="rounded-lg px-2.5 py-1 border bg-rose-100 dark:bg-rose-500/20 border-rose-300 dark:border-rose-400/50 text-rose-800 dark:text-rose-200">
                           -1 Nyawa Hati
                         </span>
                       )}
                       {feedback.shieldedLife && (
-                        <span className="rounded-lg px-2.5 py-1 border bg-emerald-500/20 border-emerald-400/50 text-emerald-200">
+                        <span className="rounded-lg px-2.5 py-1 border bg-emerald-100 dark:bg-emerald-500/20 border-emerald-300 dark:border-emerald-400/50 text-emerald-800 dark:text-emerald-200">
                           Perisai Menjaga Nyawamu!
                         </span>
                       )}
                       {feedback.healedLife && (
-                        <span className="rounded-lg px-2.5 py-1 border bg-emerald-500/20 border-emerald-400/50 text-emerald-200">
+                        <span className="rounded-lg px-2.5 py-1 border bg-emerald-100 dark:bg-emerald-500/20 border-emerald-300 dark:border-emerald-400/50 text-emerald-800 dark:text-emerald-200">
                           Kombo 4x! +1 Nyawa Hati Pulih
                         </span>
                       )}
                     </div>
                   ) : null}
 
-                  <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
                     {feedback.explanation}
                   </p>
 
                   {hostPaced ? (
-                    <div className="mt-5 rounded-xl bg-[#0B1120] border border-[#23304C] py-3 px-4 text-center text-xs font-bold text-sky-300">
+                    <div className="mt-5 rounded-xl bg-slate-100 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] py-3 px-4 text-center text-xs font-bold text-sky-700 dark:text-sky-300">
                       Menunggu Host melanjutkan ke soal berikutnya...
                     </div>
                   ) : (
@@ -1591,7 +1597,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                         playPopClickFx();
                         onNextQuestion();
                       }}
-                      className="arcade-btn mt-5 w-full bg-white hover:bg-slate-200 text-slate-950 font-extrabold text-sm sm:text-base py-3 rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
+                      className="arcade-btn mt-5 w-full bg-emerald-600 hover:bg-emerald-700 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-950 font-extrabold text-sm sm:text-base py-3 rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <span>
                         {willDockAfterThis && voyageProgress?.dockedIsland
@@ -1621,21 +1627,21 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             aria-modal="true"
             aria-label={`Ilustrasi soal ${questionIndex + 1} diperbesar`}
             onClick={() => setImageZoomOpen(false)}
-            className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-slate-900/80 dark:bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative max-w-4xl w-full bg-[#0B1120] border border-[#23304C] rounded-2xl p-3 sm:p-4 shadow-2xl"
+              className="relative max-w-4xl w-full bg-white dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-2xl p-3 sm:p-4 shadow-2xl"
             >
-              <div className="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-[#23304C]">
-                <span className="text-xs font-bold text-slate-300">
+              <div className="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-200 dark:border-[#253059]">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
                   Ilustrasi Soal {questionIndex + 1} · {question.category}
                 </span>
                 <button
                   type="button"
                   onClick={() => setImageZoomOpen(false)}
                   aria-label="Tutup pratinjau gambar"
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#131C31] hover:bg-slate-800 border border-[#23304C] px-2.5 py-1 text-xs font-bold text-white cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#131A3A] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] px-2.5 py-1 text-xs font-bold text-slate-800 dark:text-white cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" /> Tutup
                 </button>

@@ -8,12 +8,12 @@ import type {
 } from '../quiz/types';
 
 const BIOME_RING_CLASSES: Record<VoyageIslandBiome, string> = {
-  spice: 'border-amber-500/45',
-  coral: 'border-cyan-400/45',
-  volcanic: 'border-rose-400/45',
-  highland: 'border-indigo-400/45',
-  emerald: 'border-emerald-400/45',
-  treasure: 'border-amber-400/75',
+  spice: 'border-amber-300 dark:border-amber-500/45',
+  coral: 'border-cyan-300 dark:border-cyan-400/45',
+  volcanic: 'border-rose-300 dark:border-rose-400/45',
+  highland: 'border-indigo-300 dark:border-indigo-400/45',
+  emerald: 'border-emerald-300 dark:border-emerald-400/45',
+  treasure: 'border-amber-400 dark:border-amber-400/75',
 };
 
 interface VoyageRoadmapProps {
@@ -65,12 +65,12 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
   return (
     <div
       aria-label="Peta Pelayaran Harta Karun"
-      className="bg-[#131C31] border border-[#23304C] rounded-xl p-3.5 sm:px-4 sm:py-3.5 space-y-2.5"
+      className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-xl p-3 sm:px-4 sm:py-3 space-y-2 shadow-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 min-w-0">
-          <Compass className="w-4 h-4 text-sky-400 shrink-0 anim-float-gentle" />
-          <span className="font-bold text-white truncate">
+          <Compass className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0 anim-float-gentle" />
+          <span className="font-bold text-slate-900 dark:text-white truncate">
             {dockedIsland
               ? `Berlabuh di Pulau ${dockedIsland.islandNumber}: ${dockedIsland.name}`
               : nextIsland
@@ -79,10 +79,10 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
           </span>
           {teamName && (
             <>
-              <span className="text-slate-600" aria-hidden="true">
+              <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
                 ·
               </span>
-              <span className="inline-flex items-center gap-1 text-amber-300 font-semibold shrink-0">
+              <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300 font-semibold shrink-0">
                 <Users className="w-3.5 h-3.5" />
                 Tim {teamName}
               </span>
@@ -90,20 +90,20 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2 font-mono-num text-[11px] text-slate-300 shrink-0">
-          <span className="text-sky-300 font-bold">
+        <div className="flex items-center gap-2 font-mono-num text-[11px] text-slate-600 dark:text-slate-300 shrink-0">
+          <span className="text-sky-700 dark:text-sky-300 font-bold">
             Langkah {legStep}/3
           </span>
-          <span className="text-slate-600" aria-hidden="true">
+          <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
             ·
           </span>
           <span>
             Pulau {completedIslands}/{progress.totalIslands}
           </span>
-          <span className="text-slate-600 hidden sm:inline" aria-hidden="true">
+          <span className="text-slate-300 dark:text-slate-600 hidden sm:inline" aria-hidden="true">
             ·
           </span>
-          <span className="hidden sm:inline text-slate-400">
+          <span className="hidden sm:inline text-slate-500 dark:text-slate-400">
             {answeredCount}/{totalQuestions} soal
           </span>
         </div>
@@ -204,7 +204,7 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
                       ? 'bg-emerald-400 border-emerald-200'
                       : isTarget
                         ? 'bg-amber-400 border-amber-100'
-                        : 'bg-[#0B1120] border-sky-400/50'
+                        : 'bg-white dark:bg-[#0E1430] border-sky-500/70 dark:border-sky-400/50'
                   }`}
                 />
               </div>
@@ -327,27 +327,27 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
             const reached = answeredCount >= cp.questionNumber;
             const isCurrentTarget =
               !reached && nextIsland?.islandIndex === cp.islandIndex;
-            const biomeRing = cp.biome ? BIOME_RING_CLASSES[cp.biome] : 'border-[#23304C]';
+            const biomeRing = cp.biome ? BIOME_RING_CLASSES[cp.biome] : 'border-slate-200 dark:border-[#253059]';
             return (
               <div
                 key={cp.islandIndex}
                 title={`Pulau ${cp.islandNumber}: ${cp.name} (Soal #${cp.questionNumber})`}
                 className={`rounded-lg px-2 py-1.5 border text-left transition ${
                   reached
-                    ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
+                    ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-300 dark:border-emerald-400/40 text-emerald-900 dark:text-emerald-200'
                     : isCurrentTarget
-                      ? 'bg-sky-500/15 border-sky-400/45 text-sky-200'
-                      : `bg-[#0B1120] ${biomeRing} text-slate-400`
+                      ? 'bg-sky-50 dark:bg-sky-500/15 border-sky-300 dark:border-sky-400/45 text-sky-900 dark:text-sky-200'
+                      : `bg-slate-50 dark:bg-[#0E1430] ${biomeRing} text-slate-600 dark:text-slate-400`
                 }`}
               >
                 <div className="flex items-center justify-between gap-1 text-[10px] font-mono-num font-bold">
                   <span className="inline-flex items-center gap-1 truncate">
                     {reached ? (
-                      <Flag className="w-3 h-3 text-emerald-400 shrink-0" />
+                      <Flag className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     ) : isCurrentTarget ? (
-                      <Anchor className="w-3 h-3 text-sky-400 shrink-0" />
+                      <Anchor className="w-3 h-3 text-sky-600 dark:text-sky-400 shrink-0" />
                     ) : (
-                      <MapPin className="w-3 h-3 text-slate-500 shrink-0" />
+                      <MapPin className="w-3 h-3 text-slate-400 dark:text-slate-500 shrink-0" />
                     )}
                     P{cp.islandNumber}
                   </span>
@@ -363,10 +363,10 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
       </div>
 
       {/* 3-Step Leg Bar & Rival Ships */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] text-slate-400">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
         <div className="flex items-center gap-1.5">
           <span className="inline-flex items-center gap-1">
-            <Wind className="w-3 h-3 text-sky-400" />
+            <Wind className="w-3 h-3 text-sky-600 dark:text-sky-400" />
             Tahap layar:
           </span>
           {[1, 2, 3].map((step) => (
@@ -374,8 +374,8 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
               key={step}
               className={`px-1.5 py-0.5 rounded font-mono-num font-bold border ${
                 legStep >= step
-                  ? 'bg-sky-400/20 border-sky-400/40 text-sky-200'
-                  : 'bg-[#0B1120] border-[#23304C] text-slate-500'
+                  ? 'bg-sky-100 dark:bg-sky-400/20 border-sky-300 dark:border-sky-400/40 text-sky-800 dark:text-sky-200'
+                  : 'bg-slate-100 dark:bg-[#0E1430] border-slate-200 dark:border-[#253059] text-slate-400 dark:text-slate-500'
               }`}
             >
               {step === 3 ? '3 · Berlabuh' : `${step}`}
@@ -385,9 +385,9 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
 
         {rivalShips.length > 0 && (
           <div className="flex items-center gap-2 truncate">
-            <span className="text-slate-500">Pelaut lain:</span>
+            <span className="text-slate-400 dark:text-slate-500">Pelaut lain:</span>
             {rivalShips.map((r) => (
-              <span key={r.deviceId} className="font-mono-num text-slate-300">
+              <span key={r.deviceId} className="font-mono-num text-slate-700 dark:text-slate-300">
                 {r.name} (#{r.currentQuestion || 1})
               </span>
             ))}

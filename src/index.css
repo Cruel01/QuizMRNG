@@ -1,10 +1,30 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
     --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --bg-canvas: #f8fafc;
+    --bg-surface: #ffffff;
+    --bg-inset: #f1f5f9;
+    --border-hairline: #e2e8f0;
+    --text-ink: #0f172a;
+    --text-muted: #475569;
+    --btn-shadow: rgba(15, 23, 42, 0.14);
+    --btn-shadow-hover: rgba(15, 23, 42, 0.2);
+  }
+
+  .dark {
+    --bg-canvas: #0b0f26;
+    --bg-surface: #131a3a;
+    --bg-inset: #0e1430;
+    --border-hairline: #253059;
+    --text-ink: #f8fafc;
+    --text-muted: #94a3b8;
+    --btn-shadow: rgba(2, 6, 23, 0.48);
+    --btn-shadow-hover: rgba(2, 6, 23, 0.58);
   }
 
   html,
@@ -12,8 +32,9 @@
     overflow-x: hidden;
     max-width: 100%;
     font-family: var(--font-sans);
-    background-color: #0b1120;
-    color: #f1f5f9;
+    background-color: var(--bg-canvas);
+    color: var(--text-ink);
+    transition: background-color 0.2s ease, color 0.2s ease;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -33,22 +54,22 @@
 
 /* Tactile Arcade Pop Button & Option Surfaces */
 .arcade-btn {
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.42);
-  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+  box-shadow: 0 3px 0 var(--btn-shadow);
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.14s cubic-bezier(0.16, 1, 0.3, 1),
     background-color 0.14s ease,
     border-color 0.14s ease;
   touch-action: manipulation;
 }
 
 .arcade-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.48);
+  transform: translateY(-1.5px);
+  box-shadow: 0 5px 0 var(--btn-shadow-hover);
 }
 
 .arcade-btn:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.38);
+  transform: translateY(1.5px);
+  box-shadow: 0 1.5px 0 var(--btn-shadow);
 }
 
 .arcade-btn:disabled {
@@ -56,21 +77,21 @@
 }
 
 .arcade-btn-amber {
-  box-shadow: 0 4px 0 #b45309;
-  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+  box-shadow: 0 3px 0 #b45309;
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.14s cubic-bezier(0.16, 1, 0.3, 1),
     background-color 0.14s ease;
   touch-action: manipulation;
 }
 
 .arcade-btn-amber:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 0 #b45309;
+  transform: translateY(-1.5px);
+  box-shadow: 0 5px 0 #b45309;
 }
 
 .arcade-btn-amber:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 #b45309;
+  transform: translateY(1.5px);
+  box-shadow: 0 1.5px 0 #b45309;
 }
 
 .arcade-btn-amber:disabled {

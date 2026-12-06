@@ -28,7 +28,7 @@ export const PlayerAvatarBadge: React.FC<PlayerAvatarBadgeProps> = ({
   return (
     <span
       title={gameplayMode === 'voyage' ? preset.voyageLabel : preset.label}
-      className={`inline-flex items-center justify-center rounded-lg border shrink-0 bg-[#0B1120] ${preset.badgeBorder} ${sizeCls} ${className}`}
+      className={`inline-flex items-center justify-center rounded-lg border shrink-0 bg-slate-900 dark:bg-[#0E1430] ${preset.badgeBorder} ${sizeCls} ${className}`}
     >
       {gameplayMode === 'voyage' ? (
         <svg viewBox="0 0 28 28" className="w-[78%] h-[78%]" aria-hidden="true">

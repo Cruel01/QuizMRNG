@@ -388,17 +388,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const renderCatalogIcon = (id: PowerupId) => {
     switch (id) {
       case 'DOUBLE_SCORE':
-        return <Zap className="w-4 h-4 text-amber-300 shrink-0" />;
+        return <Zap className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0" />;
       case 'FIFTY_FIFTY':
-        return <Scissors className="w-4 h-4 text-sky-300 shrink-0" />;
+        return <Scissors className="w-4 h-4 text-sky-600 dark:text-sky-300 shrink-0" />;
       case 'SHIELD':
-        return <Shield className="w-4 h-4 text-emerald-300 shrink-0" />;
+        return <Shield className="w-4 h-4 text-emerald-600 dark:text-emerald-300 shrink-0" />;
       case 'FREEZE_LEADER':
-        return <Snowflake className="w-4 h-4 text-cyan-300 shrink-0" />;
+        return <Snowflake className="w-4 h-4 text-cyan-600 dark:text-cyan-300 shrink-0" />;
       case 'GLITCH_SHUFFLE':
-        return <Shuffle className="w-4 h-4 text-fuchsia-300 shrink-0" />;
+        return <Shuffle className="w-4 h-4 text-fuchsia-600 dark:text-fuchsia-300 shrink-0" />;
       case 'TORNADO':
-        return <Tornado className="w-4 h-4 text-rose-300 shrink-0" />;
+        return <Tornado className="w-4 h-4 text-rose-600 dark:text-rose-300 shrink-0" />;
     }
   };
 
@@ -748,21 +748,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   return (
     <section
       aria-label="Dashboard Admin"
-      className="bg-[#131C31] border border-[#23304C] rounded-2xl p-5 sm:p-8 shadow-xl"
+      className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-5 sm:p-8 shadow-sm dark:shadow-xl"
     >
       {/* Header Admin */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#23304C] pb-5 mb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-[#253059] pb-5 mb-5">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            <span className="text-xs font-semibold text-amber-300">
+            <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
               Panel Penyelenggara
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-mono-num font-bold">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-sky-50 dark:bg-sky-500/15 border border-sky-300 dark:border-sky-400/30 text-sky-700 dark:text-sky-300 text-xs font-mono-num font-bold">
               <DoorOpen className="w-3.5 h-3.5" />
               Ruang Aktif: {roomCode ? `#${roomCode}` : 'Umum (Default)'}
             </span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-white">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white font-display">
             Kontrol Sesi &amp; Statistik Kuis
           </h2>
         </div>
@@ -775,7 +775,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               playPopClickFx();
               setProjectorOpen(true);
             }}
-            className="arcade-btn bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-3.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="arcade-btn bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-3.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <Maximize2 className="w-4 h-4" /> Mode Proyektor
           </button>
@@ -785,7 +785,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               playPopClickFx();
               handleExportCsv();
             }}
-            className="arcade-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="arcade-btn bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <FileSpreadsheet className="w-4 h-4" /> Unduh CSV
           </button>
@@ -795,7 +795,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               playPopClickFx();
               onClose();
             }}
-            className="arcade-btn bg-[#0B1120] hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm py-2.5 px-4 rounded-lg border border-[#23304C] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="arcade-btn bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] text-slate-800 dark:text-white font-semibold text-xs sm:text-sm py-2.5 px-4 rounded-lg border border-slate-300 dark:border-[#253059] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <X className="w-4 h-4" /> Tutup
           </button>
@@ -806,7 +806,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       <div
         role="tablist"
         aria-label="Menu Admin"
-        className="flex flex-nowrap overflow-x-auto sm:flex-wrap gap-1.5 p-1 bg-[#0B1120] border border-[#23304C] rounded-xl mb-6"
+        className="flex flex-nowrap overflow-x-auto sm:flex-wrap gap-1.5 p-1 bg-slate-100 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl mb-6"
       >
         {(
           [
@@ -827,10 +827,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               playPopClickFx();
               setActiveTab(tab.id);
             }}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap transition-colors ${
               activeTab === tab.id
-                ? 'bg-amber-400 text-slate-950'
-                : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
+                ? 'bg-amber-400 text-slate-950 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-300 dark:hover:text-white dark:hover:bg-[#19234D]'
             }`}
           >
             {tab.label}
@@ -843,39 +843,41 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="space-y-5">
           {/* LANGKAH 1: KODE RUANGAN (PRIORITAS PERTAMA) */}
           <div
-            className={`bg-[#0B1120] border rounded-xl p-5 transition ${
-              roomConfirmed ? 'border-emerald-500/35' : 'border-sky-400/50'
+            className={`bg-slate-50 dark:bg-[#0E1430] border rounded-xl p-5 transition ${
+              roomConfirmed
+                ? 'border-emerald-400 dark:border-emerald-500/35'
+                : 'border-sky-400 dark:border-sky-400/50'
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-mono-num text-[11px] font-extrabold">
+                <span className="px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-500/20 text-sky-800 dark:text-sky-300 font-mono-num text-[11px] font-extrabold">
                   LANGKAH 1
                 </span>
-                <h3 className="text-base font-bold text-white">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
                   Atur &amp; Konfirmasi Kode Ruangan
                 </h3>
               </div>
 
               {roomConfirmed ? (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
                   <CheckCircle2 className="w-3.5 h-3.5" /> Ruang Terkonfirmasi
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-400/30 text-amber-800 dark:text-amber-300 text-xs font-bold">
                   <AlertCircle className="w-3.5 h-3.5" /> Konfirmasi Ruang Dulu
                 </span>
               )}
             </div>
 
-            <div className="bg-[#131C31] border border-[#23304C] rounded-lg px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-2">
-              <div className="text-xs text-slate-300">
+            <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-lg px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs text-slate-700 dark:text-slate-300">
                 Kamu sedang berada di kode ruang:{' '}
-                <strong className="font-mono-num text-sky-300 text-sm">
+                <strong className="font-mono-num text-sky-700 dark:text-sky-300 text-sm">
                   {roomCode ? `#${roomCode}` : 'UMUM (Default)'}
                 </strong>
                 {sanitizeRoomCode(roomDraft) !== roomCode && (
-                  <span className="ml-2 text-amber-300 font-semibold">
+                  <span className="ml-2 text-amber-700 dark:text-amber-300 font-semibold">
                     (Draf baru: {sanitizeRoomCode(roomDraft) ? `#${sanitizeRoomCode(roomDraft)}` : 'UMUM'} — belum diterapkan)
                   </span>
                 )}
@@ -888,7 +890,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     playPopClickFx();
                     setQrModalOpen(true);
                   }}
-                  className="bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/35 font-bold text-xs px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="bg-amber-50 hover:bg-amber-100 dark:bg-amber-400/15 dark:hover:bg-amber-400/25 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-400/35 font-bold text-xs px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <QrCode className="w-3.5 h-3.5" /> QR Code
                 </button>
@@ -898,19 +900,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     playPopClickFx();
                     handleCopyRoomLink();
                   }}
-                  className="bg-[#0B1120] hover:bg-slate-800 text-slate-200 border border-[#23304C] font-bold text-xs px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-[#253059] font-bold text-xs px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <Copy className="w-3.5 h-3.5" /> Salin Link Ruang
                 </button>
               </div>
             </div>
 
-            <p className="text-xs text-slate-400 mb-3 leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-slate-400 mb-3 leading-relaxed">
               Disarankan membuat kode ruangan sendiri (mis.{' '}
-              <code className="text-amber-300">KELAS8A</code> atau{' '}
-              <code className="text-amber-300">IPA-PAGI</code>) agar bank soal
+              <code className="text-amber-700 dark:text-amber-300 font-semibold">KELAS8A</code> atau{' '}
+              <code className="text-amber-700 dark:text-amber-300 font-semibold">IPA-PAGI</code>) agar bank soal
               dan leaderboard terpisah, atau klik{' '}
-              <strong className="text-slate-200">Buat Kode Acak</strong> untuk
+              <strong className="text-slate-900 dark:text-slate-200">Buat Kode Acak</strong> untuk
               generate default. Kosongkan jika ingin tetap memakai Ruang Umum.
             </p>
 
@@ -922,7 +924,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 onChange={(e) => setRoomDraft(e.target.value.toUpperCase())}
                 placeholder="Ketik kode buatan sendiri (Kosong = Umum)"
                 maxLength={20}
-                className="flex-1 min-w-[200px] px-3.5 py-2.5 rounded-lg bg-[#131C31] border border-[#23304C] text-white font-mono-num font-bold text-xs uppercase focus:outline-none focus:ring-2 focus:ring-sky-400"
+                className="flex-1 min-w-[200px] px-3.5 py-2.5 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white font-mono-num font-bold text-xs uppercase placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 dark:focus:ring-sky-400"
               />
               <button
                 type="button"
@@ -930,7 +932,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   playPopClickFx();
                   handleGenerateRoomCode();
                 }}
-                className="bg-[#131C31] hover:bg-slate-800 text-amber-300 border border-[#23304C] font-bold text-xs px-3.5 py-2.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="bg-white hover:bg-slate-100 dark:bg-[#131A3A] dark:hover:bg-[#19234D] text-amber-700 dark:text-amber-300 border border-slate-300 dark:border-[#253059] font-bold text-xs px-3.5 py-2.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Sparkles className="w-3.5 h-3.5" /> Buat Kode Acak
               </button>
@@ -940,7 +942,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   playPopClickFx();
                   handleConfirmRoomStep();
                 }}
-                className="arcade-btn bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs px-4 py-2.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="arcade-btn bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs px-4 py-2.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Check className="w-3.5 h-3.5" />{' '}
                 {sanitizeRoomCode(roomDraft) !== roomCode
@@ -951,32 +953,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           {/* LANGKAH 2: MODE PELAKSANAAN (TERKUNCI SEBELUM RUANG DIKONFIRMASI) */}
-          <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-5">
+          <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-5">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 font-mono-num text-[11px] font-extrabold">
+                <span className="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-400/20 text-amber-800 dark:text-amber-300 font-mono-num text-[11px] font-extrabold">
                   LANGKAH 2
                 </span>
-                <h3 className="text-base font-bold text-white">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
                   Mode Pelaksanaan (Bebas vs Live Bareng)
                 </h3>
               </div>
               {!roomConfirmed && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300">
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300">
                   <Lock className="w-3.5 h-3.5" /> Selesaikan Langkah 1 dulu
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-400 mb-4 leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-slate-400 mb-4 leading-relaxed">
               Pilih mode di bawah (bisa bebas gonta-ganti antara Mode Bebas &amp; Mode
               Live selama kuis belum dimulai). Tekan{' '}
-              <strong className="text-emerald-300">Mulai Kuis Sekarang</strong>{' '}
+              <strong className="text-emerald-700 dark:text-emerald-300">Mulai Kuis Sekarang</strong>{' '}
               saat konfigurasi siap agar peserta bisa mulai mengerjakan.
             </p>
 
             {!roomConfirmed && (
-              <div className="mb-4 bg-amber-500/10 border border-amber-400/30 rounded-lg px-4 py-2.5 text-xs text-amber-200 flex items-center gap-2">
-                <Lock className="w-4 h-4 text-amber-300 shrink-0" />
+              <div className="mb-4 bg-amber-50 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-400/30 rounded-lg px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2">
+                <Lock className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0" />
                 <span>
                   Atur atau konfirmasi kode ruangan di <strong>Langkah 1</strong>{' '}
                   terlebih dahulu untuk membuka kontrol Mode Pelaksanaan.
@@ -985,10 +987,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             )}
 
             {/* Durasi Sesi Global Cepat sebelum/saat Mulai */}
-            <div className="mb-4 p-3.5 rounded-lg bg-[#131C31] border border-[#23304C] space-y-2.5">
+            <div className="mb-4 p-3.5 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-xs font-bold text-white inline-flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-amber-400" />
+                <div className="text-xs font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                   <span>Durasi Sesi Kuis (Dihitung dari tombol Mulai)</span>
                 </div>
                 {(sessionMode === 'free' || sessionMode === 'live_started') &&
@@ -996,7 +998,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   sessionRemainingSeconds !== undefined && (
                     <span
                       data-testid="admin-session-countdown-badge"
-                      className="px-2.5 py-0.5 rounded bg-amber-400/15 border border-amber-400/35 text-amber-200 font-mono-num text-[11px] font-bold"
+                      className="px-2.5 py-0.5 rounded bg-amber-50 dark:bg-amber-400/15 border border-amber-300 dark:border-amber-400/35 text-amber-800 dark:text-amber-200 font-mono-num text-[11px] font-bold"
                     >
                       Sisa: {formatRemainingTimePhrase(sessionRemainingSeconds)}
                     </span>
@@ -1023,10 +1025,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     }}
                     className={`px-2.5 py-1 rounded text-[11px] font-mono-num font-bold border ${
                       !roomConfirmed
-                        ? 'bg-slate-900 text-slate-600 border-slate-800 cursor-not-allowed'
+                        ? 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-900 dark:text-slate-600 dark:border-slate-800 cursor-not-allowed'
                         : Number(settings.quizDurationMinutes || 0) === preset
-                          ? 'bg-amber-400 text-slate-950 border-amber-300 cursor-pointer'
-                          : 'bg-[#0B1120] text-slate-300 border-[#23304C] hover:text-white cursor-pointer'
+                          ? 'bg-amber-400 text-slate-950 border-amber-400 dark:border-amber-300 cursor-pointer'
+                          : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100 dark:bg-[#0E1430] dark:text-slate-300 dark:border-[#253059] dark:hover:text-white cursor-pointer'
                     }`}
                   >
                     {preset === 0 ? 'Per-Soal' : `${preset}m`}
@@ -1041,7 +1043,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     disabled={!roomConfirmed}
                     value={durationDraft}
                     onChange={(e) => setDurationDraft(e.target.value)}
-                    className="w-14 px-2 py-1 rounded bg-[#0B1120] border border-[#23304C] text-white text-xs font-mono-num font-bold text-center disabled:opacity-50"
+                    className="w-14 px-2 py-1 rounded bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs font-mono-num font-bold text-center disabled:opacity-50"
                   />
                   <button
                     type="button"
@@ -1063,7 +1065,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           : `Timer sesi kuis diatur ke ${val} menit (mulai dihitung saat Admin tekan Mulai).`
                       );
                     }}
-                    className="bg-amber-400 hover:bg-amber-300 disabled:bg-slate-800 disabled:text-slate-600 text-slate-950 font-extrabold text-[11px] px-2.5 py-1 rounded cursor-pointer disabled:cursor-not-allowed"
+                    className="bg-amber-400 hover:bg-amber-300 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-600 text-slate-950 font-extrabold text-[11px] px-2.5 py-1 rounded cursor-pointer disabled:cursor-not-allowed"
                   >
                     Set
                   </button>
@@ -1089,10 +1091,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   !roomConfirmed ||
                   sessionMode === 'ended' ||
                   lockFlags.isFreeLockedOut
-                    ? 'bg-slate-900 text-slate-600 border-slate-800 cursor-not-allowed'
+                    ? 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-900 dark:text-slate-600 dark:border-slate-800 cursor-not-allowed'
                     : sessionMode === 'free_waiting' || sessionMode === 'free'
-                      ? 'bg-emerald-400 text-slate-950 border-emerald-300 cursor-pointer'
-                      : 'bg-[#131C31] text-slate-200 border-[#23304C] hover:bg-slate-800 cursor-pointer'
+                      ? 'bg-emerald-600 text-white border-emerald-500 dark:bg-emerald-400 dark:text-slate-950 dark:border-emerald-300 cursor-pointer'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 dark:bg-[#131A3A] dark:text-slate-200 dark:border-[#253059] dark:hover:bg-[#19234D] cursor-pointer'
                 }`}
               >
                 {!roomConfirmed ? (
@@ -1127,11 +1129,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   !roomConfirmed ||
                   sessionMode === 'ended' ||
                   lockFlags.isLiveLockedOut
-                    ? 'bg-slate-900 text-slate-600 border-slate-800 cursor-not-allowed'
+                    ? 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-900 dark:text-slate-600 dark:border-slate-800 cursor-not-allowed'
                     : sessionMode === 'live_waiting' ||
                         sessionMode === 'live_started'
-                      ? 'bg-amber-400 text-slate-950 border-amber-300 cursor-pointer'
-                      : 'bg-[#131C31] text-slate-200 border-[#23304C] hover:bg-slate-800 cursor-pointer'
+                      ? 'bg-amber-400 text-slate-950 border-amber-400 dark:border-amber-300 cursor-pointer'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 dark:bg-[#131A3A] dark:text-slate-200 dark:border-[#253059] dark:hover:bg-[#19234D] cursor-pointer'
                 }`}
               >
                 {!roomConfirmed ? (
@@ -1168,8 +1170,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   !roomConfirmed ||
                   (sessionMode !== 'free_waiting' &&
                     sessionMode !== 'live_waiting')
-                    ? 'bg-slate-900 text-slate-600 border border-slate-800 cursor-not-allowed'
-                    : 'bg-emerald-400 hover:bg-emerald-300 text-slate-950 cursor-pointer'
+                    ? 'bg-slate-100 text-slate-400 border border-slate-200 dark:bg-slate-900 dark:text-slate-600 dark:border-slate-800 cursor-not-allowed'
+                    : 'bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-slate-950 cursor-pointer'
                 }`}
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
@@ -1197,8 +1199,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 className={`px-4 py-2.5 rounded-lg text-xs font-extrabold border inline-flex items-center gap-1.5 whitespace-nowrap ${
                   !roomConfirmed ||
                   (sessionMode !== 'free' && sessionMode !== 'live_started')
-                    ? 'bg-slate-900 text-slate-600 border-slate-800 cursor-not-allowed'
-                    : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border-amber-400/40 cursor-pointer'
+                    ? 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-900 dark:text-slate-600 dark:border-slate-800 cursor-not-allowed'
+                    : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-500/20 dark:hover:bg-amber-500/30 dark:text-amber-200 dark:border-amber-400/40 cursor-pointer'
                 }`}
               >
                 <Square className="w-3.5 h-3.5 fill-current" /> Akhiri Sesi Kuis
@@ -1214,18 +1216,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 }}
                 className={`px-4 py-2.5 rounded-lg text-xs font-bold border inline-flex items-center gap-1.5 whitespace-nowrap ${
                   !roomConfirmed
-                    ? 'bg-slate-900 text-slate-600 border-slate-800 cursor-not-allowed'
-                    : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border-rose-500/30 cursor-pointer'
+                    ? 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-900 dark:text-slate-600 dark:border-slate-800 cursor-not-allowed'
+                    : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-300 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 dark:text-rose-300 dark:border-rose-500/30 cursor-pointer'
                 }`}
               >
                 <Unlock className="w-3.5 h-3.5" /> Reset Mode
               </button>
             </div>
 
-            <div className="bg-[#131C31] border border-[#23304C] rounded-lg px-4 py-3 text-xs text-slate-300">
+            <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-lg px-4 py-3 text-xs text-slate-700 dark:text-slate-300">
               {sessionMode === 'unconfigured' && (
                 <span>
-                  Status: <strong className="text-amber-300">Menunggu Admin</strong>{' '}
+                  Status: <strong className="text-amber-700 dark:text-amber-300">Menunggu Admin</strong>{' '}
                   — Pilih <strong>Mode Bebas</strong> atau <strong>Mode Live</strong>{' '}
                   terlebih dahulu.
                 </span>
@@ -1233,7 +1235,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               {sessionMode === 'free_waiting' && (
                 <span>
                   Status:{' '}
-                  <strong className="text-emerald-300">
+                  <strong className="text-emerald-700 dark:text-emerald-300">
                     Mode Bebas Siap (Menunggu Start)
                   </strong>{' '}
                   — {waitingPlayers.length} peserta standby. Kamu masih bebas
@@ -1244,7 +1246,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               {sessionMode === 'free' && (
                 <span>
                   Status:{' '}
-                  <strong className="text-emerald-400">
+                  <strong className="text-emerald-700 dark:text-emerald-400">
                     {isSessionTimeExpired(sessionState, settings)
                       ? 'Mode Bebas · Waktu Habis'
                       : 'Mode Bebas Berlangsung'}
@@ -1256,7 +1258,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               {sessionMode === 'live_waiting' && (
                 <span>
                   Status:{' '}
-                  <strong className="text-amber-300">
+                  <strong className="text-amber-700 dark:text-amber-300">
                     Mode Live Siap (Ruang Tunggu Dibuka)
                   </strong>{' '}
                   — {waitingPlayers.length} peserta standby. Kamu masih bisa
@@ -1267,7 +1269,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               {sessionMode === 'live_started' && (
                 <span>
                   Status:{' '}
-                  <strong className="text-rose-400">
+                  <strong className="text-rose-700 dark:text-rose-400">
                     {isSessionTimeExpired(sessionState, settings)
                       ? 'Mode Live · Waktu Habis'
                       : 'Live Berlangsung'}
@@ -1278,7 +1280,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               {sessionMode === 'ended' && (
                 <span>
                   Status:{' '}
-                  <strong className="text-rose-300">
+                  <strong className="text-rose-700 dark:text-rose-300">
                     Sesi Diakhiri Admin
                   </strong>{' '}
                   — Hasil peserta telah dikumpulkan dan leaderboard tetap tersimpan.
@@ -1291,18 +1293,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {settings.hostPaced && sessionMode === 'live_started' && (
               <div
                 data-testid="host-paced-control-panel"
-                className="mt-4 bg-sky-500/10 border border-sky-400/40 rounded-xl p-4 space-y-3"
+                className="mt-4 bg-sky-50 dark:bg-sky-500/10 border border-sky-300 dark:border-sky-400/40 rounded-xl p-4 space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-sky-200">
-                    <Radio className="w-4 h-4 text-sky-400" />
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-sky-800 dark:text-sky-200">
+                    <Radio className="w-4 h-4 text-sky-600 dark:text-sky-400" />
                     <span>
                       Kontrol Live Serentak (Soal #
                       {(sessionState?.syncQuestionIndex ?? 0) + 1} /{' '}
                       {effectiveDeckSize})
                     </span>
                   </div>
-                  <span className="font-mono-num text-[11px] font-bold text-amber-300">
+                  <span className="font-mono-num text-[11px] font-bold text-amber-700 dark:text-amber-300">
                     Menjawab:{' '}
                     {
                       freshActivePlayers.filter(
@@ -1314,7 +1316,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     /{freshActivePlayers.length}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-300 leading-relaxed">
+                <p className="text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed">
                   {questions[sessionState?.syncQuestionIndex ?? 0]?.question}
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -1328,7 +1330,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     }}
                     className={`px-3.5 py-2 rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 ${
                       sessionState?.syncPhase === 'reveal'
-                        ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                        ? 'bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-500 cursor-not-allowed'
                         : 'bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer'
                     }`}
                   >
@@ -1346,7 +1348,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       playPopClickFx();
                       onHostNextQuestion?.();
                     }}
-                    className="px-3.5 py-2 rounded-lg text-xs font-extrabold bg-emerald-400 hover:bg-emerald-300 text-slate-950 inline-flex items-center gap-1.5 cursor-pointer"
+                    className="px-3.5 py-2 rounded-lg text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-slate-950 inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <StepForward className="w-3.5 h-3.5" />
                     <span>
@@ -1367,16 +1369,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             )}
 
             {liveReactions.length > 0 && (
-              <div className="mt-4 flex flex-wrap items-center gap-1.5 bg-[#131C31] border border-[#23304C] rounded-lg px-3 py-2">
-                <span className="text-[11px] font-bold text-amber-300 mr-1">
+              <div className="mt-4 flex flex-wrap items-center gap-1.5 bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-lg px-3 py-2">
+                <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 mr-1">
                   Sorakan Live:
                 </span>
                 {liveReactions.slice(0, 8).map((rx) => (
                   <span
                     key={rx.id}
-                    className="text-[11px] px-2 py-0.5 rounded bg-[#0B1120] border border-[#23304C] text-slate-200"
+                    className="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-200"
                   >
-                    <strong className="text-sky-300">{rx.senderName}:</strong>{' '}
+                    <strong className="text-sky-700 dark:text-sky-300">{rx.senderName}:</strong>{' '}
                     {rx.label}
                   </span>
                 ))}
@@ -1386,15 +1388,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
           {/* Ruang Tunggu Live & Monitor Live (2 Kolom Seimbang) */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-5">
+            <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-5">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2">
-                  <Users className="w-4 h-4 text-amber-400" />
-                  <h3 className="text-sm font-bold text-white">
+                  <Users className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     Peserta Standby di Ruang Tunggu ({waitingPlayers.length})
                   </h3>
                 </div>
-                <span className="text-[11px] font-mono-num text-slate-400">
+                <span className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
                   {sessionMode === 'free_waiting' || sessionMode === 'free'
                     ? 'Mode Bebas'
                     : 'Mode Live'}
@@ -1409,11 +1411,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   waitingPlayers.map((p) => (
                     <span
                       key={p.deviceId}
-                      className="px-2.5 py-1 rounded-md bg-[#131C31] border border-[#23304C] text-xs text-slate-200 font-semibold"
+                      className="px-2.5 py-1 rounded-md bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] text-xs text-slate-800 dark:text-slate-200 font-semibold"
                     >
                       {p.name}
                       {p.teamName ? (
-                        <span className="ml-1 text-[11px] text-sky-300">
+                        <span className="ml-1 text-[11px] text-sky-700 dark:text-sky-300">
                           ({p.teamName})
                         </span>
                       ) : null}
@@ -1423,15 +1425,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
             </div>
 
-            <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-5">
+            <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-5">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-emerald-400" />
-                  <h3 className="text-sm font-bold text-white">
+                  <Activity className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     Pantau Live: Sedang Mengerjakan ({freshActivePlayers.length})
                   </h3>
                 </div>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
                   Update tiap soal
                 </span>
               </div>
@@ -1445,23 +1447,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   {freshActivePlayers.map((ap) => (
                     <div
                       key={ap.deviceId}
-                      className="bg-[#131C31] border border-[#23304C] rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                      className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-xs"
                     >
                       <div className="min-w-0">
-                        <div className="font-bold text-white truncate">
+                        <div className="font-bold text-slate-900 dark:text-white truncate">
                           {ap.name}
                           {ap.teamName ? (
-                            <span className="ml-1 text-[11px] text-sky-300">
+                            <span className="ml-1 text-[11px] text-sky-700 dark:text-sky-300">
                               ({ap.teamName})
                             </span>
                           ) : null}
                         </div>
-                        <div className="text-[11px] text-slate-400 font-mono-num">
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono-num">
                           Soal {ap.currentQuestion || 1}/
                           {ap.totalQuestions || questions.length}
                         </div>
                       </div>
-                      <div className="font-mono-num font-extrabold text-amber-400 shrink-0">
+                      <div className="font-mono-num font-extrabold text-amber-600 dark:text-amber-400 shrink-0">
                         {ap.score ?? 0}
                       </div>
                     </div>
@@ -1472,15 +1474,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           {/* Klasemen Live di Panel Admin */}
-          <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-5">
+          <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-5">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-amber-400" />
-                <h3 className="text-sm font-bold text-white">
+                <Trophy className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                   Klasemen Leaderboard Live ({mergedAdminLeaderboard.length})
                 </h3>
               </div>
-              <div className="inline-flex items-center gap-1 p-1 bg-[#131C31] border border-[#23304C] rounded-lg">
+              <div className="inline-flex items-center gap-1 p-1 bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-lg">
                 <button
                   type="button"
                   onClick={() => {
@@ -1490,7 +1492,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   className={`px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer ${
                     adminLbTab === 'individual'
                       ? 'bg-amber-400 text-slate-950'
-                      : 'text-slate-300 hover:text-white'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                   }`}
                 >
                   Individu
@@ -1504,7 +1506,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   className={`px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 ${
                     adminLbTab === 'team'
                       ? 'bg-amber-400 text-slate-950'
-                      : 'text-slate-300 hover:text-white'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                   }`}
                 >
                   <Users className="w-3 h-3" /> Tim ({teamAdminLeaderboard.length})
@@ -1517,22 +1519,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 Belum ada skor peserta yang tercatat di ruangan ini.
               </p>
             ) : adminLbTab === 'individual' ? (
-              <div className="divide-y divide-[#23304C]/70 max-h-56 overflow-y-auto rounded-lg border border-[#23304C] bg-[#131C31]">
+              <div className="divide-y divide-slate-200 dark:divide-[#253059]/70 max-h-56 overflow-y-auto rounded-lg border border-slate-200 dark:border-[#253059] bg-white dark:bg-[#131A3A]">
                 {mergedAdminLeaderboard.map((row, idx) => (
                   <div
                     key={row.deviceId}
                     className="flex items-center justify-between gap-3 px-3.5 py-2 text-xs"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="font-mono-num font-extrabold text-amber-300 w-6 shrink-0">
+                      <span className="font-mono-num font-extrabold text-amber-700 dark:text-amber-300 w-6 shrink-0">
                         #{idx + 1}
                       </span>
                       <div className="min-w-0">
-                        <span className="font-bold text-white truncate">
+                        <span className="font-bold text-slate-900 dark:text-white truncate">
                           {row.name}
                         </span>
                         {row.teamName && (
-                          <span className="ml-1.5 text-[11px] text-sky-300">
+                          <span className="ml-1.5 text-[11px] text-sky-700 dark:text-sky-300">
                             · Tim {row.teamName}
                           </span>
                         )}
@@ -1542,15 +1544,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <span
                         className={`text-[11px] ${
                           row.status === 'finished'
-                            ? 'text-emerald-400'
-                            : 'text-sky-300'
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-sky-700 dark:text-sky-300'
                         }`}
                       >
                         {row.status === 'finished'
                           ? `Selesai (${row.correct}/${row.totalQuestions})`
                           : `Soal ${row.currentQuestion}/${row.totalQuestions}`}
                       </span>
-                      <span className="font-extrabold text-amber-400 min-w-[40px] text-right">
+                      <span className="font-extrabold text-amber-600 dark:text-amber-400 min-w-[40px] text-right">
                         {row.score}
                       </span>
                     </div>
@@ -1558,26 +1560,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 ))}
               </div>
             ) : (
-              <div className="divide-y divide-[#23304C]/70 max-h-56 overflow-y-auto rounded-lg border border-[#23304C] bg-[#131C31]">
+              <div className="divide-y divide-slate-200 dark:divide-[#253059]/70 max-h-56 overflow-y-auto rounded-lg border border-slate-200 dark:border-[#253059] bg-white dark:bg-[#131A3A]">
                 {teamAdminLeaderboard.map((t, idx) => (
                   <div
                     key={t.teamName}
                     className="flex items-center justify-between gap-3 px-3.5 py-2 text-xs"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="font-mono-num font-extrabold text-sky-300 w-6 shrink-0">
+                      <span className="font-mono-num font-extrabold text-sky-700 dark:text-sky-300 w-6 shrink-0">
                         #{idx + 1}
                       </span>
                       <div className="min-w-0">
-                        <div className="font-bold text-white truncate">
+                        <div className="font-bold text-slate-900 dark:text-white truncate">
                           {t.teamName}
                         </div>
-                        <div className="text-[11px] text-slate-400 truncate">
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                           {t.memberCount} anggota · {t.members.join(', ')}
                         </div>
                       </div>
                     </div>
-                    <span className="font-mono-num font-extrabold text-amber-400 shrink-0">
+                    <span className="font-mono-num font-extrabold text-amber-600 dark:text-amber-400 shrink-0">
                       {t.totalScore}
                     </span>
                   </div>
@@ -1592,24 +1594,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {activeTab === 'gamification' && (
         <div className="space-y-5">
           {/* Master Saklar Gamifikasi */}
-          <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <Gamepad2 className="w-4 h-4 text-amber-400" />
-                <h3 className="text-base font-bold text-white">
+                <Gamepad2 className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
                   Aktifkan Fitur Gamifikasi
                 </h3>
                 <span
                   className={`px-2 py-0.5 rounded-md text-[11px] font-extrabold border ${
                     gamificationActive
-                      ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
-                      : 'bg-slate-800 border-slate-700 text-slate-400'
+                      ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-300 dark:border-emerald-400/35 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   {gamificationActive ? 'Aktif' : 'Nonaktif'}
                 </span>
               </div>
-              <p className="text-xs text-slate-400 leading-relaxed max-w-2xl">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed max-w-2xl">
                 {gamificationActive
                   ? settings.gameplayMode === 'voyage'
                     ? 'Pemain mendapatkan Streak kombo, Buff Kapal (Layar Emas 2x, Teropong Bajak Laut, Lambung Baja), serta Debuff Bajak Laut (Jangkar Es #1, Kabut Kompas, Puting Beliung Samudra) saat berlayar.'
@@ -1638,15 +1640,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               }}
               className={`arcade-btn px-4 py-2.5 rounded-lg text-xs font-extrabold border inline-flex items-center gap-2.5 cursor-pointer shrink-0 whitespace-nowrap ${
                 gamificationActive
-                  ? 'bg-emerald-400 hover:bg-emerald-300 text-slate-950 border-emerald-300'
-                  : 'bg-[#131C31] hover:bg-slate-800 text-slate-200 border-[#23304C]'
+                  ? 'bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-slate-950 border-emerald-500 dark:border-emerald-300'
+                  : 'bg-white hover:bg-slate-100 dark:bg-[#131A3A] dark:hover:bg-[#19234D] text-slate-700 dark:text-slate-200 border-slate-300 dark:border-[#253059]'
               }`}
             >
               <span
                 className={`w-8 h-4 rounded-full p-0.5 transition-colors inline-flex items-center ${
                   gamificationActive
                     ? 'bg-slate-950/30 justify-end'
-                    : 'bg-slate-700 justify-start'
+                    : 'bg-slate-400 dark:bg-slate-700 justify-start'
                 }`}
               >
                 <span className="w-3 h-3 rounded-full bg-white shadow" />
@@ -1657,13 +1659,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
           {/* Mode Gameplay & Kepesertaan */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-5 space-y-3">
+            <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <div className="text-sm font-bold text-white inline-flex items-center gap-2">
-                  <Ship className="w-4 h-4 text-sky-400" />
+                <div className="text-sm font-bold text-slate-900 dark:text-white inline-flex items-center gap-2">
+                  <Ship className="w-4 h-4 text-sky-600 dark:text-sky-400" />
                   <span>Mode Gameplay</span>
                 </div>
-                <span className="text-[11px] font-mono-num text-sky-300">
+                <span className="text-[11px] font-mono-num text-sky-700 dark:text-sky-300 font-semibold">
                   {settings.gameplayMode === 'voyage'
                     ? `${previewIslandCount} Pulau (${effectiveDeckSize} soal ÷ 5)`
                     : getGameplayModeLabel(settings.gameplayMode)}
@@ -1679,8 +1681,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   }}
                   className={`px-3 py-2.5 rounded-lg text-xs font-bold border inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                     settings.gameplayMode === 'classic'
-                      ? 'bg-emerald-400 text-slate-950 border-emerald-300'
-                      : 'bg-[#131C31] text-slate-300 border-[#23304C] hover:text-white'
+                      ? 'bg-emerald-600 text-white border-emerald-500 dark:bg-emerald-400 dark:text-slate-950 dark:border-emerald-300'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 dark:bg-[#131A3A] dark:text-slate-300 dark:border-[#253059] dark:hover:text-white'
                   }`}
                 >
                   <Compass className="w-3.5 h-3.5" />
@@ -1695,8 +1697,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   }}
                   className={`px-3 py-2.5 rounded-lg text-xs font-bold border inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                     settings.gameplayMode === 'voyage'
-                      ? 'bg-sky-400 text-slate-950 border-sky-300'
-                      : 'bg-[#131C31] text-slate-300 border-[#23304C] hover:text-white'
+                      ? 'bg-sky-600 text-white border-sky-500 dark:bg-sky-400 dark:text-slate-950 dark:border-sky-300'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 dark:bg-[#131A3A] dark:text-slate-300 dark:border-[#253059] dark:hover:text-white'
                   }`}
                 >
                   <Ship className="w-3.5 h-3.5" />
@@ -1712,8 +1714,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   }}
                   className={`px-3 py-2.5 rounded-lg text-xs font-bold border inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                     settings.gameplayMode === 'survival'
-                      ? 'bg-rose-400 text-slate-950 border-rose-300'
-                      : 'bg-[#131C31] text-slate-300 border-[#23304C] hover:text-white'
+                      ? 'bg-rose-600 text-white border-rose-500 dark:bg-rose-400 dark:text-slate-950 dark:border-rose-300'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 dark:bg-[#131A3A] dark:text-slate-300 dark:border-[#253059] dark:hover:text-white'
                   }`}
                 >
                   <Heart className="w-3.5 h-3.5" />
@@ -1729,15 +1731,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   }}
                   className={`px-3 py-2.5 rounded-lg text-xs font-bold border inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                     settings.gameplayMode === 'boss_raid'
-                      ? 'bg-amber-400 text-slate-950 border-amber-300'
-                      : 'bg-[#131C31] text-slate-300 border-[#23304C] hover:text-white'
+                      ? 'bg-amber-400 text-slate-950 border-amber-400 dark:border-amber-300'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 dark:bg-[#131A3A] dark:text-slate-300 dark:border-[#253059] dark:hover:text-white'
                   }`}
                 >
                   <Flame className="w-3.5 h-3.5" />
                   <span>Boss Raid Co-op</span>
                 </button>
               </div>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 {settings.gameplayMode === 'voyage'
                   ? 'Setiap 5 soal kapal berlayar menuju 12 tema pulau Nusantara & hadiah peti pulau.'
                   : settings.gameplayMode === 'survival'
@@ -1749,10 +1751,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               {/* Pengaturan Khusus Survival / Boss Raid */}
               {settings.gameplayMode === 'survival' && (
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#23304C]">
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-[#253059]">
                   <label
                     htmlFor="admin-starting-lives"
-                    className="text-xs font-bold text-rose-300"
+                    className="text-xs font-bold text-rose-700 dark:text-rose-300"
                   >
                     Nyawa Hati Awal
                   </label>
@@ -1765,7 +1767,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         startingLives: Number(e.target.value),
                       })
                     }
-                    className="px-3 py-1.5 rounded-lg bg-[#131C31] border border-[#23304C] text-xs font-mono-num font-bold text-white"
+                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-300 dark:border-[#253059] text-xs font-mono-num font-bold text-slate-900 dark:text-white"
                   >
                     {[1, 2, 3, 4, 5].map((n) => (
                       <option key={n} value={n}>
@@ -1777,10 +1779,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               )}
 
               {settings.gameplayMode === 'boss_raid' && (
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#23304C]">
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-[#253059]">
                   <label
                     htmlFor="admin-boss-preset"
-                    className="text-xs font-bold text-amber-300"
+                    className="text-xs font-bold text-amber-700 dark:text-amber-300"
                   >
                     Pilih Bos Nusantara
                   </label>
@@ -1793,7 +1795,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         bossPresetId: e.target.value as BossPresetId,
                       })
                     }
-                    className="px-3 py-1.5 rounded-lg bg-[#131C31] border border-[#23304C] text-xs font-bold text-white"
+                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-300 dark:border-[#253059] text-xs font-bold text-slate-900 dark:text-white"
                   >
                     {Object.values(BOSS_PRESETS).map((bp) => (
                       <option key={bp.id} value={bp.id}>
@@ -1806,16 +1808,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
 
             <div
-              className={`bg-[#0B1120] border border-[#23304C] rounded-xl p-5 space-y-3 transition-opacity ${
+              className={`bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-5 space-y-3 transition-opacity ${
                 settings.gameplayMode === 'voyage' ? 'opacity-100' : 'opacity-65'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="text-sm font-bold text-white inline-flex items-center gap-2">
-                  <Users className="w-4 h-4 text-emerald-400" />
+                <div className="text-sm font-bold text-slate-900 dark:text-white inline-flex items-center gap-2">
+                  <Users className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Kepesertaan (Solo / Tim)</span>
                 </div>
-                <span className="text-[11px] font-mono-num text-slate-400">
+                <span className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
                   {settings.gameplayMode === 'voyage'
                     ? 'Aktif di Berlayar'
                     : 'Khusus Mode Berlayar'}
@@ -1842,17 +1844,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     }}
                     className={`px-3 py-2.5 rounded-lg text-xs font-bold border ${
                       settings.gameplayMode !== 'voyage'
-                        ? 'cursor-not-allowed opacity-60 bg-[#131C31] text-slate-400 border-[#23304C]'
+                        ? 'cursor-not-allowed opacity-60 bg-slate-100 text-slate-400 border-slate-200 dark:bg-[#131A3A] dark:text-slate-400 dark:border-[#253059]'
                         : (settings.participationMode || 'either') === opt.id
-                          ? 'cursor-pointer bg-emerald-400 text-slate-950 border-emerald-300'
-                          : 'cursor-pointer bg-[#131C31] text-slate-300 border-[#23304C] hover:text-white'
+                          ? 'cursor-pointer bg-emerald-600 text-white border-emerald-500 dark:bg-emerald-400 dark:text-slate-950 dark:border-emerald-300'
+                          : 'cursor-pointer bg-white text-slate-700 border-slate-300 hover:bg-slate-100 dark:bg-[#131A3A] dark:text-slate-300 dark:border-[#253059] dark:hover:text-white'
                     }`}
                   >
                     {opt.label}
                   </button>
                 ))}
               </div>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 {settings.gameplayMode === 'voyage'
                   ? 'Atur apakah pelaut boleh memilih bermain Solo atau Tim / Kru di halaman beranda.'
                   : 'Saat memakai Mode Klasik, Survival, atau Boss Raid, peserta bermain individu atau bersama satu tim serentak.'}
@@ -1861,18 +1863,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           {/* Mekanik Tempo, Taruhan, Blitz, Fever & Petunjuk */}
-          <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-5 space-y-3">
+          <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-bold text-white">
-                <Coins className="w-4 h-4 text-amber-400" />
+              <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                <Coins className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 <span>Mekanik Tempo, Taruhan, Blitz, Fever &amp; Petunjuk</span>
               </div>
               <div className="flex items-center gap-2">
                 <label
                   htmlFor="admin-hints-per-game"
-                  className="text-xs font-semibold text-slate-300 inline-flex items-center gap-1"
+                  className="text-xs font-semibold text-slate-700 dark:text-slate-300 inline-flex items-center gap-1"
                 >
-                  <Lightbulb className="w-3.5 h-3.5 text-amber-300" />
+                  <Lightbulb className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
                   <span>Kuota Petunjuk:</span>
                 </label>
                 <select
@@ -1884,7 +1886,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       hintsPerGame: Number(e.target.value),
                     })
                   }
-                  className="px-2.5 py-1 rounded-lg bg-[#131C31] border border-[#23304C] text-xs font-mono-num font-bold text-white"
+                  className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-300 dark:border-[#253059] text-xs font-mono-num font-bold text-slate-900 dark:text-white"
                 >
                   {[0, 1, 2, 3, 5].map((n) => (
                     <option key={n} value={n}>
@@ -1926,15 +1928,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   key={tog.key}
                   className={`p-3 rounded-xl border text-left flex items-start justify-between gap-2.5 cursor-pointer transition-colors ${
                     tog.checked
-                      ? 'bg-sky-500/10 border-sky-400/45'
-                      : 'bg-[#131C31] border-[#23304C]'
+                      ? 'bg-sky-50 border-sky-300 dark:bg-sky-500/10 dark:border-sky-400/45'
+                      : 'bg-white border-slate-200 dark:bg-[#131A3A] dark:border-[#253059]'
                   }`}
                 >
                   <div>
-                    <div className="text-xs font-bold text-white">
+                    <div className="text-xs font-bold text-slate-900 dark:text-white">
                       {tog.label}
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5 leading-snug">
+                    <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 leading-snug">
                       {tog.desc}
                     </div>
                   </div>
@@ -1948,7 +1950,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         [tog.key]: e.target.checked,
                       });
                     }}
-                    className="mt-1 accent-amber-400 w-4 h-4 shrink-0 cursor-pointer"
+                    className="mt-1 accent-amber-500 dark:accent-amber-400 w-4 h-4 shrink-0 cursor-pointer"
                   />
                 </label>
               ))}
@@ -1956,20 +1958,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           {/* Ringkasan Mekanik & Pilih Fitur Gamifikasi */}
-          <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-5 space-y-4">
+          <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Flame className="w-4 h-4 text-amber-400" />
-                <h3 className="text-sm font-bold text-white">
+                <Flame className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                   Pilih Fitur Buff &amp; Debuff ({configuredPowerups.length}/
                   {ALL_POWERUP_IDS.length} Aktif)
                 </h3>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono-num">
-                <span className="px-2 py-0.5 rounded bg-[#131C31] border border-[#23304C] text-amber-300">
+                <span className="px-2 py-0.5 rounded bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] text-amber-700 dark:text-amber-300 font-semibold">
                   Streak: {streakEnabledSetting ? `${streakTargetPreview} benar` : 'OFF'}
                 </span>
-                <span className="px-2 py-0.5 rounded bg-[#131C31] border border-[#23304C] text-sky-300">
+                <span className="px-2 py-0.5 rounded bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] text-sky-700 dark:text-sky-300 font-semibold">
                   Drop Debuff:{' '}
                   {milestoneDropsEnabledSetting &&
                   hasEnabledDebuffs &&
@@ -2003,25 +2005,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 }}
                 className={`p-3 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors ${
                   !gamificationActive
-                    ? 'cursor-not-allowed bg-[#131C31] border-[#23304C]'
+                    ? 'cursor-not-allowed bg-slate-100 border-slate-200 dark:bg-[#131A3A] dark:border-[#253059]'
                     : streakEnabledSetting
-                      ? 'cursor-pointer bg-amber-400/10 border-amber-400/35 hover:border-amber-400/60'
-                      : 'cursor-pointer bg-[#131C31] border-[#23304C] hover:border-slate-500'
+                      ? 'cursor-pointer bg-amber-50 border-amber-300 hover:border-amber-400 dark:bg-amber-400/10 dark:border-amber-400/35 dark:hover:border-amber-400/60'
+                      : 'cursor-pointer bg-white border-slate-200 hover:border-slate-400 dark:bg-[#131A3A] dark:border-[#253059] dark:hover:border-slate-500'
                 }`}
               >
                 <div>
-                  <div className="text-xs font-bold text-white">
+                  <div className="text-xs font-bold text-slate-900 dark:text-white">
                     Hadiah Streak Benar ({streakTargetPreview}x)
                   </div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">
+                  <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                     Beri Buff/Debuff aktif setiap menjawab benar beruntun.
                   </div>
                 </div>
                 <span
                   className={`px-2 py-0.5 rounded text-[11px] font-mono-num font-extrabold shrink-0 ${
                     streakEnabledSetting
-                      ? 'bg-emerald-500/20 text-emerald-300'
-                      : 'bg-slate-800 text-slate-400'
+                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                      : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                   }`}
                 >
                   {streakEnabledSetting ? 'ON' : 'OFF'}
@@ -2048,17 +2050,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 }}
                 className={`p-3 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors ${
                   !gamificationActive
-                    ? 'cursor-not-allowed bg-[#131C31] border-[#23304C]'
+                    ? 'cursor-not-allowed bg-slate-100 border-slate-200 dark:bg-[#131A3A] dark:border-[#253059]'
                     : milestoneDropsEnabledSetting
-                      ? 'cursor-pointer bg-sky-400/10 border-sky-400/35 hover:border-sky-400/60'
-                      : 'cursor-pointer bg-[#131C31] border-[#23304C] hover:border-slate-500'
+                      ? 'cursor-pointer bg-sky-50 border-sky-300 hover:border-sky-400 dark:bg-sky-400/10 dark:border-sky-400/35 dark:hover:border-sky-400/60'
+                      : 'cursor-pointer bg-white border-slate-200 hover:border-slate-400 dark:bg-[#131A3A] dark:border-[#253059] dark:hover:border-slate-500'
                 }`}
               >
                 <div>
-                  <div className="text-xs font-bold text-white">
+                  <div className="text-xs font-bold text-slate-900 dark:text-white">
                     Drop Debuff Milestone Soal
                   </div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">
+                  <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                     {hasEnabledDebuffs
                       ? 'Beri Debuff acak di tengah kuis agar persaingan seru.'
                       : 'Aktifkan minimal 1 item Debuff di bawah agar drop berjalan.'}
@@ -2067,8 +2069,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <span
                   className={`px-2 py-0.5 rounded text-[11px] font-mono-num font-extrabold shrink-0 ${
                     milestoneDropsEnabledSetting && hasEnabledDebuffs
-                      ? 'bg-emerald-500/20 text-emerald-300'
-                      : 'bg-slate-800 text-slate-400'
+                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                      : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                   }`}
                 >
                   {milestoneDropsEnabledSetting ? 'ON' : 'OFF'}
@@ -2078,7 +2080,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             {/* Preset Cepat Pilihan Item */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-slate-600 dark:text-slate-400">
                 Klik item di bawah untuk menyalakan/mematikan satu per satu, atau
                 pilih cepat:
               </span>
@@ -2127,10 +2129,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       }}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
                         !gamificationActive
-                          ? 'cursor-not-allowed opacity-50 bg-[#131C31] text-slate-400 border-[#23304C]'
+                          ? 'cursor-not-allowed opacity-50 bg-slate-100 text-slate-400 border-slate-200 dark:bg-[#131A3A] dark:text-slate-400 dark:border-[#253059]'
                           : isExactMatch
-                            ? 'cursor-pointer bg-amber-400 text-slate-950 border-amber-300'
-                            : 'cursor-pointer bg-[#131C31] hover:bg-slate-800 text-slate-200 border-[#23304C]'
+                            ? 'cursor-pointer bg-amber-400 text-slate-950 border-amber-400 dark:border-amber-300'
+                            : 'cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border-slate-300 dark:bg-[#131A3A] dark:hover:bg-[#19234D] dark:text-slate-200 dark:border-[#253059]'
                       }`}
                     >
                       {preset.label}
@@ -2177,29 +2179,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     }}
                     className={`rounded-xl p-3.5 border text-left flex items-start justify-between gap-2.5 transition-all ${
                       !gamificationActive
-                        ? 'cursor-not-allowed bg-[#131C31] border-[#23304C]'
+                        ? 'cursor-not-allowed bg-slate-100 border-slate-200 dark:bg-[#131A3A] dark:border-[#253059]'
                         : isItemOn
                           ? item.kind === 'buff'
-                            ? 'cursor-pointer bg-[#131C31] border-emerald-400/50 hover:border-emerald-300'
-                            : 'cursor-pointer bg-[#131C31] border-rose-400/50 hover:border-rose-300'
-                          : 'cursor-pointer bg-[#0B1120] border-[#23304C] opacity-60 hover:opacity-85'
+                            ? 'cursor-pointer bg-white border-emerald-400 hover:border-emerald-500 dark:bg-[#131A3A] dark:border-emerald-400/50 dark:hover:border-emerald-300'
+                            : 'cursor-pointer bg-white border-rose-400 hover:border-rose-500 dark:bg-[#131A3A] dark:border-rose-400/50 dark:hover:border-rose-300'
+                          : 'cursor-pointer bg-slate-100/70 border-slate-200 opacity-65 hover:opacity-90 dark:bg-[#0E1430] dark:border-[#253059] dark:opacity-60 dark:hover:opacity-85'
                     }`}
                   >
                     <div className="flex items-start gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-[#0B1120] border border-[#23304C] flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] flex items-center justify-center shrink-0">
                         {renderCatalogIcon(item.id)}
                       </div>
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-bold text-white">
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-bold text-slate-900 dark:text-white">
                           <span>{spec.name}</span>
-                          <span className="text-slate-500" aria-hidden="true">
+                          <span className="text-slate-400 dark:text-slate-500" aria-hidden="true">
                             ·
                           </span>
                           <span
                             className={
                               item.kind === 'buff'
-                                ? 'text-emerald-400'
-                                : 'text-rose-400'
+                                ? 'text-emerald-700 dark:text-emerald-400'
+                                : 'text-rose-600 dark:text-rose-400'
                             }
                           >
                             {item.kind === 'buff'
@@ -2211,7 +2213,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 : 'Debuff'}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-400 mt-1 leading-snug">
+                        <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-snug">
                           {spec.desc}
                         </p>
                       </div>
@@ -2220,8 +2222,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-mono-num font-extrabold shrink-0 ${
                         isItemOn
-                          ? 'bg-emerald-500/20 text-emerald-300'
-                          : 'bg-slate-800 text-slate-400'
+                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                          : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                       }`}
                     >
                       {isItemOn ? 'ON' : 'OFF'}
@@ -2238,23 +2240,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {activeTab === 'settings' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Kolom Kiri: Pengaturan Waktu, Soal & Tampilan */}
-          <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-5 space-y-3">
-            <div className="flex items-center gap-2 text-sm font-bold text-white">
-              <SlidersHorizontal className="w-4 h-4 text-amber-400" />
+          <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-5 space-y-3">
+            <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+              <SlidersHorizontal className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <span>Pengaturan Kuis, Timer &amp; Tampilan</span>
             </div>
 
             {/* Timer Kuis Global (Menit) */}
-            <div className="p-3 rounded-lg bg-[#131C31] border border-[#23304C] space-y-2.5">
+            <div className="p-3 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] space-y-2.5">
               <div>
                 <label
                   htmlFor="admin-quiz-duration"
-                  className="text-xs font-bold text-white inline-flex items-center gap-1.5"
+                  className="text-xs font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"
                 >
-                  <Clock className="w-3.5 h-3.5 text-amber-400" />
+                  <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                   <span>Timer Kuis Global (Menit)</span>
                 </label>
-                <span className="block text-[11px] text-slate-400 mt-0.5">
+                <span className="block text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                   Isi &gt; 0 (mis. 30 menit) untuk mematikan timer per-soal dan
                   memakai 1 timer kuis gabungan.
                 </span>
@@ -2279,8 +2281,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     }}
                     className={`px-2.5 py-1 rounded text-[11px] font-mono-num font-bold border cursor-pointer ${
                       Number(settings.quizDurationMinutes || 0) === preset
-                        ? 'bg-amber-400 text-slate-950 border-amber-300'
-                        : 'bg-[#0B1120] text-slate-300 border-[#23304C] hover:text-white'
+                        ? 'bg-amber-400 text-slate-950 border-amber-400 dark:border-amber-300'
+                        : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100 dark:bg-[#0E1430] dark:text-slate-300 dark:border-[#253059] dark:hover:text-white'
                     }`}
                   >
                     {preset === 0 ? 'Per-Soal' : `${preset}m`}
@@ -2294,7 +2296,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     max={180}
                     value={durationDraft}
                     onChange={(e) => setDurationDraft(e.target.value)}
-                    className="w-14 px-2 py-1 rounded bg-[#0B1120] border border-[#23304C] text-white text-xs font-mono-num font-bold text-center"
+                    className="w-14 px-2 py-1 rounded bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs font-mono-num font-bold text-center"
                   />
                   <button
                     type="button"
@@ -2323,12 +2325,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
             </div>
 
-            <label className="flex items-start justify-between gap-3 cursor-pointer p-2.5 rounded-lg bg-[#131C31] border border-[#23304C]">
+            <label className="flex items-start justify-between gap-3 cursor-pointer p-2.5 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059]">
               <div>
-                <div className="text-xs font-bold text-white">
+                <div className="text-xs font-bold text-slate-900 dark:text-white">
                   Tampilkan Leaderboard Live ke Pemain
                 </div>
-                <div className="text-[11px] text-slate-400">
+                <div className="text-[11px] text-slate-600 dark:text-slate-400">
                   Izinkan peserta melihat klasemen sementara di Lobby &amp; saat
                   kuis berlangsung.
                 </div>
@@ -2343,16 +2345,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     showLiveLeaderboardToPlayers: e.target.checked,
                   });
                 }}
-                className="mt-1 accent-amber-400 w-4 h-4 cursor-pointer"
+                className="mt-1 accent-amber-500 dark:accent-amber-400 w-4 h-4 cursor-pointer"
               />
             </label>
 
-            <label className="flex items-start justify-between gap-3 cursor-pointer p-2.5 rounded-lg bg-[#131C31] border border-[#23304C]">
+            <label className="flex items-start justify-between gap-3 cursor-pointer p-2.5 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059]">
               <div>
-                <div className="text-xs font-bold text-white">
+                <div className="text-xs font-bold text-slate-900 dark:text-white">
                   Mode Latihan (Boleh Main Ulang)
                 </div>
-                <div className="text-[11px] text-slate-400">
+                <div className="text-[11px] text-slate-600 dark:text-slate-400">
                   Buka kunci 1x per perangkat agar peserta bisa mengulang kuis.
                 </div>
               </div>
@@ -2363,16 +2365,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   playPopClickFx();
                   onUpdateSettings({ ...settings, allowReplay: e.target.checked });
                 }}
-                className="mt-1 accent-amber-400 w-4 h-4 cursor-pointer"
+                className="mt-1 accent-amber-500 dark:accent-amber-400 w-4 h-4 cursor-pointer"
               />
             </label>
 
-            <label className="flex items-start justify-between gap-3 cursor-pointer p-2.5 rounded-lg bg-[#131C31] border border-[#23304C]">
+            <label className="flex items-start justify-between gap-3 cursor-pointer p-2.5 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059]">
               <div>
-                <div className="text-xs font-bold text-white">
+                <div className="text-xs font-bold text-slate-900 dark:text-white">
                   Acak Urutan Soal per Pemain
                 </div>
-                <div className="text-[11px] text-slate-400">
+                <div className="text-[11px] text-slate-600 dark:text-slate-400">
                   Mencegah saling contek urutan nomor antar peserta.
                 </div>
               </div>
@@ -2386,16 +2388,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     shuffleQuestions: e.target.checked,
                   });
                 }}
-                className="mt-1 accent-amber-400 w-4 h-4 cursor-pointer"
+                className="mt-1 accent-amber-500 dark:accent-amber-400 w-4 h-4 cursor-pointer"
               />
             </label>
 
-            <label className="flex items-start justify-between gap-3 cursor-pointer p-2.5 rounded-lg bg-[#131C31] border border-[#23304C]">
+            <label className="flex items-start justify-between gap-3 cursor-pointer p-2.5 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059]">
               <div>
-                <div className="text-xs font-bold text-white">
+                <div className="text-xs font-bold text-slate-900 dark:text-white">
                   Acak Posisi Opsi A–D
                 </div>
-                <div className="text-[11px] text-slate-400">
+                <div className="text-[11px] text-slate-600 dark:text-slate-400">
                   Posisi opsi pilihan ganda &amp; multi-pilih diacak otomatis.
                 </div>
               </div>
@@ -2409,16 +2411,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     shuffleOptions: e.target.checked,
                   });
                 }}
-                className="mt-1 accent-amber-400 w-4 h-4 cursor-pointer"
+                className="mt-1 accent-amber-500 dark:accent-amber-400 w-4 h-4 cursor-pointer"
               />
             </label>
 
-            <label className="flex items-start justify-between gap-3 cursor-pointer p-2.5 rounded-lg bg-[#131C31] border border-[#23304C]">
+            <label className="flex items-start justify-between gap-3 cursor-pointer p-2.5 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059]">
               <div>
-                <div className="text-xs font-bold text-white">
+                <div className="text-xs font-bold text-slate-900 dark:text-white">
                   Mode Ringkas (Embed Google Sites)
                 </div>
-                <div className="text-[11px] text-slate-400">
+                <div className="text-[11px] text-slate-600 dark:text-slate-400">
                   Menghemat padding vertikal untuk bingkai situs sempit.
                 </div>
               </div>
@@ -2432,19 +2434,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     compactMode: e.target.checked,
                   });
                 }}
-                className="mt-1 accent-amber-400 w-4 h-4 cursor-pointer"
+                className="mt-1 accent-amber-500 dark:accent-amber-400 w-4 h-4 cursor-pointer"
               />
             </label>
 
-            <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#131C31] border border-[#23304C]">
+            <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059]">
               <div>
                 <label
                   htmlFor="admin-q-limit"
-                  className="text-xs font-bold text-white block"
+                  className="text-xs font-bold text-slate-900 dark:text-white block"
                 >
                   Batas Jumlah Soal / Sesi
                 </label>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-slate-600 dark:text-slate-400">
                   Isi 0 untuk memakai semua ({questions.length}) soal.
                 </span>
               </div>
@@ -2456,7 +2458,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   max={200}
                   value={limitDraft}
                   onChange={(e) => setLimitDraft(e.target.value)}
-                  className="w-16 px-2.5 py-1.5 rounded bg-[#0B1120] border border-[#23304C] text-white text-xs font-mono-num font-bold text-center"
+                  className="w-16 px-2.5 py-1.5 rounded bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs font-mono-num font-bold text-center"
                 />
                 <button
                   type="button"
@@ -2477,12 +2479,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
           {/* Kolom Kanan: Keamanan Admin, Bank Default & Ringkasan */}
           <div className="space-y-4">
-            <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-5 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-bold text-white">
-                <KeyRound className="w-4 h-4 text-amber-400" />
+            <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-5 space-y-3">
+              <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                <KeyRound className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 <span>Ubah PIN Admin</span>
               </div>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 PIN ini digunakan untuk membuka Panel Penyelenggara di ruangan
                 aktif saat ini.
               </p>
@@ -2494,7 +2496,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   onChange={(e) => setPinDraft(e.target.value)}
                   maxLength={10}
                   placeholder="Minimal 4 karakter"
-                  className="flex-1 px-3 py-2 rounded-lg bg-[#131C31] border border-[#23304C] text-white font-mono-num font-bold text-xs tracking-widest"
+                  className="flex-1 px-3 py-2 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white font-mono-num font-bold text-xs tracking-widest placeholder-slate-400 dark:placeholder-slate-500"
                 />
                 <button
                   type="button"
@@ -2509,11 +2511,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
             </div>
 
-            <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-5 space-y-3">
-              <div className="text-sm font-bold text-white">
+            <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-5 space-y-3">
+              <div className="text-sm font-bold text-slate-900 dark:text-white">
                 Pemulihan Bank Soal Bawaan
               </div>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 Kembalikan daftar soal pada ruangan aktif menjadi 30 soal trivia
                 Nusantara bawaan apabila ingin memulai ulang materi.
               </p>
@@ -2523,28 +2525,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   playPopClickFx();
                   onResetDefaultQuestions();
                 }}
-                className="w-full bg-[#131C31] hover:bg-slate-800 text-amber-300 border border-[#23304C] font-bold text-xs px-4 py-2.5 rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="w-full bg-white hover:bg-slate-100 dark:bg-[#131A3A] dark:hover:bg-[#19234D] text-amber-700 dark:text-amber-300 border border-slate-300 dark:border-[#253059] font-bold text-xs px-4 py-2.5 rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Muat Ulang 30 Soal Default
               </button>
             </div>
 
-            <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-5 space-y-2.5">
-              <div className="text-sm font-bold text-white">
+            <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-5 space-y-2.5">
+              <div className="text-sm font-bold text-slate-900 dark:text-white">
                 Ringkasan Konfigurasi Aktif
               </div>
-              <dl className="divide-y divide-[#23304C]/70 text-xs">
+              <dl className="divide-y divide-slate-200 dark:divide-[#253059]/70 text-xs">
                 <div className="py-2 flex items-center justify-between gap-2">
-                  <dt className="text-slate-400">Ruang Aktif</dt>
-                  <dd className="font-mono-num font-bold text-sky-300">
+                  <dt className="text-slate-600 dark:text-slate-400">Ruang Aktif</dt>
+                  <dd className="font-mono-num font-bold text-sky-700 dark:text-sky-300">
                     {roomCode ? `#${roomCode}` : 'UMUM'}
                   </dd>
                 </div>
                 <div className="py-2 flex items-center justify-between gap-2">
-                  <dt className="text-slate-400">Fitur Gamifikasi</dt>
+                  <dt className="text-slate-600 dark:text-slate-400">Fitur Gamifikasi</dt>
                   <dd
                     className={`font-mono-num font-bold ${
-                      gamificationActive ? 'text-emerald-400' : 'text-slate-400'
+                      gamificationActive
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {gamificationActive
@@ -2553,24 +2557,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </dd>
                 </div>
                 <div className="py-2 flex items-center justify-between gap-2">
-                  <dt className="text-slate-400">Mode Gameplay</dt>
-                  <dd className="font-mono-num font-bold text-white">
+                  <dt className="text-slate-600 dark:text-slate-400">Mode Gameplay</dt>
+                  <dd className="font-mono-num font-bold text-slate-900 dark:text-white">
                     {settings.gameplayMode === 'voyage'
                       ? `Berlayar (${previewIslandCount} Pulau)`
                       : getGameplayModeLabel(settings.gameplayMode)}
                   </dd>
                 </div>
                 <div className="py-2 flex items-center justify-between gap-2">
-                  <dt className="text-slate-400">Timer Kuis</dt>
-                  <dd className="font-mono-num font-bold text-amber-300">
+                  <dt className="text-slate-600 dark:text-slate-400">Timer Kuis</dt>
+                  <dd className="font-mono-num font-bold text-amber-700 dark:text-amber-300">
                     {settings.quizDurationMinutes > 0
                       ? `Global ${settings.quizDurationMinutes} Menit`
                       : 'Per-Soal'}
                   </dd>
                 </div>
                 <div className="py-2 flex items-center justify-between gap-2">
-                  <dt className="text-slate-400">Tampilan &amp; Soal</dt>
-                  <dd className="font-mono-num font-bold text-slate-200 text-right">
+                  <dt className="text-slate-600 dark:text-slate-400">Tampilan &amp; Soal</dt>
+                  <dd className="font-mono-num font-bold text-slate-800 dark:text-slate-200 text-right">
                     {effectiveDeckSize} Soal ·{' '}
                     {settings.compactMode ? 'Ringkas' : 'Normal'}
                   </dd>
@@ -2585,27 +2589,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {activeTab === 'stats' && (
         <div className="space-y-6">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono-num">
-            <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-4">
-              <div className="text-xs text-slate-400 font-sans">Total Peserta</div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-white mt-1">
+            <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-4">
+              <div className="text-xs text-slate-600 dark:text-slate-400 font-sans">Total Peserta</div>
+              <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">
                 {stats.totalPlayers}
               </div>
             </div>
-            <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-4">
-              <div className="text-xs text-slate-400 font-sans">Rata-rata Skor</div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-1">
+            <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-4">
+              <div className="text-xs text-slate-600 dark:text-slate-400 font-sans">Rata-rata Skor</div>
+              <div className="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">
                 {stats.avgScore}
               </div>
             </div>
-            <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-4">
-              <div className="text-xs text-slate-400 font-sans">Skor Tertinggi</div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1">
+            <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-4">
+              <div className="text-xs text-slate-600 dark:text-slate-400 font-sans">Skor Tertinggi</div>
+              <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">
                 {stats.maxScore}
               </div>
             </div>
-            <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-4">
-              <div className="text-xs text-slate-400 font-sans">Rata-rata Benar</div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-sky-400 mt-1">
+            <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-4">
+              <div className="text-xs text-slate-600 dark:text-slate-400 font-sans">Rata-rata Benar</div>
+              <div className="text-2xl sm:text-3xl font-extrabold text-sky-600 dark:text-sky-400 mt-1">
                 {stats.avgCorrectPct}%
               </div>
             </div>
@@ -2619,19 +2623,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               className="grid grid-cols-1 md:grid-cols-2 gap-3"
             >
               {questionInsights.hardestQuestion && (
-                <div className="bg-[#0B1120] border border-rose-400/35 rounded-xl p-4">
+                <div className="bg-rose-50 dark:bg-[#0E1430] border border-rose-200 dark:border-rose-400/35 rounded-xl p-4">
                   <div className="flex items-center justify-between gap-2 text-xs mb-1">
-                    <span className="font-extrabold text-rose-300">
+                    <span className="font-extrabold text-rose-700 dark:text-rose-300">
                       Soal Paling Sulit · #{questionInsights.hardestQuestion.index + 1}
                     </span>
-                    <span className="font-mono-num font-bold text-rose-300">
+                    <span className="font-mono-num font-bold text-rose-700 dark:text-rose-300">
                       {questionInsights.hardestQuestion.accuracyPct}% tepat
                     </span>
                   </div>
-                  <p className="text-xs sm:text-sm font-semibold text-white line-clamp-2">
+                  <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white line-clamp-2">
                     {questionInsights.hardestQuestion.question}
                   </p>
-                  <div className="text-[11px] text-slate-400 mt-1">
+                  <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">
                     {questionInsights.hardestQuestion.category} ·{' '}
                     {questionInsights.hardestQuestion.answeredCount} jawaban tercatat
                   </div>
@@ -2639,19 +2643,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               )}
 
               {questionInsights.fastestQuestion && (
-                <div className="bg-[#0B1120] border border-sky-400/35 rounded-xl p-4">
+                <div className="bg-sky-50 dark:bg-[#0E1430] border border-sky-200 dark:border-sky-400/35 rounded-xl p-4">
                   <div className="flex items-center justify-between gap-2 text-xs mb-1">
-                    <span className="font-extrabold text-sky-300">
+                    <span className="font-extrabold text-sky-700 dark:text-sky-300">
                       Soal Tercepat Dijawab · #{questionInsights.fastestQuestion.index + 1}
                     </span>
-                    <span className="font-mono-num font-bold text-sky-300">
+                    <span className="font-mono-num font-bold text-sky-700 dark:text-sky-300">
                       Rata-rata {questionInsights.fastestQuestion.avgTimeSec} dtk
                     </span>
                   </div>
-                  <p className="text-xs sm:text-sm font-semibold text-white line-clamp-2">
+                  <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white line-clamp-2">
                     {questionInsights.fastestQuestion.question}
                   </p>
-                  <div className="text-[11px] text-slate-400 mt-1">
+                  <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">
                     {questionInsights.fastestQuestion.category}
                   </div>
                 </div>
@@ -2661,29 +2665,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
           {/* Ketepatan Per Soal */}
           <div>
-            <h3 className="text-sm font-bold text-white mb-3">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-3">
               Statistik Ketepatan Per Soal
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
               {stats.questionStats.map((qs) => (
                 <div
                   key={qs.index}
-                  className="bg-[#0B1120] border border-[#23304C] rounded-xl p-3"
+                  className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-3"
                 >
                   <div className="flex justify-between text-xs font-semibold mb-1">
-                    <span className="text-slate-300">
+                    <span className="text-slate-700 dark:text-slate-300">
                       Soal {qs.index + 1} · {qs.category}
                     </span>
-                    <span className="font-mono-num text-emerald-400">
+                    <span className="font-mono-num text-emerald-600 dark:text-emerald-400">
                       {qs.accuracyPct}% ({qs.correctTimes}/{qs.answeredCount})
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400 truncate mb-2">
+                  <p className="text-xs text-slate-600 dark:text-slate-400 truncate mb-2">
                     {qs.question}
                   </p>
-                  <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                  <div className="w-full bg-slate-200 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
                     <div
-                      className="bg-emerald-400 h-full"
+                      className="bg-emerald-500 dark:bg-emerald-400 h-full"
                       style={{ width: `${qs.accuracyPct}%` }}
                     />
                   </div>
@@ -2695,21 +2699,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {/* Tabel Peserta */}
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-              <h3 className="text-sm font-bold text-white">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 Data Peserta &amp; Kontrol Kunci Perangkat
               </h3>
               <button
                 type="button"
                 onClick={() => setConfirmResetAll(true)}
-                className="text-xs bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-bold px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 w-fit cursor-pointer"
+                className="text-xs bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-500/30 font-bold px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 w-fit cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" /> Reset Semua Skor Peserta
               </button>
             </div>
 
-            <div className="bg-[#0B1120] border border-[#23304C] rounded-xl overflow-x-auto">
+            <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm">
-                <thead className="text-slate-400 border-b border-[#23304C] text-xs">
+                <thead className="text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-[#253059] text-xs">
                   <tr>
                     <th className="py-3 px-4">Rank</th>
                     <th className="py-3 px-4">Nama Peserta</th>
@@ -2719,23 +2723,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <th className="py-3 px-4 text-center">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#23304C]/70">
+                <tbody className="divide-y divide-slate-200 dark:divide-[#253059]/70">
                   {sortedLeaderboard.length === 0 ? (
                     <tr>
                       <td
                         colSpan={6}
-                        className="py-8 text-center text-slate-400 text-xs"
+                        className="py-8 text-center text-slate-600 dark:text-slate-400 text-xs"
                       >
                         Belum ada data peserta.
                       </td>
                     </tr>
                   ) : (
                     sortedLeaderboard.map((p, idx) => (
-                      <tr key={p.deviceId || idx} className="hover:bg-slate-800/30">
-                        <td className="py-3 px-4 font-mono-num font-bold">
+                      <tr key={p.deviceId || idx} className="hover:bg-slate-100/80 dark:hover:bg-slate-800/30">
+                        <td className="py-3 px-4 font-mono-num font-bold text-slate-900 dark:text-white">
                           #{idx + 1}
                         </td>
-                        <td className="py-3 px-4 font-bold text-white">
+                        <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
                           <div className="flex items-center gap-2">
                             <PlayerAvatarBadge
                               avatarId={p.avatarId}
@@ -2745,18 +2749,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <span>{p.name}</span>
                           </div>
                           {p.teamName && (
-                            <div className="text-[11px] text-sky-300 font-semibold mt-0.5">
+                            <div className="text-[11px] text-sky-700 dark:text-sky-300 font-semibold mt-0.5">
                               Tim {p.teamName}
                             </div>
                           )}
                         </td>
-                        <td className="py-3 px-4 text-center font-mono-num text-emerald-400 font-bold">
+                        <td className="py-3 px-4 text-center font-mono-num text-emerald-600 dark:text-emerald-400 font-bold">
                           {p.correct}/{p.totalQuestions || questions.length}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono-num font-extrabold text-amber-400">
+                        <td className="py-3 px-4 text-right font-mono-num font-extrabold text-amber-600 dark:text-amber-400">
                           {p.score}
                         </td>
-                        <td className="py-3 px-4 text-xs text-slate-400">
+                        <td className="py-3 px-4 text-xs text-slate-600 dark:text-slate-400">
                           {p.completedAt
                             ? new Date(p.completedAt).toLocaleString('id-ID')
                             : '-'}
@@ -2766,14 +2770,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <button
                               type="button"
                               onClick={() => setDetailPlayer(p)}
-                              className="bg-[#131C31] hover:bg-slate-800 text-sky-300 border border-[#23304C] text-xs font-bold px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                              className="bg-white hover:bg-slate-100 dark:bg-[#131A3A] dark:hover:bg-slate-800 text-sky-700 dark:text-sky-300 border border-slate-200 dark:border-[#253059] text-xs font-bold px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1 cursor-pointer"
                             >
                               <Search className="w-3 h-3" /> Detail
                             </button>
                             <button
                               type="button"
                               onClick={() => setPendingDeleteOne(p)}
-                              className="bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                              className="bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-500/30 text-xs font-bold px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1 cursor-pointer"
                             >
                               <Trash2 className="w-3 h-3" /> Hapus
                             </button>
@@ -2794,10 +2798,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-bold text-white">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 Kelola Bank Soal ({questions.length} Soal)
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-600 dark:text-slate-400">
                 Target streak &amp; milestone debuff otomatis menyesuaikan jumlah
                 soal.
               </p>
@@ -2809,7 +2813,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   playPopClickFx();
                   setImportOpen(true);
                 }}
-                className="arcade-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-3.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="arcade-btn bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-3.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Upload className="w-4 h-4" /> Impor CSV / Excel
               </button>
@@ -2819,9 +2823,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   playPopClickFx();
                   handleExportQuestionsCsv();
                 }}
-                className="arcade-btn bg-[#0B1120] hover:bg-slate-800 text-slate-200 border border-[#23304C] font-bold text-xs sm:text-sm py-2.5 px-3.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="arcade-btn bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-[#253059] font-bold text-xs sm:text-sm py-2.5 px-3.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <Download className="w-4 h-4 text-sky-400" /> Ekspor Soal CSV
+                <Download className="w-4 h-4 text-sky-600 dark:text-sky-400" /> Ekspor Soal CSV
               </button>
               <button
                 type="button"
@@ -2838,7 +2842,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   }
                   onImportQuestions(fresh, 'append');
                 }}
-                className="arcade-btn bg-[#0B1120] hover:bg-slate-800 text-fuchsia-300 border border-fuchsia-400/35 font-bold text-xs sm:text-sm py-2.5 px-3.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="arcade-btn bg-fuchsia-50 hover:bg-fuchsia-100 dark:bg-[#0E1430] dark:hover:bg-slate-800 text-fuchsia-700 dark:text-fuchsia-300 border border-fuchsia-300 dark:border-fuchsia-400/35 font-bold text-xs sm:text-sm py-2.5 px-3.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Sparkles className="w-4 h-4" /> +4 Soal Urutan/Pasangan
               </button>
@@ -2856,16 +2860,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           {/* Pencarian & Filter Bank Soal */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-[#0B1120] border border-[#23304C] rounded-xl p-3">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-3">
             <div className="sm:col-span-6 relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 aria-label="Cari pertanyaan di bank soal"
                 value={qSearch}
                 onChange={(e) => setQSearch(e.target.value)}
                 placeholder="Cari teks soal atau kata kunci..."
-                className="w-full pl-9 pr-3 py-2 rounded-lg bg-[#131C31] border border-[#23304C] text-white text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                className="w-full pl-9 pr-3 py-2 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
               />
             </div>
             <div className="sm:col-span-3">
@@ -2873,7 +2877,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 aria-label="Filter kategori soal"
                 value={qCatFilter}
                 onChange={(e) => setQCatFilter(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[#131C31] border border-[#23304C] text-white text-xs font-semibold"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs font-semibold"
               >
                 <option value="ALL">Semua Kategori ({questions.length})</option>
                 {dynamicCategories.map((c) => (
@@ -2888,7 +2892,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 aria-label="Filter tipe soal"
                 value={qTypeFilter}
                 onChange={(e) => setQTypeFilter(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[#131C31] border border-[#23304C] text-white text-xs font-semibold"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs font-semibold"
               >
                 <option value="ALL">Semua Tipe</option>
                 <option value="MC">Pilihan Ganda (MC)</option>
@@ -2903,22 +2907,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
           <div className="space-y-2.5 max-h-[28rem] overflow-y-auto pr-1">
             {filteredQuestions.length === 0 ? (
-              <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-6 text-center text-xs text-slate-400">
+              <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-6 text-center text-xs text-slate-600 dark:text-slate-400">
                 Tidak ada soal yang cocok dengan pencarian/filter saat ini.
               </div>
             ) : (
               filteredQuestions.map(({ question: q, index: idx }) => (
                 <div
                   key={q.id || idx}
-                  className="bg-[#0B1120] border border-[#23304C] rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400 mb-1">
-                      <span className="font-mono-num font-bold text-white">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400 mb-1">
+                      <span className="font-mono-num font-bold text-slate-900 dark:text-white">
                         #{idx + 1}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span className="text-amber-300 font-semibold">
+                      <span className="text-amber-700 dark:text-amber-300 font-semibold">
                         {q.category}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -2928,13 +2932,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       {q.imageUrl && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="text-sky-400 font-semibold">
+                          <span className="text-sky-600 dark:text-sky-400 font-semibold">
                             Bergambar
                           </span>
                         </>
                       )}
                     </div>
-                    <p className="text-xs sm:text-sm font-semibold text-slate-100">
+                    <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100">
                       {q.question}
                     </p>
                   </div>
@@ -2947,7 +2951,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         openCrudModal(idx);
                       }}
                       aria-label={`Edit soal ${idx + 1}`}
-                      className="bg-[#131C31] hover:bg-slate-800 text-amber-300 border border-[#23304C] text-xs font-bold px-3 py-1.5 rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                      className="bg-white hover:bg-slate-100 dark:bg-[#131A3A] dark:hover:bg-slate-800 text-amber-700 dark:text-amber-300 border border-slate-200 dark:border-[#253059] text-xs font-bold px-3 py-1.5 rounded-lg inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Pencil className="w-3 h-3" /> Edit
                     </button>
@@ -2958,7 +2962,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         setPendingDeleteQuestionIdx(idx);
                       }}
                       aria-label={`Hapus soal ${idx + 1}`}
-                      className="bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold px-3 py-1.5 rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                      className="bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-500/30 text-xs font-bold px-3 py-1.5 rounded-lg inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Trash2 className="w-3 h-3" /> Hapus
                     </button>
@@ -2973,35 +2977,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* TAB 4: PUBLISH & EMBED */}
       {activeTab === 'googlesites' && (
         <div className="space-y-4">
-          <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-5 space-y-4">
+          <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-5 space-y-4">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-amber-400/15 text-amber-300 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-lg bg-amber-100 dark:bg-amber-400/15 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
                 <Code2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
                   Publish ke GitHub Pages &amp; Embed Google Sites
                 </h3>
-                <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
                   File mandiri ini membawa UI pop &amp; suara interaktif, countdown 3-2-1, pengaturan sesi terbaru, {questions.length} soal aktif, PIN Admin, serta ruangan{' '}
-                  <strong className="text-slate-200">{roomCode || 'Umum'}</strong>.
+                  <strong className="text-slate-900 dark:text-slate-200">{roomCode || 'Umum'}</strong>.
                 </p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="bg-[#131C31] border border-[#23304C] rounded-lg p-3.5">
-                <div className="text-xs font-extrabold text-amber-300 mb-1.5">
+              <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-lg p-3.5">
+                <div className="text-xs font-extrabold text-amber-700 dark:text-amber-300 mb-1.5">
                   Opsi 1 · GitHub Pages (Upload 1 File, Tanpa Terminal)
                 </div>
-                <ol className="text-xs text-slate-300 space-y-1 list-decimal list-inside leading-relaxed">
+                <ol className="text-xs text-slate-700 dark:text-slate-300 space-y-1 list-decimal list-inside leading-relaxed">
                   <li>
                     Klik <strong>Unduh index.html (GitHub Pages)</strong> di bawah.
                   </li>
                   <li>
                     Buat repositori publik baru di <strong>github.com</strong> →{' '}
                     <strong>Add file → Upload files</strong> → upload{' '}
-                    <code className="text-amber-300">index.html</code> →{' '}
+                    <code className="text-amber-700 dark:text-amber-300">index.html</code> →{' '}
                     <strong>Commit changes</strong>.
                   </li>
                   <li>
@@ -3013,11 +3017,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </ol>
               </div>
 
-              <div className="bg-[#131C31] border border-[#23304C] rounded-lg p-3.5">
-                <div className="text-xs font-extrabold text-emerald-300 mb-1.5">
+              <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-lg p-3.5">
+                <div className="text-xs font-extrabold text-emerald-700 dark:text-emerald-300 mb-1.5">
                   Opsi 2 · Embed Langsung ke Google Sites
                 </div>
-                <ol className="text-xs text-slate-300 space-y-1 list-decimal list-inside leading-relaxed">
+                <ol className="text-xs text-slate-700 dark:text-slate-300 space-y-1 list-decimal list-inside leading-relaxed">
                   <li>
                     Klik <strong>Salin Kode HTML Google Sites</strong> di bawah.
                   </li>
@@ -3039,7 +3043,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <button
                 type="button"
                 onClick={handleDownloadGithubPagesHtml}
-                className="arcade-btn bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+                className="arcade-btn bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-4 h-4" /> Unduh index.html (GitHub Pages)
               </button>
@@ -3061,7 +3065,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <button
                 type="button"
                 onClick={handleDownloadSitesHtml}
-                className="arcade-btn bg-[#131C31] hover:bg-slate-800 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-lg border border-[#23304C] inline-flex items-center gap-1.5 cursor-pointer"
+                className="arcade-btn bg-white hover:bg-slate-100 dark:bg-[#131A3A] dark:hover:bg-slate-800 text-slate-900 dark:text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-lg border border-slate-200 dark:border-[#253059] inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-4 h-4" /> Unduh .html (Google Sites)
               </button>
@@ -3072,7 +3076,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               aria-label="Kode HTML Embed & Publish"
               value={googleSitesHtml}
               rows={7}
-              className="w-full p-3 rounded-lg bg-[#050914] border border-[#23304C] text-slate-300 font-mono text-[11px] focus:outline-none"
+              className="w-full p-3 rounded-lg bg-slate-900 dark:bg-[#050914] border border-slate-300 dark:border-[#253059] text-slate-100 dark:text-slate-300 font-mono text-[11px] focus:outline-none"
             />
           </div>
         </div>
@@ -3080,17 +3084,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* Modal Detail Analisis Peserta */}
       {detailPlayer && detailMetrics && (
-        <div className="fixed inset-0 bg-slate-950/85 z-50 flex items-center justify-center p-4">
-          <div className="bg-[#131C31] border border-[#23304C] rounded-2xl p-5 sm:p-7 max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="flex items-start justify-between gap-3 border-b border-[#23304C] pb-4 mb-4">
+        <div className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-5 sm:p-7 max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-[#253059] pb-4 mb-4">
               <div>
-                <div className="text-xs text-amber-300 font-semibold">
+                <div className="text-xs text-amber-700 dark:text-amber-300 font-semibold">
                   Analisis Detail Peserta
                 </div>
-                <h3 className="text-xl font-extrabold text-white mt-0.5">
+                <h3 className="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">
                   {detailPlayer.name}
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5 break-all">
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 break-all">
                   ID: {detailPlayer.deviceId} · Selesai:{' '}
                   {detailPlayer.completedAt
                     ? new Date(detailPlayer.completedAt).toLocaleString('id-ID')
@@ -3101,34 +3105,34 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 type="button"
                 aria-label="Tutup detail peserta"
                 onClick={() => setDetailPlayer(null)}
-                className="p-2 rounded-lg bg-[#0B1120] border border-[#23304C] text-slate-300 hover:text-white cursor-pointer"
+                className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-slate-800 border border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4 font-mono-num">
-              <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-3">
-                <div className="text-[11px] text-slate-400 font-sans">Skor</div>
-                <div className="text-lg font-extrabold text-amber-400">
+              <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-3">
+                <div className="text-[11px] text-slate-600 dark:text-slate-400 font-sans">Skor</div>
+                <div className="text-lg font-extrabold text-amber-600 dark:text-amber-400">
                   {detailPlayer.score}
                 </div>
               </div>
-              <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-3">
-                <div className="text-[11px] text-slate-400 font-sans">Akurasi</div>
-                <div className="text-lg font-extrabold text-emerald-400">
+              <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-3">
+                <div className="text-[11px] text-slate-600 dark:text-slate-400 font-sans">Akurasi</div>
+                <div className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">
                   {detailPlayer.correct}/{detailPlayer.totalQuestions || questions.length}
                 </div>
               </div>
-              <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-3">
-                <div className="text-[11px] text-slate-400 font-sans">Tercepat</div>
-                <div className="text-sm font-extrabold text-sky-400 mt-0.5">
+              <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-3">
+                <div className="text-[11px] text-slate-600 dark:text-slate-400 font-sans">Tercepat</div>
+                <div className="text-sm font-extrabold text-sky-600 dark:text-sky-400 mt-0.5">
                   {detailMetrics.fastestLabel}
                 </div>
               </div>
-              <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-3">
-                <div className="text-[11px] text-slate-400 font-sans">Total Waktu</div>
-                <div className="text-lg font-extrabold text-slate-200">
+              <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-3">
+                <div className="text-[11px] text-slate-600 dark:text-slate-400 font-sans">Total Waktu</div>
+                <div className="text-lg font-extrabold text-slate-900 dark:text-slate-200">
                   {detailMetrics.totalDuration > 0
                     ? `${detailMetrics.totalDuration}d`
                     : '-'}
@@ -3142,27 +3146,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   key={i}
                   className={`p-3 rounded-xl border text-xs ${
                     h.isCorrect
-                      ? 'bg-emerald-500/5 border-emerald-400/30'
-                      : 'bg-rose-500/5 border-rose-400/30'
+                      ? 'bg-emerald-50 dark:bg-emerald-500/5 border-emerald-200 dark:border-emerald-400/30'
+                      : 'bg-rose-50 dark:bg-rose-500/5 border-rose-200 dark:border-rose-400/30'
                   }`}
                 >
                   <div className="flex justify-between font-bold mb-1">
                     <span
                       className={
-                        h.isCorrect ? 'text-emerald-300' : 'text-rose-300'
+                        h.isCorrect
+                          ? 'text-emerald-700 dark:text-emerald-300'
+                          : 'text-rose-700 dark:text-rose-300'
                       }
                     >
                       Soal #{i + 1} · {h.isCorrect ? 'BENAR' : 'SALAH'}
                     </span>
-                    <span className="font-mono-num text-slate-300">
+                    <span className="font-mono-num text-slate-700 dark:text-slate-300">
                       {h.timeTaken}d · +{h.pointsEarned}
                     </span>
                   </div>
-                  <p className="font-semibold text-white mb-1">{h.question}</p>
-                  <div className="text-slate-300">
+                  <p className="font-semibold text-slate-900 dark:text-white mb-1">{h.question}</p>
+                  <div className="text-slate-700 dark:text-slate-300">
                     Jawaban: <strong>{h.userAnswer}</strong>
                     {!h.isCorrect && (
-                      <span className="text-emerald-300 ml-2">
+                      <span className="text-emerald-700 dark:text-emerald-300 ml-2">
                         (Kunci: {h.correctAnswer})
                       </span>
                     )}
@@ -3176,10 +3182,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* Modal Tambah / Edit Soal */}
       {crudOpen && (
-        <div className="fixed inset-0 bg-slate-950/85 z-50 flex items-center justify-center p-4">
-          <div className="bg-[#131C31] border border-[#23304C] rounded-2xl p-5 sm:p-7 max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+        <div className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-5 sm:p-7 max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-extrabold text-white">
+              <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
                 {crudEditIndex >= 0
                   ? `Edit Soal #${crudEditIndex + 1}`
                   : 'Tambah Soal Baru'}
@@ -3188,7 +3194,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 type="button"
                 aria-label="Tutup form soal"
                 onClick={() => setCrudOpen(false)}
-                className="text-slate-400 hover:text-white cursor-pointer"
+                className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -3199,7 +3205,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div>
                   <label
                     htmlFor="crud-category"
-                    className="block text-xs font-semibold text-slate-300 mb-1"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
                   >
                     Kategori
                   </label>
@@ -3207,7 +3213,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     id="crud-category"
                     value={crudCategory}
                     onChange={(e) => setCrudCategory(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#0B1120] border border-[#23304C] text-white text-xs font-semibold"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs font-semibold"
                   >
                     {dynamicCategories.map((c) => (
                       <option key={c.key} value={c.key}>
@@ -3221,7 +3227,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div>
                   <label
                     htmlFor="crud-type"
-                    className="block text-xs font-semibold text-slate-300 mb-1"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
                   >
                     Tipe Soal
                   </label>
@@ -3229,7 +3235,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     id="crud-type"
                     value={crudType}
                     onChange={(e) => setCrudType(e.target.value as QuestionType)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#0B1120] border border-[#23304C] text-white text-xs font-semibold"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs font-semibold"
                   >
                     <option value="MC">Multiple Choice</option>
                     <option value="TF">True or False</option>
@@ -3243,7 +3249,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div>
                   <label
                     htmlFor="crud-time"
-                    className="block text-xs font-semibold text-slate-300 mb-1"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
                   >
                     Waktu (Detik)
                   </label>
@@ -3254,7 +3260,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     max={120}
                     value={crudTime}
                     onChange={(e) => setCrudTime(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-lg bg-[#0B1120] border border-[#23304C] text-white text-xs font-mono-num font-bold"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs font-mono-num font-bold"
                   />
                 </div>
               </div>
@@ -3263,7 +3269,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div>
                   <label
                     htmlFor="crud-custom-category"
-                    className="block text-xs font-semibold text-slate-300 mb-1"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
                   >
                     Nama Kategori Baru
                   </label>
@@ -3273,7 +3279,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     value={crudCustomCategory}
                     onChange={(e) => setCrudCustomCategory(e.target.value)}
                     placeholder="Contoh: Sejarah Kemerdekaan"
-                    className="w-full px-3.5 py-2 rounded-lg bg-white text-slate-950 text-xs font-bold"
+                    className="w-full px-3.5 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs font-bold"
                   />
                 </div>
               )}
@@ -3281,7 +3287,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div>
                 <label
                   htmlFor="crud-question"
-                  className="block text-xs font-semibold text-slate-300 mb-1"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
                 >
                   Teks Pertanyaan
                 </label>
@@ -3291,14 +3297,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={crudQuestion}
                   onChange={(e) => setCrudQuestion(e.target.value)}
                   placeholder="Tulis pertanyaan di sini..."
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-white text-slate-950 font-semibold text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white font-semibold text-sm"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="crud-image-url"
-                  className="block text-xs font-semibold text-slate-300 mb-1"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
                 >
                   URL Gambar Soal (Opsional)
                 </label>
@@ -3308,20 +3314,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={crudImageUrl}
                   onChange={(e) => setCrudImageUrl(e.target.value)}
                   placeholder="https://contoh.com/gambar-peta.jpg"
-                  className="w-full px-3.5 py-2 rounded-lg bg-[#0B1120] border border-[#23304C] text-white text-xs"
+                  className="w-full px-3.5 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs"
                 />
               </div>
 
               {(crudType === 'MC' || crudType === 'MS') && (
                 <div className="space-y-2">
-                  <div className="text-xs font-semibold text-slate-300">
+                  <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Opsi Jawaban (A - D)
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {['A', 'B', 'C', 'D'].map((letter, i) => (
                       <div
                         key={letter}
-                        className="flex items-center gap-2 bg-[#0B1120] border border-[#23304C] p-1.5 rounded-lg"
+                        className="flex items-center gap-2 bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] p-1.5 rounded-lg"
                       >
                         <span className="w-7 h-7 rounded bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center justify-center shrink-0">
                           {letter}
@@ -3336,7 +3342,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             setCrudOpts(next);
                           }}
                           placeholder={`Opsi ${letter}...`}
-                          className="w-full px-2.5 py-1.5 rounded bg-white text-slate-950 text-xs font-semibold"
+                          className="w-full px-2.5 py-1.5 rounded bg-white dark:bg-[#131A3A] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs font-semibold"
                         />
                       </div>
                     ))}
@@ -3348,7 +3354,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div>
                   <label
                     htmlFor="crud-mc-ans"
-                    className="block text-xs font-semibold text-slate-300 mb-1"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
                   >
                     Kunci Jawaban Benar
                   </label>
@@ -3356,7 +3362,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     id="crud-mc-ans"
                     value={crudAnswerMc}
                     onChange={(e) => setCrudAnswerMc(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-lg bg-[#0B1120] border border-[#23304C] text-white text-xs font-bold"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs font-bold"
                   >
                     <option value={0}>Opsi A</option>
                     <option value={1}>Opsi B</option>
@@ -3370,7 +3376,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div>
                   <label
                     htmlFor="crud-tf-ans"
-                    className="block text-xs font-semibold text-slate-300 mb-1"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
                   >
                     Kunci Jawaban Benar
                   </label>
@@ -3378,7 +3384,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     id="crud-tf-ans"
                     value={crudAnswerTf}
                     onChange={(e) => setCrudAnswerTf(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-lg bg-[#0B1120] border border-[#23304C] text-white text-xs font-bold"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs font-bold"
                   >
                     <option value={0}>Benar (True)</option>
                     <option value={1}>Salah (False)</option>
@@ -3388,10 +3394,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               {crudType === 'MS' && (
                 <div>
-                  <div className="text-xs font-semibold text-slate-300 mb-1">
+                  <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Centang Kunci Jawaban Benar
                   </div>
-                  <div className="flex flex-wrap gap-4 bg-[#0B1120] border border-[#23304C] p-3 rounded-lg text-xs">
+                  <div className="flex flex-wrap gap-4 bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] text-slate-800 dark:text-slate-200 p-3 rounded-lg text-xs">
                     {['A', 'B', 'C', 'D'].map((letter, idx) => (
                       <label
                         key={letter}
@@ -3421,7 +3427,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div>
                   <label
                     htmlFor="crud-text-ans"
-                    className="block text-xs font-semibold text-slate-300 mb-1"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
                   >
                     Kata Kunci Diterima (pisahkan koma)
                   </label>
@@ -3431,7 +3437,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     value={crudAnswerText}
                     onChange={(e) => setCrudAnswerText(e.target.value)}
                     placeholder="Contoh: jakarta, dki jakarta"
-                    className="w-full px-3.5 py-2 rounded-lg bg-white text-slate-950 text-xs font-semibold"
+                    className="w-full px-3.5 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs font-semibold"
                   />
                 </div>
               )}
@@ -3440,7 +3446,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div>
                   <label
                     htmlFor="crud-order-items"
-                    className="block text-xs font-semibold text-slate-300 mb-1"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
                   >
                     Urutan Item Benar (1 baris per item, 3–6 baris)
                   </label>
@@ -3450,7 +3456,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     value={crudOrderText}
                     onChange={(e) => setCrudOrderText(e.target.value)}
                     placeholder={'Sumatera\nJawa\nKalimantan\nPapua'}
-                    className="w-full px-3.5 py-2 rounded-lg bg-white text-slate-950 text-xs font-semibold font-mono-num"
+                    className="w-full px-3.5 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs font-semibold font-mono-num"
                   />
                 </div>
               )}
@@ -3459,7 +3465,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div>
                   <label
                     htmlFor="crud-match-pairs"
-                    className="block text-xs font-semibold text-slate-300 mb-1"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
                   >
                     Pasangan Kiri =&gt; Kanan (1 baris per pasangan, 3–5 baris)
                   </label>
@@ -3469,7 +3475,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     value={crudMatchText}
                     onChange={(e) => setCrudMatchText(e.target.value)}
                     placeholder={'Rumah Gadang => Sumatera Barat\nJoglo => Jawa Tengah & DIY\nHonai => Papua Pegunungan'}
-                    className="w-full px-3.5 py-2 rounded-lg bg-white text-slate-950 text-xs font-semibold font-mono-num"
+                    className="w-full px-3.5 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs font-semibold font-mono-num"
                   />
                 </div>
               )}
@@ -3478,7 +3484,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div>
                   <label
                     htmlFor="crud-hint"
-                    className="block text-xs font-semibold text-slate-300 mb-1"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
                   >
                     Petunjuk / Hint (Opsional)
                   </label>
@@ -3488,16 +3494,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     value={crudHint}
                     onChange={(e) => setCrudHint(e.target.value)}
                     placeholder="Clue singkat tombol Petunjuk..."
-                    className="w-full px-3 py-2 rounded-lg bg-[#0B1120] border border-[#23304C] text-white text-xs"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs"
                   />
                 </div>
-                <div className="flex flex-wrap items-center gap-4 pt-5 text-xs text-slate-200">
+                <div className="flex flex-wrap items-center gap-4 pt-5 text-xs text-slate-800 dark:text-slate-200">
                   <label className="inline-flex items-center gap-1.5 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={crudIsWager}
                       onChange={(e) => setCrudIsWager(e.target.checked)}
-                      className="accent-amber-400"
+                      className="accent-amber-500 dark:accent-amber-400"
                     />
                     <span>Taruhan Poin</span>
                   </label>
@@ -3506,7 +3512,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       type="checkbox"
                       checked={crudIsBlitz}
                       onChange={(e) => setCrudIsBlitz(e.target.checked)}
-                      className="accent-sky-400"
+                      className="accent-sky-600 dark:accent-sky-400"
                     />
                     <span>Blitz 2x</span>
                   </label>
@@ -3516,7 +3522,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div>
                 <label
                   htmlFor="crud-exp"
-                  className="block text-xs font-semibold text-slate-300 mb-1"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
                 >
                   Penjelasan / Pembahasan
                 </label>
@@ -3526,26 +3532,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={crudExplanation}
                   onChange={(e) => setCrudExplanation(e.target.value)}
                   placeholder="Penjelasan singkat jawaban benar..."
-                  className="w-full px-3.5 py-2 rounded-lg bg-white text-slate-950 text-xs font-medium"
+                  className="w-full px-3.5 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs font-medium"
                 />
               </div>
 
               {crudError && (
-                <p className="text-rose-400 text-xs font-semibold">{crudError}</p>
+                <p className="text-rose-600 dark:text-rose-400 text-xs font-semibold">{crudError}</p>
               )}
 
               <div className="flex gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setCrudOpen(false)}
-                  className="flex-1 bg-[#0B1120] hover:bg-slate-800 text-white font-bold py-2.5 rounded-lg border border-[#23304C] cursor-pointer"
+                  className="flex-1 bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-slate-800 text-slate-800 dark:text-white font-bold py-2.5 rounded-lg border border-slate-200 dark:border-[#253059] cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveCrud}
-                  className="flex-1 bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold py-2.5 rounded-lg cursor-pointer"
+                  className="flex-1 bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-slate-950 font-extrabold py-2.5 rounded-lg cursor-pointer"
                 >
                   Simpan Soal
                 </button>
@@ -3560,20 +3566,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 bg-slate-950/85 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4"
         >
-          <div className="bg-[#131C31] border border-rose-500/30 rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl">
-            <h3 className="text-lg font-extrabold text-white mb-1">
+          <div className="bg-white dark:bg-[#131A3A] border border-rose-300 dark:border-rose-500/30 rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl">
+            <h3 className="text-lg font-extrabold text-slate-900 dark:text-white mb-1">
               Hapus Soal #{pendingDeleteQuestionIdx + 1}?
             </h3>
-            <p className="text-xs text-slate-300 mb-5 line-clamp-3">
+            <p className="text-xs text-slate-600 dark:text-slate-300 mb-5 line-clamp-3">
               {questions[pendingDeleteQuestionIdx]?.question}
             </p>
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => setPendingDeleteQuestionIdx(null)}
-                className="flex-1 bg-[#0B1120] text-white font-bold py-2.5 rounded-lg border border-[#23304C] cursor-pointer"
+                className="flex-1 bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-slate-800 text-slate-800 dark:text-white font-bold py-2.5 rounded-lg border border-slate-200 dark:border-[#253059] cursor-pointer"
               >
                 Batal
               </button>
@@ -3584,7 +3590,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   setPendingDeleteQuestionIdx(null);
                   onDeleteQuestion(idx);
                 }}
-                className="flex-1 bg-rose-500 hover:bg-rose-400 text-white font-extrabold py-2.5 rounded-lg cursor-pointer"
+                className="flex-1 bg-rose-600 hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-400 text-white font-extrabold py-2.5 rounded-lg cursor-pointer"
               >
                 Ya, Hapus
               </button>
@@ -3595,12 +3601,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* Modal Konfirmasi Hapus 1 Peserta */}
       {pendingDeleteOne && (
-        <div className="fixed inset-0 bg-slate-950/85 z-50 flex items-center justify-center p-4">
-          <div className="bg-[#131C31] border border-rose-500/30 rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl">
-            <h3 className="text-lg font-extrabold text-white mb-1">
+        <div className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#131A3A] border border-rose-300 dark:border-rose-500/30 rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl">
+            <h3 className="text-lg font-extrabold text-slate-900 dark:text-white mb-1">
               Hapus Peserta Ini?
             </h3>
-            <p className="text-xs text-slate-300 mb-5">
+            <p className="text-xs text-slate-600 dark:text-slate-300 mb-5">
               Skor milik <strong>{pendingDeleteOne.name}</strong> (
               {pendingDeleteOne.score} poin) akan dihapus dan perangkatnya
               diizinkan bermain lagi.
@@ -3609,7 +3615,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setPendingDeleteOne(null)}
-                className="flex-1 bg-[#0B1120] text-white font-bold py-2.5 rounded-lg border border-[#23304C] cursor-pointer"
+                className="flex-1 bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-slate-800 text-slate-800 dark:text-white font-bold py-2.5 rounded-lg border border-slate-200 dark:border-[#253059] cursor-pointer"
               >
                 Batal
               </button>
@@ -3620,7 +3626,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   setPendingDeleteOne(null);
                   onDeleteParticipant(target);
                 }}
-                className="flex-1 bg-rose-500 hover:bg-rose-400 text-white font-extrabold py-2.5 rounded-lg cursor-pointer"
+                className="flex-1 bg-rose-600 hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-400 text-white font-extrabold py-2.5 rounded-lg cursor-pointer"
               >
                 Ya, Hapus
               </button>
@@ -3631,12 +3637,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* Modal Konfirmasi Reset Semua */}
       {confirmResetAll && (
-        <div className="fixed inset-0 bg-slate-950/85 z-50 flex items-center justify-center p-4">
-          <div className="bg-[#131C31] border border-rose-500/30 rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl">
-            <h3 className="text-lg font-extrabold text-white mb-1">
+        <div className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#131A3A] border border-rose-300 dark:border-rose-500/30 rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl">
+            <h3 className="text-lg font-extrabold text-slate-900 dark:text-white mb-1">
               Reset Semua Data Peserta?
             </h3>
-            <p className="text-xs text-slate-300 mb-5">
+            <p className="text-xs text-slate-600 dark:text-slate-300 mb-5">
               Seluruh skor di Leaderboard akan dihapus sehingga peserta dapat
               bermain kembali dari awal.
             </p>
@@ -3644,7 +3650,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmResetAll(false)}
-                className="flex-1 bg-[#0B1120] text-white font-bold py-2.5 rounded-lg border border-[#23304C] cursor-pointer"
+                className="flex-1 bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-slate-800 text-slate-800 dark:text-white font-bold py-2.5 rounded-lg border border-slate-200 dark:border-[#253059] cursor-pointer"
               >
                 Batal
               </button>
@@ -3654,7 +3660,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   setConfirmResetAll(false);
                   onResetAllLeaderboard();
                 }}
-                className="flex-1 bg-rose-500 hover:bg-rose-400 text-white font-extrabold py-2.5 rounded-lg cursor-pointer"
+                className="flex-1 bg-rose-600 hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-400 text-white font-extrabold py-2.5 rounded-lg cursor-pointer"
               >
                 Ya, Hapus Semua
               </button>
@@ -3670,39 +3676,39 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           aria-modal="true"
           aria-labelledby="confirm-reset-mode-title"
           data-testid="modal-confirm-reset-mode"
-          className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4"
         >
-          <div className="bg-[#131C31] border border-rose-500/35 rounded-2xl p-6 max-w-md w-full text-center shadow-2xl space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-400/30 text-rose-300 flex items-center justify-center mx-auto">
+          <div className="bg-white dark:bg-[#131A3A] border border-rose-300 dark:border-rose-500/35 rounded-2xl p-6 max-w-md w-full text-center shadow-2xl space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-500/15 border border-rose-300 dark:border-rose-400/30 text-rose-600 dark:text-rose-300 flex items-center justify-center mx-auto">
               <RotateCcw className="w-6 h-6" />
             </div>
             <div>
               <h3
                 id="confirm-reset-mode-title"
-                className="text-lg font-extrabold text-white mb-1.5"
+                className="text-lg font-extrabold text-slate-900 dark:text-white mb-1.5"
               >
                 Anda yakin ingin mereset mode ini?
               </h3>
-              <p className="text-xs sm:text-sm text-rose-200 font-semibold mb-1.5">
+              <p className="text-xs sm:text-sm text-rose-700 dark:text-rose-200 font-semibold mb-1.5">
                 Mereset mode dapat menyebabkan leaderboard ter-reset juga.
               </p>
-              <p className="text-xs text-slate-300 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                 Status sesi, ruang tunggu, dan peserta aktif akan dikembalikan ke{' '}
                 <strong>Menunggu Admin</strong>. Jika sudah ada peserta yang
                 selesai, hasil kelas akan diarsipkan ke{' '}
-                <strong className="text-amber-300">Galeri Kelas</strong> terlebih
+                <strong className="text-amber-700 dark:text-amber-300">Galeri Kelas</strong> terlebih
                 dahulu.
               </p>
             </div>
 
-            <label className="flex items-start gap-2.5 text-left p-3 rounded-xl bg-[#0B1120] border border-[#23304C] cursor-pointer">
+            <label className="flex items-start gap-2.5 text-left p-3 rounded-xl bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] cursor-pointer">
               <input
                 type="checkbox"
                 checked={resetModeAlsoClearLb}
                 onChange={(e) => setResetModeAlsoClearLb(e.target.checked)}
-                className="mt-0.5 rounded accent-rose-500 cursor-pointer"
+                className="mt-0.5 rounded accent-rose-600 dark:accent-rose-500 cursor-pointer"
               />
-              <span className="text-xs text-slate-200 leading-snug">
+              <span className="text-xs text-slate-700 dark:text-slate-200 leading-snug">
                 <strong>Ikut reset leaderboard &amp; kunci perangkat</strong> pada
                 ruangan ini agar sesi baru dimulai dari nol.
               </span>
@@ -3712,7 +3718,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmResetModeOpen(false)}
-                className="flex-1 bg-[#0B1120] hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl border border-[#23304C] cursor-pointer"
+                className="flex-1 bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-slate-800 text-slate-800 dark:text-white font-bold py-2.5 rounded-xl border border-slate-200 dark:border-[#253059] cursor-pointer"
               >
                 Batal
               </button>
@@ -3723,7 +3729,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   setConfirmResetModeOpen(false);
                   onResetSessionMode(clearLb);
                 }}
-                className="flex-1 bg-rose-500 hover:bg-rose-400 text-white font-extrabold py-2.5 rounded-xl cursor-pointer"
+                className="flex-1 bg-rose-600 hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-400 text-white font-extrabold py-2.5 rounded-xl cursor-pointer"
               >
                 Ya, Reset Mode
               </button>
@@ -3738,37 +3744,37 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="import-modal-title"
-          className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4"
         >
-          <div className="bg-[#131C31] border border-[#23304C] rounded-2xl p-5 sm:p-7 max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl space-y-4">
-            <div className="flex items-start justify-between gap-3 border-b border-[#23304C] pb-4">
+          <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-5 sm:p-7 max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-[#253059] pb-4">
               <div>
-                <div className="text-xs font-semibold text-emerald-400 mb-0.5">
+                <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 mb-0.5">
                   Konversi Otomatis Bank Soal
                 </div>
                 <h3
                   id="import-modal-title"
-                  className="text-lg sm:text-xl font-extrabold text-white"
+                  className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white"
                 >
                   Impor Soal dari CSV / Excel / Google Sheets
                 </h3>
-                <p className="text-xs text-slate-400 mt-1">
-                  Mendukung file <code className="text-amber-300">.csv</code>{' '}
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                  Mendukung file <code className="text-amber-700 dark:text-amber-300">.csv</code>{' '}
                   (koma atau titik-koma Excel Indonesia), salinan tabel Google
-                  Sheets / Excel, maupun <code className="text-amber-300">.json</code>.
+                  Sheets / Excel, maupun <code className="text-amber-700 dark:text-amber-300">.json</code>.
                 </p>
               </div>
               <button
                 type="button"
                 aria-label="Tutup modal impor soal"
                 onClick={() => setImportOpen(false)}
-                className="p-1.5 rounded-lg bg-[#0B1120] border border-[#23304C] text-slate-300 hover:text-white cursor-pointer shrink-0"
+                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-slate-800 border border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0B1120] border border-[#23304C] rounded-xl p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-3.5">
               <div className="flex flex-wrap items-center gap-2">
                 <label className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-3.5 py-2 rounded-lg inline-flex items-center gap-1.5 cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
@@ -3781,7 +3787,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   />
                 </label>
                 {importFileName && (
-                  <span className="text-xs text-emerald-300 font-semibold">
+                  <span className="text-xs text-emerald-700 dark:text-emerald-300 font-semibold">
                     File: {importFileName}
                   </span>
                 )}
@@ -3790,24 +3796,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <button
                 type="button"
                 onClick={handleDownloadQuestionTemplate}
-                className="bg-[#131C31] hover:bg-slate-800 text-sky-300 border border-[#23304C] font-bold text-xs px-3.5 py-2 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+                className="bg-white hover:bg-slate-100 dark:bg-[#131A3A] dark:hover:bg-slate-800 text-sky-700 dark:text-sky-300 border border-slate-200 dark:border-[#253059] font-bold text-xs px-3.5 py-2 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" /> Unduh Template CSV
               </button>
             </div>
 
-            <div className="text-[11px] text-slate-400 bg-[#0B1120]/70 border border-[#23304C] rounded-lg px-3.5 py-2.5 leading-relaxed">
+            <div className="text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-[#0E1430]/70 border border-slate-200 dark:border-[#253059] rounded-lg px-3.5 py-2.5 leading-relaxed">
               Urutan kolom:{' '}
-              <code className="text-slate-200 font-mono-num">
+              <code className="text-slate-900 dark:text-slate-200 font-mono-num">
                 kategori, tipe, waktu, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban, pembahasan, gambar
               </code>
-              . Kolom <strong className="text-slate-200">gambar</strong> bersifat opsional (URL).
+              . Kolom <strong className="text-slate-900 dark:text-slate-200">gambar</strong> bersifat opsional (URL).
             </div>
 
             <div>
               <label
                 htmlFor="csv-import-textarea"
-                className="block text-xs font-semibold text-slate-300 mb-1.5"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
               >
                 Atau tempel isi CSV / salinan sel Excel &amp; Google Sheets di sini
               </label>
@@ -3817,19 +3823,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 value={importText}
                 onChange={(e) => setImportText(e.target.value)}
                 placeholder={'kategori,tipe,waktu,pertanyaan,opsi_a,opsi_b,opsi_c,opsi_d,jawaban,pembahasan,gambar\nWawasan Nusantara,MC,25,Ibu kota Kalimantan Timur?,Balikpapan,Samarinda,Pontianak,Banjarmasin,B,Samarinda adalah ibu kota resmi Kalimantan Timur.,'}
-                className="w-full p-3 rounded-xl bg-[#050914] border border-[#23304C] text-slate-200 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
+                className="w-full p-3 rounded-xl bg-slate-50 dark:bg-[#050914] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-slate-200 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
               />
             </div>
 
             {importText.trim().length > 0 && (
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-bold text-emerald-400">
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400">
                     {importPreview.questions.length} soal valid siap dikonversi (
                     {importPreview.format.toUpperCase()})
                   </span>
                   {importPreview.errors.length > 0 && (
-                    <span className="font-bold text-rose-400 inline-flex items-center gap-1">
+                    <span className="font-bold text-rose-600 dark:text-rose-400 inline-flex items-center gap-1">
                       <AlertCircle className="w-3.5 h-3.5" />
                       {importPreview.errors.length} baris dilewati
                     </span>
@@ -3837,7 +3843,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
 
                 {importPreview.errors.length > 0 && (
-                  <div className="bg-rose-500/10 border border-rose-500/30 rounded-xl p-3 max-h-28 overflow-y-auto space-y-1 text-xs text-rose-200">
+                  <div className="bg-rose-50 dark:bg-rose-500/10 border border-rose-300 dark:border-rose-500/30 rounded-xl p-3 max-h-28 overflow-y-auto space-y-1 text-xs text-rose-700 dark:text-rose-200">
                     {importPreview.errors.map((err, i) => (
                       <div key={i}>
                         <strong>Baris {err.rowNumber}:</strong> {err.message}
@@ -3847,25 +3853,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 )}
 
                 {importPreview.questions.length > 0 && (
-                  <div className="bg-[#0B1120] border border-[#23304C] rounded-xl p-3 max-h-44 overflow-y-auto space-y-2">
+                  <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-3 max-h-44 overflow-y-auto space-y-2">
                     {importPreview.questions.slice(0, 20).map((q, idx) => (
                       <div
                         key={idx}
-                        className="border-b border-[#23304C]/70 last:border-none pb-2 last:pb-0 text-xs"
+                        className="border-b border-slate-200 dark:border-[#253059]/70 last:border-none pb-2 last:pb-0 text-xs"
                       >
-                        <div className="flex items-center justify-between gap-2 text-slate-400 mb-0.5">
+                        <div className="flex items-center justify-between gap-2 text-slate-600 dark:text-slate-400 mb-0.5">
                           <span>
-                            <strong className="text-white font-mono-num">
+                            <strong className="text-slate-900 dark:text-white font-mono-num">
                               #{idx + 1}
                             </strong>{' '}
-                            · <span className="text-amber-300">{q.category}</span> ·{' '}
+                            · <span className="text-amber-700 dark:text-amber-300">{q.category}</span> ·{' '}
                             {q.type} ({q.time}d)
                           </span>
-                          <span className="text-emerald-400 font-semibold truncate max-w-[14rem]">
+                          <span className="text-emerald-600 dark:text-emerald-400 font-semibold truncate max-w-[14rem]">
                             Kunci: {getCorrectAnswerDisplay(q)}
                           </span>
                         </div>
-                        <p className="text-slate-100 font-semibold truncate">
+                        <p className="text-slate-900 dark:text-slate-100 font-semibold truncate">
                           {q.question}
                         </p>
                       </div>
@@ -3880,7 +3886,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 type="button"
                 disabled={importPreview.questions.length === 0}
                 onClick={() => handleConfirmImport('append')}
-                className="flex-1 bg-emerald-400 hover:bg-emerald-300 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-xl cursor-pointer disabled:cursor-not-allowed"
+                className="flex-1 bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-xl cursor-pointer disabled:cursor-not-allowed"
               >
                 Tambahkan ke Bank Soal (+{importPreview.questions.length})
               </button>
@@ -3888,14 +3894,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 type="button"
                 disabled={importPreview.questions.length === 0}
                 onClick={() => handleConfirmImport('replace')}
-                className="flex-1 bg-amber-400 hover:bg-amber-300 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-xl cursor-pointer disabled:cursor-not-allowed"
+                className="flex-1 bg-amber-400 hover:bg-amber-300 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-xl cursor-pointer disabled:cursor-not-allowed"
               >
                 Gantikan Bank Soal ({importPreview.questions.length} Soal)
               </button>
               <button
                 type="button"
                 onClick={() => setImportOpen(false)}
-                className="bg-[#0B1120] hover:bg-slate-800 text-white font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl border border-[#23304C] cursor-pointer"
+                className="bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-slate-800 text-slate-800 dark:text-white font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl border border-slate-200 dark:border-[#253059] cursor-pointer"
               >
                 Batal
               </button>
@@ -3911,22 +3917,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           aria-label="QR Code Undangan Ruangan"
           data-testid="qr-code-modal"
           onClick={() => setQrModalOpen(false)}
-          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-[#131C31] border border-[#23304C] rounded-2xl p-6 max-w-sm w-full shadow-2xl text-center space-y-4"
+            className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-6 max-w-sm w-full shadow-2xl text-center space-y-4"
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-extrabold text-white">
-                <QrCode className="w-4 h-4 text-amber-300" />
+              <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white">
+                <QrCode className="w-4 h-4 text-amber-600 dark:text-amber-300" />
                 <span>QR Code Undangan Kelas</span>
               </div>
               <button
                 type="button"
                 aria-label="Tutup QR Code"
                 onClick={() => setQrModalOpen(false)}
-                className="p-1.5 rounded-lg bg-[#0B1120] border border-[#23304C] text-slate-300 hover:text-white cursor-pointer"
+                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-slate-800 border border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3936,16 +3942,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <QrCodeSvg value={roomInviteUrl} size={216} />
             </div>
 
-            <div className="bg-[#0B1120] border border-[#23304C] rounded-xl px-3.5 py-2.5 text-left space-y-1">
-              <div className="text-[11px] text-slate-400">
+            <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl px-3.5 py-2.5 text-left space-y-1">
+              <div className="text-[11px] text-slate-600 dark:text-slate-400">
                 Kode Kelas Aktif:{' '}
-                <strong className="font-mono-num text-sky-300">
+                <strong className="font-mono-num text-sky-700 dark:text-sky-300">
                   {sanitizeRoomCode(roomDraft || roomCode)
                     ? `#${sanitizeRoomCode(roomDraft || roomCode)}`
                     : 'UMUM'}
                 </strong>
               </div>
-              <div className="text-[11px] font-mono text-slate-300 break-all">
+              <div className="text-[11px] font-mono text-slate-700 dark:text-slate-300 break-all">
                 {roomInviteUrl}
               </div>
             </div>
@@ -3964,7 +3970,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setQrModalOpen(false)}
-                className="bg-[#0B1120] hover:bg-slate-800 text-white font-semibold text-xs px-4 py-2.5 rounded-xl border border-[#23304C] cursor-pointer"
+                className="bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-slate-800 text-slate-800 dark:text-white font-semibold text-xs px-4 py-2.5 rounded-xl border border-slate-200 dark:border-[#253059] cursor-pointer"
               >
                 Tutup
               </button>
@@ -3980,15 +3986,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           aria-modal="true"
           aria-label="Mode Proyektor Kelas"
           data-testid="projector-overlay"
-          className="fixed inset-0 z-50 bg-[#0B1120] text-slate-100 p-5 sm:p-8 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-slate-50 dark:bg-[#0B0F26] text-slate-900 dark:text-slate-100 p-5 sm:p-8 overflow-y-auto"
         >
           <div className="max-w-6xl mx-auto space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#23304C] pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-[#253059] pb-4">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="px-3 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-300 font-mono-num font-extrabold text-sm">
+                <span className="px-3 py-1 rounded-lg bg-sky-100 dark:bg-sky-500/20 border border-sky-300 dark:border-sky-400/40 text-sky-700 dark:text-sky-300 font-mono-num font-extrabold text-sm">
                   {roomCode ? `KELAS #${roomCode}` : 'KELAS UMUM'}
                 </span>
-                <span className="text-sm sm:text-base font-bold text-white">
+                <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                   {sessionMode === 'live_waiting'
                     ? 'Ruang Tunggu Live · Menunggu Start'
                     : sessionMode === 'live_started'
@@ -4003,7 +4009,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </span>
                 {(sessionMode === 'free' || sessionMode === 'live_started') &&
                   typeof sessionRemainingSeconds === 'number' && (
-                    <span className="px-3 py-1 rounded-lg bg-amber-400/15 border border-amber-400/40 text-amber-200 font-mono-num text-sm font-extrabold">
+                    <span className="px-3 py-1 rounded-lg bg-amber-100 dark:bg-amber-400/15 border border-amber-300 dark:border-amber-400/40 text-amber-800 dark:text-amber-200 font-mono-num text-sm font-extrabold">
                       Sisa: {formatRemainingTimePhrase(sessionRemainingSeconds)}
                     </span>
                   )}
@@ -4013,7 +4019,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 type="button"
                 data-testid="close-projector-btn"
                 onClick={() => setProjectorOpen(false)}
-                className="bg-[#131C31] hover:bg-slate-800 border border-[#23304C] text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                className="bg-white hover:bg-slate-100 dark:bg-[#131A3A] dark:hover:bg-slate-800 border border-slate-200 dark:border-[#253059] text-slate-900 dark:text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
               >
                 <X className="w-4 h-4" /> Keluar Mode Proyektor
               </button>
@@ -4021,29 +4027,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Kolom Kiri: QR Join & Kode Kelas */}
-              <div className="lg:col-span-4 bg-[#131C31] border border-[#23304C] rounded-2xl p-6 text-center space-y-4">
-                <div className="text-xs font-bold uppercase tracking-widest text-amber-300">
+              <div className="lg:col-span-4 bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-6 text-center space-y-4 shadow-sm dark:shadow-none">
+                <div className="text-xs font-bold uppercase tracking-widest text-amber-700 dark:text-amber-300">
                   Pindai untuk Gabung Kuis
                 </div>
                 <div className="flex justify-center">
                   <QrCodeSvg value={roomInviteUrl} size={236} />
                 </div>
                 <div>
-                  <div className="text-xs text-slate-400">Kode Kelas</div>
-                  <div className="text-3xl font-mono-num font-extrabold text-sky-300 tracking-wider mt-0.5">
+                  <div className="text-xs text-slate-600 dark:text-slate-400">Kode Kelas</div>
+                  <div className="text-3xl font-mono-num font-extrabold text-sky-600 dark:text-sky-300 tracking-wider mt-0.5">
                     {roomCode || 'UMUM'}
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#23304C] text-left">
-                  <div className="rounded-xl bg-[#0B1120] border border-[#23304C] p-3">
-                    <div className="text-[11px] text-slate-400">Standby</div>
-                    <div className="font-mono-num text-xl font-extrabold text-amber-300">
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200 dark:border-[#253059] text-left">
+                  <div className="rounded-xl bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] p-3">
+                    <div className="text-[11px] text-slate-600 dark:text-slate-400">Standby</div>
+                    <div className="font-mono-num text-xl font-extrabold text-amber-600 dark:text-amber-300">
                       {waitingPlayers.length}
                     </div>
                   </div>
-                  <div className="rounded-xl bg-[#0B1120] border border-[#23304C] p-3">
-                    <div className="text-[11px] text-slate-400">Bermain / Selesai</div>
-                    <div className="font-mono-num text-xl font-extrabold text-emerald-400">
+                  <div className="rounded-xl bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] p-3">
+                    <div className="text-[11px] text-slate-600 dark:text-slate-400">Bermain / Selesai</div>
+                    <div className="font-mono-num text-xl font-extrabold text-emerald-600 dark:text-emerald-400">
                       {projectorStandings.length}
                     </div>
                   </div>
@@ -4052,15 +4058,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               {/* Kolom Kanan: Ruang Tunggu & Klasemen Langsung */}
               <div className="lg:col-span-8 space-y-5">
-                <div className="bg-[#131C31] border border-[#23304C] rounded-2xl p-5">
+                <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-5 shadow-sm dark:shadow-none">
                   <div className="flex items-center justify-between gap-2 mb-3">
-                    <h3 className="text-base font-extrabold text-white inline-flex items-center gap-2">
-                      <Users className="w-4 h-4 text-sky-400" />
+                    <h3 className="text-base font-extrabold text-slate-900 dark:text-white inline-flex items-center gap-2">
+                      <Users className="w-4 h-4 text-sky-600 dark:text-sky-400" />
                       <span>Peserta di Ruang Tunggu ({waitingPlayers.length})</span>
                     </h3>
                   </div>
                   {waitingPlayers.length === 0 ? (
-                    <p className="text-xs text-slate-400 py-3">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 py-3">
                       Belum ada peserta standby di ruang tunggu.
                     </p>
                   ) : (
@@ -4072,7 +4078,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         return (
                           <span
                             key={p.deviceId}
-                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0B1120] border border-[#23304C] text-sm font-bold text-white"
+                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] text-sm font-bold text-slate-900 dark:text-white"
                           >
                             <PlayerAvatarBadge
                               avatarId={p.avatarId}
@@ -4084,7 +4090,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               {p.teamName ? ` · ${p.teamName}` : ''}
                             </span>
                             {freshReaction && (
-                              <span className="px-1.5 py-0.5 rounded bg-sky-400/20 border border-sky-400/35 text-[11px] text-sky-200 font-extrabold">
+                              <span className="px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-400/20 border border-sky-300 dark:border-sky-400/35 text-[11px] text-sky-700 dark:text-sky-200 font-extrabold">
                                 {freshReaction}
                               </span>
                             )}
@@ -4095,17 +4101,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   )}
                 </div>
 
-                <div className="bg-[#131C31] border border-[#23304C] rounded-2xl p-5">
+                <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-5 shadow-sm dark:shadow-none">
                   <div className="flex items-center justify-between gap-2 mb-3">
-                    <h3 className="text-base font-extrabold text-white inline-flex items-center gap-2">
-                      <Trophy className="w-4 h-4 text-amber-400" />
+                    <h3 className="text-base font-extrabold text-slate-900 dark:text-white inline-flex items-center gap-2">
+                      <Trophy className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                       <span>
                         {sessionMode === 'ended' && projectorStandings.length > 0
                           ? 'Podium Juara Akhir'
                           : 'Klasemen Langsung (Top 8)'}
                       </span>
                     </h3>
-                    <span className="text-xs font-mono-num text-slate-400">
+                    <span className="text-xs font-mono-num text-slate-600 dark:text-slate-400">
                       {questions.length} Soal ·{' '}
                       {getGameplayModeLabel(settings.gameplayMode)}
                     </span>
@@ -4122,7 +4128,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       {liveReactions.slice(0, 6).map((rx) => (
                         <span
                           key={rx.id}
-                          className="anim-reaction-float px-2.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/35 text-xs text-amber-200 font-bold"
+                          className="anim-reaction-float px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-400/15 border border-amber-300 dark:border-amber-400/35 text-xs text-amber-800 dark:text-amber-200 font-bold"
                         >
                           {rx.senderName}: {rx.label}
                         </span>
@@ -4131,13 +4137,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   )}
 
                   {projectorStandings.length === 0 ? (
-                    <p className="text-xs text-slate-400 py-4 text-center">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 py-4 text-center">
                       Klasemen akan otomatis muncul begitu peserta mulai menjawab soal.
                     </p>
                   ) : (
                     <>
                       {sessionMode === 'ended' && projectorStandings.length > 0 && (
-                        <div className="grid grid-cols-3 gap-2.5 items-end mb-4 pt-2 border-b border-[#23304C] pb-4">
+                        <div className="grid grid-cols-3 gap-2.5 items-end mb-4 pt-2 border-b border-slate-200 dark:border-[#253059] pb-4">
                           {[1, 0, 2].map((rankIdx) => {
                             const p = projectorStandings[rankIdx];
                             if (!p) {
@@ -4149,19 +4155,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 key={p.deviceId || rankIdx}
                                 className={`anim-podium-rise rounded-xl border p-3 text-center ${
                                   isFirst
-                                    ? 'bg-amber-400/15 border-amber-400/60 pb-5'
+                                    ? 'bg-amber-50 dark:bg-amber-400/15 border-amber-400 dark:border-amber-400/60 pb-5'
                                     : rankIdx === 1
-                                      ? 'bg-slate-400/10 border-slate-400/40 pb-3'
-                                      : 'bg-orange-400/10 border-orange-400/40 pb-2'
+                                      ? 'bg-slate-100 dark:bg-slate-400/10 border-slate-300 dark:border-slate-400/40 pb-3'
+                                      : 'bg-orange-50 dark:bg-orange-400/10 border-orange-300 dark:border-orange-400/40 pb-2'
                                 }`}
                               >
-                                <div className="text-xs font-mono-num font-extrabold text-amber-300">
+                                <div className="text-xs font-mono-num font-extrabold text-amber-700 dark:text-amber-300">
                                   #{rankIdx + 1}
                                 </div>
-                                <div className="text-sm font-extrabold text-white truncate mt-1">
+                                <div className="text-sm font-extrabold text-slate-900 dark:text-white truncate mt-1">
                                   {p.name}
                                 </div>
-                                <div className="font-mono-num font-extrabold text-base text-amber-400 mt-0.5">
+                                <div className="font-mono-num font-extrabold text-base text-amber-600 dark:text-amber-400 mt-0.5">
                                   {p.score}
                                 </div>
                               </div>
@@ -4170,7 +4176,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </div>
                       )}
 
-                      <div className="divide-y divide-[#23304C]/70">
+                      <div className="divide-y divide-slate-200 dark:divide-[#253059]/70">
                         {projectorStandings.slice(0, 8).map((row, idx) => (
                           <div
                             key={row.deviceId || idx}
@@ -4180,12 +4186,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               <span
                                 className={`w-7 text-center font-mono-num font-extrabold text-sm ${
                                   idx === 0
-                                    ? 'text-amber-300'
+                                    ? 'text-amber-600 dark:text-amber-300'
                                     : idx === 1
-                                      ? 'text-slate-200'
+                                      ? 'text-slate-700 dark:text-slate-200'
                                       : idx === 2
-                                        ? 'text-amber-500'
-                                        : 'text-slate-400'
+                                        ? 'text-orange-600 dark:text-amber-500'
+                                        : 'text-slate-500 dark:text-slate-400'
                                 }`}
                               >
                                 #{idx + 1}
@@ -4196,18 +4202,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 size="sm"
                               />
                               <div className="min-w-0">
-                                <div className="font-bold text-sm sm:text-base text-white truncate">
+                                <div className="font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">
                                   {row.name}
                                   {row.teamName ? ` · Tim ${row.teamName}` : ''}
                                 </div>
-                                <div className="text-[11px] font-mono-num text-slate-400">
+                                <div className="text-[11px] font-mono-num text-slate-600 dark:text-slate-400">
                                   {row.status === 'finished'
                                     ? `Selesai · ${row.correct}/${row.totalQuestions} benar`
                                     : `Soal ${row.currentQuestion}/${row.totalQuestions}`}
                                 </div>
                               </div>
                             </div>
-                            <div className="font-mono-num font-extrabold text-base sm:text-lg text-amber-400 shrink-0">
+                            <div className="font-mono-num font-extrabold text-base sm:text-lg text-amber-600 dark:text-amber-400 shrink-0">
                               {row.score}
                             </div>
                           </div>
