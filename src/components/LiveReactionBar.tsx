@@ -40,12 +40,12 @@ export const LiveReactionBar: React.FC<LiveReactionBarProps> = ({
   return (
     <div
       data-testid="live-reaction-bar"
-      className={`rounded-xl bg-white dark:bg-[#131A3A]/95 border border-slate-200 dark:border-[#253059] ${
-        compact ? 'px-3 py-1.5' : 'px-3 py-2'
+      className={`border-b border-slate-200/60 dark:border-white/[0.07] ${
+        compact ? 'py-1.5' : 'py-2'
       } flex flex-col sm:flex-row sm:items-center justify-between gap-2`}
     >
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 mr-1">
+        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">
           Sorakan Live:
         </span>
         {LIVE_REACTION_PRESETS.map((item) => (
@@ -53,7 +53,7 @@ export const LiveReactionBar: React.FC<LiveReactionBarProps> = ({
             key={item.kind}
             type="button"
             onClick={() => onSendReaction(item.kind, item.label)}
-            className="arcade-btn min-h-[32px] px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] text-[11px] font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+            className="min-h-[30px] px-2.5 py-1 rounded-full bg-slate-900/[0.035] hover:bg-emerald-50 dark:bg-white/[0.05] dark:hover:bg-white/[0.1] text-[11px] font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer transition-colors"
           >
             <ReactionKindIcon kind={item.kind} className="w-3.5 h-3.5 shrink-0" />
             <span>{item.label}</span>
@@ -64,12 +64,12 @@ export const LiveReactionBar: React.FC<LiveReactionBarProps> = ({
       {recent.length > 0 && (
         <div
           aria-live="polite"
-          className="flex flex-wrap items-center gap-1.5 justify-start sm:justify-end"
+          className="flex flex-wrap items-center gap-2 justify-start sm:justify-end"
         >
           {recent.map((ev) => (
             <span
               key={`${ev.id}-${ev.createdAt}`}
-              className="anim-reaction-float inline-flex items-center gap-1 rounded-lg bg-amber-100 dark:bg-amber-400/15 border border-amber-300 dark:border-amber-400/35 px-2 py-0.5 text-[11px] font-bold text-amber-900 dark:text-amber-200"
+              className="anim-reaction-float inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-200"
             >
               <ReactionKindIcon kind={ev.kind} className="w-3 h-3 shrink-0" />
               <span className="truncate max-w-[85px] text-slate-900 dark:text-white">{ev.senderName}:</span>

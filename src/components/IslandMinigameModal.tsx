@@ -183,9 +183,9 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="island-minigame-title"
-      className="fixed inset-0 bg-slate-900/55 dark:bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 bg-slate-900/55 dark:bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4"
     >
-      <div className="bg-white dark:bg-[#131A3A] border border-amber-300 dark:border-amber-400/40 rounded-2xl overflow-hidden max-w-md w-full shadow-2xl text-center">
+      <div className="bg-white/95 dark:bg-[#0c1229]/95 backdrop-blur-2xl border border-amber-300/70 dark:border-amber-400/35 rounded-3xl overflow-hidden max-w-md w-full shadow-2xl text-center">
         {/* Lightweight coastal horizon strip */}
         <div
           aria-hidden="true"
@@ -232,7 +232,7 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
             </svg>
           </div>
 
-          <div className="relative z-10 w-12 h-12 rounded-2xl bg-sky-400/15 border border-sky-300/40 text-sky-200 flex items-center justify-center shadow-lg anim-ship-bob">
+          <div className="relative z-10 w-12 h-12 rounded-full bg-sky-400/15 border border-sky-300/40 text-sky-200 flex items-center justify-center shadow-lg anim-ship-bob">
             <Anchor className="w-6 h-6" />
           </div>
         </div>
@@ -263,10 +263,10 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
                         key={idx}
                         type="button"
                         onClick={() => handlePickChest(idx)}
-                        className={`arcade-btn rounded-xl p-4 border flex flex-col items-center gap-2 cursor-pointer ${
+                        className={`glass-tile rounded-2xl p-4 flex flex-col items-center gap-2 cursor-pointer ${
                           selectedChest === idx
-                            ? 'bg-amber-100 dark:bg-amber-400/20 border-amber-500 dark:border-amber-400 text-amber-700 dark:text-amber-300'
-                            : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border-slate-200 dark:border-[#253059] text-amber-600 dark:text-amber-300'
+                            ? '!bg-amber-500/15 !border-amber-400 text-amber-700 dark:text-amber-300'
+                            : 'text-amber-600 dark:text-amber-300'
                         }`}
                       >
                         <Gem className="w-7 h-7" />
@@ -286,8 +286,8 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
                     <strong className="text-emerald-700 dark:text-emerald-300">zona emas tengah</strong>{' '}
                     untuk meraih jarahan terbaik.
                   </p>
-                  <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-4 mb-4">
-                    <div className="relative h-6 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden border border-slate-300 dark:border-[#253059]">
+                  <div className="py-3 mb-4">
+                    <div className="relative h-6 rounded-full bg-slate-200/80 dark:bg-white/[0.08] overflow-hidden">
                       <div
                         className="absolute inset-y-0 bg-emerald-400/35 border-x border-emerald-500 dark:border-emerald-400"
                         style={{ left: '36%', width: '28%' }}
@@ -306,7 +306,7 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
                   <button
                     type="button"
                     onClick={handleStopHelm}
-                    className="arcade-btn-amber w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold py-3 rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
+                    className="arcade-btn w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold py-3 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Waves className="w-4 h-4" /> Tahan Kemudi Sekarang!
                   </button>
@@ -328,10 +328,10 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
                         key={dir.id}
                         type="button"
                         onClick={() => handlePickCompass(dir.id)}
-                        className={`arcade-btn rounded-xl p-3.5 border flex items-center justify-center gap-2 text-xs font-extrabold cursor-pointer ${
+                        className={`glass-tile rounded-2xl p-3.5 flex items-center justify-center gap-2 text-xs font-extrabold cursor-pointer ${
                           compassPick === dir.id
-                            ? 'bg-amber-400 text-slate-950 border-amber-400'
-                            : 'bg-slate-50 hover:bg-slate-100 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border-slate-200 dark:border-[#253059] text-slate-900 dark:text-white'
+                            ? '!bg-amber-400 text-slate-950 !border-amber-400'
+                            : 'text-slate-900 dark:text-white'
                         }`}
                       >
                         <Navigation className="w-4 h-4 text-sky-600 dark:text-sky-400" />
@@ -357,7 +357,7 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
                         key={opt.angle}
                         type="button"
                         onClick={() => handlePickSailAngle(opt.angle)}
-                        className="arcade-btn w-full rounded-xl p-3.5 border bg-slate-50 hover:bg-slate-100 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border-slate-200 dark:border-[#253059] hover:border-sky-400 text-xs font-extrabold text-slate-900 dark:text-white flex items-center justify-center gap-2 cursor-pointer"
+                        className="glass-tile w-full rounded-2xl p-3.5 text-xs font-extrabold text-slate-900 dark:text-white flex items-center justify-center gap-2 cursor-pointer"
                       >
                         <Wind className="w-4 h-4 text-sky-600 dark:text-sky-300" />
                         <span>{opt.label}</span>
@@ -370,12 +370,12 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
           ) : (
             <div className="mt-4 space-y-4">
               <div
-                className={`rounded-xl p-4 text-left border-2 space-y-2 ${
+                className={`rounded-2xl p-4 text-left border space-y-2 ${
                   rewardSpec
                     ? rewardSpec.kind === 'buff'
-                      ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-400 dark:border-emerald-400/50'
-                      : 'bg-rose-50 dark:bg-rose-500/10 border-rose-400 dark:border-rose-400/50'
-                    : 'bg-slate-50 dark:bg-[#0E1430] border-amber-300 dark:border-amber-400/40'
+                      ? 'bg-emerald-500/10 border-emerald-400/50'
+                      : 'bg-rose-500/10 border-rose-400/50'
+                    : 'bg-amber-500/10 border-amber-400/40'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -393,18 +393,18 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
                 </div>
 
                 {reward.packageTitle && (
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
-                    <span className="rounded-md bg-amber-100 dark:bg-amber-400/15 border border-amber-300 dark:border-amber-400/40 px-2 py-0.5 text-amber-800 dark:text-amber-200">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-bold">
+                    <span className="text-amber-800 dark:text-amber-200">
                       {reward.packageTitle}
                     </span>
                     {reward.extraHint && (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-sky-100 dark:bg-sky-500/15 border border-sky-300 dark:border-sky-400/40 px-2 py-0.5 text-sky-800 dark:text-sky-200">
-                        <Lightbulb className="w-3 h-3" /> +{reward.extraHint} Petunjuk
+                      <span className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-300">
+                        · <Lightbulb className="w-3 h-3" /> +{reward.extraHint} Petunjuk
                       </span>
                     )}
                     {reward.healHeart && (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-rose-100 dark:bg-rose-500/15 border border-rose-300 dark:border-rose-400/40 px-2 py-0.5 text-rose-800 dark:text-rose-200">
-                        <Heart className="w-3 h-3 fill-rose-500 dark:fill-rose-400" /> Jimat Pemulihan
+                      <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-300">
+                        · <Heart className="w-3 h-3 fill-rose-500 dark:fill-rose-400" /> Jimat Pemulihan
                       </span>
                     )}
                   </div>
@@ -427,7 +427,7 @@ export const IslandMinigameModal: React.FC<IslandMinigameModalProps> = ({
                   playPopClickFx();
                   onComplete(reward);
                 }}
-                className="arcade-btn-amber w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold py-3.5 rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="arcade-btn w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold py-3.5 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Compass className="w-4 h-4" /> Lanjutkan Pelayaran
               </button>

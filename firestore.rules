@@ -65,7 +65,7 @@ service cloud.firestore {
 
     function isValidOwnedRoom(data, roomId) {
       return data.keys().hasAll(['roomCode', 'hostUid', 'hostName', 'title', 'gameplayMode', 'questionCount', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['roomCode', 'hostUid', 'hostName', 'title', 'description', 'gameplayMode', 'questionCount', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['roomCode', 'hostUid', 'hostName', 'title', 'description', 'gameplayMode', 'themeColor', 'questionCount', 'createdAt', 'updatedAt']) &&
         data.roomCode == roomId &&
         data.roomCode is string && data.roomCode.size() >= 2 && data.roomCode.size() <= 20 &&
         data.roomCode.matches('^[A-Z0-9_\\-]+$') &&
@@ -74,6 +74,7 @@ service cloud.firestore {
         data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
         (!('description' in data) || (data.description is string && data.description.size() <= 240)) &&
         data.gameplayMode in ['classic', 'voyage', 'survival', 'boss_raid'] &&
+        (!('themeColor' in data) || (data.themeColor is string && data.themeColor.size() >= 4 && data.themeColor.size() <= 24 && data.themeColor.matches('^#[0-9a-fA-F]{3,8}$'))) &&
         data.questionCount is number && data.questionCount >= 1 && data.questionCount <= 250 &&
         data.createdAt is number &&
         data.updatedAt is number;

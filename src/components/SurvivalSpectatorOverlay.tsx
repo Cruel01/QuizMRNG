@@ -18,10 +18,10 @@ export const SurvivalHeartsBadge: React.FC<SurvivalHeartsBadgeProps> = ({
   return (
     <div
       data-testid="survival-hearts-hud"
-      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-mono-num font-extrabold ${
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-mono-num font-extrabold ${
         safeLives <= 1
-          ? 'bg-rose-100 dark:bg-rose-500/20 border-rose-300 dark:border-rose-400/55 text-rose-800 dark:text-rose-200'
-          : 'bg-slate-100 dark:bg-[#0E1430] border-slate-200 dark:border-[#253059] text-rose-600 dark:text-rose-300'
+          ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+          : 'bg-slate-900/[0.04] dark:bg-white/[0.06] text-rose-600 dark:text-rose-300'
       }`}
       aria-label={`Nyawa tersisa ${safeLives} dari ${safeMax}`}
     >
@@ -75,26 +75,26 @@ export const SurvivalSpectatorOverlay: React.FC<SurvivalSpectatorOverlayProps> =
   return (
     <div
       data-testid="survival-spectator-overlay"
-      className="bg-white dark:bg-[#131A3A] border-2 border-rose-400 dark:border-rose-500/55 rounded-2xl p-6 sm:p-8 text-center shadow-2xl space-y-5"
+      className="py-6 sm:py-10 text-center space-y-7 max-w-2xl mx-auto"
     >
-      <div className="w-16 h-16 rounded-2xl bg-rose-100 dark:bg-rose-500/20 border border-rose-300 dark:border-rose-400/45 text-rose-600 dark:text-rose-300 flex items-center justify-center mx-auto">
+      <div className="w-16 h-16 rounded-full bg-gradient-to-br from-rose-100 to-pink-100 dark:from-rose-500/20 dark:to-rose-500/10 text-rose-600 dark:text-rose-300 flex items-center justify-center mx-auto">
         <Skull className="w-8 h-8" />
       </div>
 
-      <div>
-        <div className="text-xs font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-300 mb-1">
+      <div className="space-y-2">
+        <div className="text-xs font-bold text-rose-600 dark:text-rose-300">
           Mode Penonton Aktif · Survival Battle Royale
         </div>
-        <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+        <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
           Nyawamu Habis, {playerName}!
         </h2>
-        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5 max-w-md mx-auto">
+        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto leading-relaxed">
           Kamu tereliminasi setelah menjawab {answeredCount} soal ({correctCount} benar) dengan skor{' '}
           <span className="font-mono-num font-bold text-amber-700 dark:text-amber-300">{score}</span>. Berikan sorakan untuk penyintas yang masih berjuang!
         </p>
       </div>
 
-      <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-4 text-left space-y-3">
+      <div className="border-t border-b border-slate-200/70 dark:border-white/[0.08] py-5 text-left space-y-3">
         <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
           <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
             <Users className="w-4 h-4" />
@@ -111,11 +111,11 @@ export const SurvivalSpectatorOverlay: React.FC<SurvivalSpectatorOverlayProps> =
             Belum ada penyintas aktif lain di ruangan saat ini.
           </p>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto">
+          <div className="divide-y divide-slate-200/60 dark:divide-white/[0.07] max-h-48 overflow-y-auto">
             {survivors.slice(0, 8).map((p) => (
               <div
                 key={p.deviceId}
-                className="flex items-center justify-between gap-2 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] px-3 py-2 text-xs"
+                className="flex items-center justify-between gap-2 py-2.5 text-xs"
               >
                 <div className="min-w-0">
                   <div className="font-bold text-slate-900 dark:text-white truncate">{p.name}</div>
@@ -133,7 +133,7 @@ export const SurvivalSpectatorOverlay: React.FC<SurvivalSpectatorOverlayProps> =
       </div>
 
       {onSendLiveReaction && (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
             Kirim Stiker Sorakan ke Arena
           </div>
@@ -143,7 +143,7 @@ export const SurvivalSpectatorOverlay: React.FC<SurvivalSpectatorOverlayProps> =
                 key={preset.kind}
                 type="button"
                 onClick={() => onSendLiveReaction(preset.kind, preset.label)}
-                className="arcade-btn min-h-[40px] px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] text-xs font-extrabold text-amber-800 dark:text-amber-200 cursor-pointer"
+                className="min-h-[38px] px-4 py-1.5 rounded-full bg-slate-900/[0.04] hover:bg-emerald-50 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-xs font-bold text-slate-900 dark:text-amber-200 cursor-pointer transition-colors"
               >
                 {preset.label}
               </button>
@@ -155,7 +155,7 @@ export const SurvivalSpectatorOverlay: React.FC<SurvivalSpectatorOverlayProps> =
       <button
         type="button"
         onClick={onExitToLeaderboard}
-        className="arcade-btn-amber w-full sm:w-auto px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+        className="arcade-btn-amber w-full sm:w-auto px-7 py-3.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
       >
         <Trophy className="w-4 h-4" />
         Lihat Hasil &amp; Leaderboard

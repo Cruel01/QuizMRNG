@@ -7,11 +7,14 @@ import {
   applyWagerOutcome,
   buildCompletedClassSummary,
   buildCsvContent,
+  buildRoomThemeCssVars,
   buildUserQuizHistoryEntry,
   buildVoyageCheckpoints,
   calculateEarnedPoints,
   canUserDirectManageRoom,
   cloneSharedPackToPersonalPack,
+  normalizeRoomThemeColor,
+  ROOM_THEME_PRESETS,
   computeAdminQuestionInsights,
   computeAdminStats,
   computeBossDamage,
@@ -42,6 +45,8 @@ import {
   getFeverMultiplier,
   getGameplayModeLabel,
   getPowerupDisplaySpec,
+  getRecentRoomsForLobby,
+  getRoomLifecycleStatusLabel,
   getSessionLockFlags,
   getSessionRemainingSeconds,
   getShuffledMatchRightIndices,
@@ -69,8 +74,11 @@ import {
   mergeLiveAndFinishedLeaderboard,
   mergeUserLifetimeStats,
   normalizeGameplayMode,
+  normalizeRecentRoomCode,
   parseClassGateInput,
   pickSabotageTarget,
+  recordRecentRoomAccess,
+  resolveRoomLifecycleStatus,
   rollAllowedPowerup,
   rollIslandPackageReward,
   rollIslandRewardPowerup,
@@ -100,6 +108,7 @@ import type {
   OwnedRoom,
   PlayerRecord,
   QuestionPack,
+  RecentRoomEntry,
   SharedQuestionPack,
   UserQuizHistoryEntry,
 } from './types';
@@ -1435,3 +1444,241 @@ test('Fever, Blitz, Wager, Boss Raid, Survival Battle Royale, Voyage themes, and
   assert.equal(stats.totalDamageDealt, 1850);
 });
 
+test('normalizeRoomThemeColor and buildRoomThemeCssVars validate hex colors and compute accessible contrast', () => {
+  assert.equal(ROOM_THEME_PRESETS.length >= 6, true);
+  assert.equal(normalizeRoomThemeColor(' #8B5CF6 '), '#8b5cf6');
+  assert.equal(normalizeRoomThemeColor('#abc'), '#aabbcc');
+  assert.equal(normalizeRoomThemeColor('#10b981ff'), '#10b981');
+  assert.equal(normalizeRoomThemeColor('not-a-hex'), undefined);
+  assert.equal(normalizeRoomThemeColor(''), undefined);
+
+  const violetVars = buildRoomThemeCssVars('#8b5cf6');
+  assert.equal(violetVars['--room-accent'], '#8b5cf6');
+  assert.equal(violetVars['--room-accent-rgb'], '139, 92, 246');
+  assert.equal(violetVars['--room-tile-border'], 'rgba(139, 92, 246, 0.42)');
+  assert.equal(violetVars['--room-accent-contrast'], '#ffffff');
+
+  const amberVars = buildRoomThemeCssVars('#f59e0b');
+  assert.equal(amberVars['--room-accent'], '#f59e0b');
+  assert.equal(amberVars['--room-accent-contrast'], '#0f172a');
+
+  const fallbackVars = buildRoomThemeCssVars(undefined);
+  assert.equal(fallbackVars['--room-accent'], '#10b981');
+});
+
+test('recordRecentRoomAccess & getRecentRoomsForLobby deduplicate, enrich metadata, and cap to 3 most recent classes', () => {
+  assert.equal(normalizeRecentRoomCode(' umum '), '');
+  assert.equal(normalizeRecentRoomCode('DEFAULT'), '');
+  assert.equal(normalizeRecentRoomCode('kelas-8a'), 'KELAS-8A');
+
+  let list: RecentRoomEntry[] = [];
+  list = recordRecentRoomAccess(list, { roomCode: 'UMUM', accessedAt: 100 });
+  list = recordRecentRoomAccess(list, {
+    roomCode: 'IPA7B',
+    title: 'Biologi',
+    accessedAt: 200,
+  });
+  list = recordRecentRoomAccess(list, { roomCode: 'MTK9A', accessedAt: 300 });
+  list = recordRecentRoomAccess(list, { roomCode: 'IPS8C', accessedAt: 400 });
+  // Re-visit IPA7B -> should jump to #1 without duplicating
+  list = recordRecentRoomAccess(list, { roomCode: 'ipa7b', accessedAt: 500 });
+  assert.equal(list.length, 4);
+  assert.equal(list[0].roomCode, 'IPA7B');
+  assert.equal(list[0].title, 'Biologi');
+
+  // preserveTimestamp updates title/themeColor without changing order
+  list = recordRecentRoomAccess(list, {
+    roomCode: 'MTK9A',
+    title: 'Aljabar Linear',
+    themeColor: '#8b5cf6',
+    preserveTimestamp: true,
+  });
+  assert.equal(list[0].roomCode, 'IPA7B');
+  assert.equal(list.find((r) => r.roomCode === 'MTK9A')?.accessedAt, 300);
+  assert.equal(list.find((r) => r.roomCode === 'MTK9A')?.themeColor, '#8b5cf6');
+
+  const owned: OwnedRoom[] = [
+    {
+      roomCode: 'IPS8C',
+      hostUid: 'u1',
+      hostName: 'Guru',
+      title: 'Sejarah Maritim',
+      gameplayMode: 'voyage',
+      themeColor: '#0ea5e9',
+      questionCount: 20,
+      createdAt: 10,
+      updatedAt: 20,
+    },
+  ];
+  const history: UserQuizHistoryEntry[] = [
+    {
+      id: 'h1',
+      ownerUid: 'u1',
+      roomCode: 'HIST9',
+      displayRoom: '#HIST9',
+      playerName: 'Andi',
+      gameplayMode: 'survival',
+      score: 1200,
+      correct: 4,
+      totalQuestions: 5,
+      accuracyPct: 80,
+      bestStreak: 3,
+      avgTimeSec: 5,
+      history: [],
+      completedAt: '2026-12-01T00:00:00.000Z',
+      createdAt: 450,
+    },
+  ];
+
+  const top3 = getRecentRoomsForLobby(list, history, owned, 3);
+  assert.equal(top3.length, 3);
+  assert.deepEqual(
+    top3.map((r) => r.roomCode),
+    ['IPA7B', 'HIST9', 'IPS8C']
+  );
+  assert.equal(top3[2].title, 'Sejarah Maritim');
+  assert.equal(top3[2].themeColor, '#0ea5e9');
+  assert.equal(top3[2].gameplayMode, 'voyage');
+});
+
+test('resolveRoomLifecycleStatus and filterOwnedRooms classify and filter Aktif, Selesai, and Draf rooms accurately', () => {
+  const now = 1_750_000_600_000;
+  const rooms: OwnedRoom[] = [
+    {
+      roomCode: 'AKTIF1',
+      hostUid: 'u1',
+      hostName: 'Bu Sari',
+      title: 'Biologi Sel Aktif',
+      gameplayMode: 'classic',
+      questionCount: 15,
+      createdAt: 100,
+      updatedAt: 200,
+    },
+    {
+      roomCode: 'TUNGGU1',
+      hostUid: 'u1',
+      hostName: 'Bu Sari',
+      title: 'Fisika Waiting Room',
+      gameplayMode: 'voyage',
+      questionCount: 10,
+      createdAt: 100,
+      updatedAt: 210,
+    },
+    {
+      roomCode: 'SELESAI1',
+      hostUid: 'u1',
+      hostName: 'Bu Sari',
+      title: 'Kimia Organik Selesai',
+      gameplayMode: 'survival',
+      questionCount: 12,
+      createdAt: 100,
+      updatedAt: 220,
+    },
+    {
+      roomCode: 'HABIS1',
+      hostUid: 'u1',
+      hostName: 'Bu Sari',
+      title: 'Sejarah Waktu Habis',
+      gameplayMode: 'boss_raid',
+      questionCount: 20,
+      createdAt: 100,
+      updatedAt: 230,
+    },
+    {
+      roomCode: 'DRAF1',
+      hostUid: 'u1',
+      hostName: 'Bu Sari',
+      title: 'Rancangan Bank Soal Baru',
+      gameplayMode: 'classic',
+      questionCount: 30,
+      createdAt: 100,
+      updatedAt: 240,
+    },
+    {
+      roomCode: 'ARSIP1',
+      hostUid: 'u1',
+      hostName: 'Bu Sari',
+      title: 'Arsip Ujian Pekan Lalu',
+      gameplayMode: 'classic',
+      questionCount: 10,
+      createdAt: 100,
+      updatedAt: 250,
+    },
+  ];
+
+  const completed = [
+    { roomCode: 'ARSIP1', finishedAt: now - 50_000 },
+  ];
+
+  const statusMap = {
+    AKTIF1: resolveRoomLifecycleStatus({
+      room: rooms[0],
+      sessionState: { mode: 'free', startedAt: now - 30_000, durationMinutes: 15, endsAt: now + 870_000 },
+      completedClasses: completed,
+      now,
+    }),
+    TUNGGU1: resolveRoomLifecycleStatus({
+      room: rooms[1],
+      sessionState: { mode: 'live_waiting', updatedAt: now },
+      completedClasses: completed,
+      now,
+    }),
+    SELESAI1: resolveRoomLifecycleStatus({
+      room: rooms[2],
+      sessionState: { mode: 'ended', endedAt: now - 10_000 },
+      completedClasses: completed,
+      now,
+    }),
+    HABIS1: resolveRoomLifecycleStatus({
+      room: rooms[3],
+      sessionState: { mode: 'free', startedAt: now - 700_000, durationMinutes: 10, endsAt: now - 100_000 },
+      completedClasses: completed,
+      now,
+    }),
+    DRAF1: resolveRoomLifecycleStatus({
+      room: rooms[4],
+      sessionState: { mode: 'unconfigured', updatedAt: now },
+      completedClasses: completed,
+      now,
+    }),
+    ARSIP1: resolveRoomLifecycleStatus({
+      room: rooms[5],
+      sessionState: null,
+      completedClasses: completed,
+      now,
+    }),
+  };
+
+  assert.equal(statusMap.AKTIF1, 'active');
+  assert.equal(statusMap.TUNGGU1, 'active');
+  assert.equal(statusMap.SELESAI1, 'ended');
+  assert.equal(statusMap.HABIS1, 'ended');
+  assert.equal(statusMap.DRAF1, 'draft');
+  assert.equal(statusMap.ARSIP1, 'ended');
+
+  assert.equal(getRoomLifecycleStatusLabel('active'), 'Aktif');
+  assert.equal(getRoomLifecycleStatusLabel('ended'), 'Selesai');
+  assert.equal(getRoomLifecycleStatusLabel('draft'), 'Draf');
+
+  assert.equal(filterOwnedRooms(rooms, '', 'all', statusMap).length, 6);
+  assert.deepEqual(
+    filterOwnedRooms(rooms, '', 'active', statusMap).map((r) => r.roomCode),
+    ['AKTIF1', 'TUNGGU1']
+  );
+  assert.deepEqual(
+    filterOwnedRooms(rooms, '', 'ended', statusMap).map((r) => r.roomCode),
+    ['SELESAI1', 'HABIS1', 'ARSIP1']
+  );
+  assert.deepEqual(
+    filterOwnedRooms(rooms, '', 'draft', statusMap).map((r) => r.roomCode),
+    ['DRAF1']
+  );
+  // Combined status + search query filter
+  assert.deepEqual(
+    filterOwnedRooms(rooms, 'kimia', 'ended', statusMap).map((r) => r.roomCode),
+    ['SELESAI1']
+  );
+  assert.equal(filterOwnedRooms(rooms, 'kimia', 'active', statusMap).length, 0);
+  // Backwards compatibility when called with 2 args
+  assert.equal(filterOwnedRooms(rooms, 'biologi').length, 1);
+});

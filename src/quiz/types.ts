@@ -366,9 +366,22 @@ export interface OwnedRoom {
   title: string;
   description?: string;
   gameplayMode: GameplayMode;
+  themeColor?: string;
   questionCount: number;
   createdAt: number;
   updatedAt: number;
+}
+
+export type RoomLifecycleStatus = 'active' | 'ended' | 'draft';
+export type RoomStatusFilter = 'all' | RoomLifecycleStatus;
+
+export interface RecentRoomEntry {
+  roomCode: string;
+  displayRoom: string;
+  title?: string;
+  themeColor?: string;
+  gameplayMode?: GameplayMode;
+  accessedAt: number;
 }
 
 export interface QuestionPack {

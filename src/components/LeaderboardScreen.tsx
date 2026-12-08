@@ -141,20 +141,27 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
       aria-label="Papan Peringkat"
-      className="relative bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-5 sm:p-9 shadow-sm dark:shadow-xl overflow-hidden transition-colors"
+      className="relative w-full py-2 sm:py-4 overflow-hidden"
     >
       <ConfettiBurst active={showConfetti} />
 
-      <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-[#253059] pb-5 mb-6">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0 arcade-btn-amber">
+      {/* Open Editorial Header */}
+      <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200/70 dark:border-white/[0.08] pb-5 mb-7">
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-full bg-gradient-to-br from-amber-300 to-orange-400 text-slate-950 flex items-center justify-center shrink-0">
             <GleamingTrophyIcon className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
-              Papan Peringkat
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            <div className="flex items-center gap-3">
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                Papan Peringkat
+              </h2>
+              <span
+                aria-hidden="true"
+                className="hidden sm:inline-block h-[2px] w-10 bg-slate-900 dark:bg-emerald-400 rounded-full"
+              />
+            </div>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
               {getGameplayModeLabel(gameplayMode)} · Klasemen skor tertinggi peserta secara real-time
             </p>
           </div>
@@ -168,7 +175,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                 playPopClickFx();
                 onReplay();
               }}
-              className="arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-3.5 py-2.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+              className="arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Main Lagi
             </button>
@@ -176,7 +183,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
           <button
             type="button"
             onClick={handleRefresh}
-            className="arcade-btn bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] text-amber-700 dark:text-amber-300 font-bold text-xs px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-[#253059] inline-flex items-center gap-1.5 cursor-pointer"
+            className="bg-slate-900/[0.04] hover:bg-emerald-50 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-amber-700 dark:text-amber-300 font-bold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
             Refresh
@@ -187,7 +194,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
               playPopClickFx();
               onBackToLobby();
             }}
-            className="arcade-btn bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] text-slate-900 dark:text-white font-semibold text-xs px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-[#253059] inline-flex items-center gap-1.5 cursor-pointer"
+            className="bg-slate-900/[0.04] hover:bg-emerald-50 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-slate-900 dark:text-white font-semibold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <Home className="w-3.5 h-3.5" /> Beranda
           </button>
@@ -196,7 +203,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
             onClick={onToggleMute}
             aria-label={isMuted ? 'Aktifkan suara efek' : 'Bisukan suara efek'}
             title={isMuted ? 'Aktifkan suara efek' : 'Bisukan suara efek'}
-            className="arcade-btn p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-200 cursor-pointer"
+            className="p-2 rounded-full hover:bg-emerald-50 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
           >
             {isMuted ? (
               <VolumeX className="w-4 h-4 text-rose-500 dark:text-rose-400" />
@@ -207,14 +214,14 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
         </div>
       </div>
 
-      {/* Ringkasan Hasil Pemain + Statistik Performa + Unduh Sertifikat PNG */}
+      {/* Ringkasan Hasil Pemain + Strip KPI Terbuka (Zero Nested Boxes) */}
       {playerResult && perfStats && (
         <div
           data-testid="player-result-summary"
-          className="relative z-10 bg-slate-50 dark:bg-[#0E1430] border border-amber-300 dark:border-amber-400/35 rounded-xl p-4 sm:p-5 mb-6 space-y-4"
+          className="relative z-10 pb-6 mb-7 border-b border-slate-200/70 dark:border-white/[0.08] space-y-5"
         >
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-            <div className="flex flex-col sm:flex-row items-center gap-3 min-w-0">
+            <div className="flex flex-col sm:flex-row items-center gap-3.5 min-w-0">
               <PlayerAvatarBadge
                 avatarId={playerResult.avatarId}
                 gameplayMode={gameplayMode}
@@ -224,7 +231,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                 <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                   Hasil Permainanmu
                 </div>
-                <div className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 truncate">
+                <div className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5 truncate">
                   {playerResult.name}
                   {playerResult.teamName && (
                     <span className="ml-2 text-xs font-bold text-sky-700 dark:text-sky-300">
@@ -253,18 +260,18 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center sm:justify-end gap-4 sm:gap-5">
+            <div className="flex flex-wrap items-center justify-center sm:justify-end gap-5">
               <div className="text-center sm:text-right">
                 <div className="text-xs text-slate-500 dark:text-slate-400">Benar</div>
-                <div className="font-mono-num text-lg sm:text-xl font-extrabold text-emerald-700 dark:text-emerald-400">
+                <div className="font-mono-num text-xl sm:text-2xl font-extrabold text-emerald-700 dark:text-emerald-400">
                   {playerResult.correct}/
                   {playerResult.totalQuestions || totalQuestions}
                 </div>
               </div>
-              <div className="h-8 w-px bg-slate-200 dark:bg-[#253059]" />
+              <div className="h-9 w-px bg-slate-200 dark:bg-white/[0.1]" />
               <div className="text-center sm:text-right">
                 <div className="text-xs text-slate-500 dark:text-slate-400">Total Skor</div>
-                <div className="font-mono-num text-xl sm:text-2xl font-extrabold text-amber-600 dark:text-amber-400">
+                <div className="font-mono-num text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400">
                   {playerResult.score}
                 </div>
               </div>
@@ -290,7 +297,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                     gameplayMode,
                   });
                 }}
-                className="arcade-btn bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs px-3.5 py-2.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="arcade-btn bg-gradient-to-r from-lime-400 via-emerald-400 to-teal-400 hover:from-lime-300 hover:via-emerald-300 hover:to-teal-300 text-slate-950 font-extrabold text-xs px-4 py-2.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Download className="w-3.5 h-3.5" /> Unduh Kartu Hasil (PNG)
               </button>
@@ -299,39 +306,39 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
 
           <div
             data-testid="player-performance-stats"
-            className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-slate-200 dark:border-[#253059]/80 text-left"
+            className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/70 dark:divide-white/[0.08] pt-4 border-t border-slate-200/60 dark:border-white/[0.07] text-left"
           >
-            <div className="rounded-lg bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] px-3 py-2">
+            <div className="py-2 sm:py-0 sm:pr-4">
               <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 Akurasi
               </div>
-              <div className="font-mono-num text-sm sm:text-base font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5">
+              <div className="font-mono-num text-lg sm:text-xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5">
                 {perfStats.accuracyPct}%
               </div>
             </div>
-            <div className="rounded-lg bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] px-3 py-2">
+            <div className="py-2 sm:py-0 sm:px-4">
               <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 Rata-rata Waktu
               </div>
-              <div className="font-mono-num text-sm sm:text-base font-extrabold text-sky-700 dark:text-sky-300 mt-0.5">
+              <div className="font-mono-num text-lg sm:text-xl font-extrabold text-sky-700 dark:text-sky-300 mt-0.5">
                 {perfStats.avgTimeSec} dtk
               </div>
             </div>
-            <div className="rounded-lg bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] px-3 py-2">
+            <div className="py-2 sm:py-0 sm:px-4">
               <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 Tercepat
               </div>
-              <div className="font-mono-num text-sm sm:text-base font-extrabold text-amber-700 dark:text-amber-300 mt-0.5">
+              <div className="font-mono-num text-lg sm:text-xl font-extrabold text-amber-700 dark:text-amber-300 mt-0.5">
                 {perfStats.fastestTimeSec !== null
                   ? `${perfStats.fastestTimeSec} dtk`
                   : '—'}
               </div>
             </div>
-            <div className="rounded-lg bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] px-3 py-2">
+            <div className="py-2 sm:py-0 sm:pl-4">
               <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 Streak Terbaik
               </div>
-              <div className="font-mono-num text-sm sm:text-base font-extrabold text-fuchsia-700 dark:text-fuchsia-300 mt-0.5">
+              <div className="font-mono-num text-lg sm:text-xl font-extrabold text-fuchsia-700 dark:text-fuchsia-300 mt-0.5">
                 {perfStats.bestStreak}x
               </div>
             </div>
@@ -339,22 +346,28 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
         </div>
       )}
 
-      {/* Tab Klasemen Individu vs Tim (bila ada peserta bertim) */}
+      {/* Editorial Underline Tabs (Individu vs Tim) */}
       {hasAnyTeams && (
-        <div className="relative z-10 inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl mb-3">
+        <div className="relative z-10 flex items-center gap-6 border-b border-slate-200/70 dark:border-white/[0.08] mb-5">
           <button
             type="button"
             onClick={() => {
               playPopClickFx();
               setStandingsTab('individual');
             }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+            className={`relative pb-2.5 text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
               standingsTab === 'individual'
-                ? 'bg-amber-400 text-slate-950'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                ? 'text-slate-950 dark:text-white'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             Individu ({mergedRows.length})
+            {standingsTab === 'individual' && (
+              <span
+                aria-hidden="true"
+                className="absolute bottom-0 left-0 right-0 h-[2.5px] rounded-full bg-gradient-to-r from-lime-400 via-emerald-400 to-teal-400"
+              />
+            )}
           </button>
           <button
             type="button"
@@ -362,13 +375,19 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
               playPopClickFx();
               setStandingsTab('team');
             }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 ${
+            className={`relative pb-2.5 text-xs sm:text-sm font-bold cursor-pointer inline-flex items-center gap-1.5 transition-colors ${
               standingsTab === 'team'
-                ? 'bg-amber-400 text-slate-950'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                ? 'text-slate-950 dark:text-white'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             <Users className="w-3.5 h-3.5" /> Tim / Kru ({teamStandings.length})
+            {standingsTab === 'team' && (
+              <span
+                aria-hidden="true"
+                className="absolute bottom-0 left-0 right-0 h-[2.5px] rounded-full bg-gradient-to-r from-lime-400 via-emerald-400 to-teal-400"
+              />
+            )}
           </button>
         </div>
       )}
@@ -377,14 +396,14 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
       {gameplayMode === 'boss_raid' && bossState && (
         <div
           data-testid="leaderboard-boss-banner"
-          className={`relative z-10 rounded-xl border p-4 mb-5 flex flex-wrap items-center justify-between gap-3 ${
+          className={`relative z-10 pb-4 mb-6 border-b border-slate-200/70 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 ${
             bossState.currentHp <= 0
-              ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-300 dark:border-emerald-400/50 text-emerald-900 dark:text-emerald-100'
-              : 'bg-rose-50 dark:bg-rose-500/10 border-rose-300 dark:border-rose-400/40 text-rose-900 dark:text-rose-100'
+              ? 'text-emerald-800 dark:text-emerald-200'
+              : 'text-rose-800 dark:text-rose-200'
           }`}
         >
           <div>
-            <div className="text-xs font-extrabold">
+            <div className="text-sm font-extrabold">
               {bossState.currentHp <= 0
                 ? 'Bos Nusantara Berhasil Dikalahkan!'
                 : `Co-op Boss Raid · ${bossState.bossName}`}
@@ -401,12 +420,12 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
         </div>
       )}
 
-      {/* Podium Top 3 Juara Animasi */}
+      {/* Podium Top 3 Juara Animasi (Open Halo Pedestals) */}
       {(standingsTab === 'individual' || !hasAnyTeams) &&
         topThreePodium.length >= 1 && (
           <div
             data-testid="champions-podium"
-            className={`relative z-10 grid gap-3 mb-6 items-end ${
+            className={`relative z-10 grid gap-4 mb-8 items-end ${
               topThreePodium.length === 1
                 ? 'grid-cols-1 max-w-xs mx-auto'
                 : topThreePodium.length === 2
@@ -427,16 +446,16 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
               const delayMs = rank === 2 ? '120ms' : rank === 1 ? '260ms' : '380ms';
               const orderCls =
                 rank === 1
-                  ? 'order-1 sm:order-2 border-amber-400 dark:border-amber-400/70 bg-gradient-to-b from-amber-50 via-white to-amber-50/40 dark:from-amber-400/20 dark:via-[#121D36] dark:to-[#0E1430] sm:pb-7 shadow-sm dark:shadow-[0_12px_32px_rgba(245,158,11,0.16)]'
+                  ? 'order-1 sm:order-2 bg-gradient-to-b from-amber-300/25 via-emerald-300/15 to-transparent dark:from-amber-400/20 dark:via-emerald-500/10 dark:to-transparent sm:pb-9'
                   : rank === 2
-                    ? 'order-2 sm:order-1 border-slate-300 dark:border-slate-300/45 bg-gradient-to-b from-slate-100 to-white dark:from-slate-300/10 dark:to-[#0E1430] sm:pb-4'
-                    : 'order-3 sm:order-3 border-orange-300 dark:border-amber-700/50 bg-gradient-to-b from-orange-50 to-white dark:from-amber-700/15 dark:to-[#0E1430]';
+                    ? 'order-2 sm:order-1 bg-gradient-to-b from-slate-200/50 via-slate-100/20 to-transparent dark:from-white/[0.08] dark:via-white/[0.02] dark:to-transparent sm:pb-5'
+                    : 'order-3 sm:order-3 bg-gradient-to-b from-orange-200/40 via-orange-100/15 to-transparent dark:from-amber-700/20 dark:via-amber-700/5 dark:to-transparent';
 
               return (
                 <div
                   key={entry.deviceId || `podium-${rank}`}
                   style={{ animationDelay: delayMs }}
-                  className={`anim-podium-rise rounded-2xl border-2 p-4 flex flex-col items-center text-center gap-2 ${orderCls}`}
+                  className={`anim-podium-rise rounded-3xl p-5 flex flex-col items-center text-center gap-2 border-b-2 border-slate-200/80 dark:border-white/10 ${orderCls}`}
                 >
                   <div className="flex items-center gap-1.5 text-xs font-extrabold">
                     {rank === 1 ? (
@@ -460,7 +479,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                     size={rank === 1 ? 'lg' : 'md'}
                   />
                   <div className="w-full min-w-0">
-                    <div className="font-extrabold text-sm text-slate-900 dark:text-white truncate">
+                    <div className="font-display font-extrabold text-sm sm:text-base text-slate-900 dark:text-white truncate">
                       {entry.name}
                       {isMe ? ' (Kamu)' : ''}
                     </div>
@@ -470,10 +489,10 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                       </div>
                     )}
                   </div>
-                  <div className="font-mono-num font-extrabold text-lg sm:text-xl text-amber-600 dark:text-amber-400">
+                  <div className="font-mono-num font-extrabold text-xl sm:text-2xl text-amber-600 dark:text-amber-400">
                     {entry.score}
                   </div>
-                  <div className="text-[11px] font-mono-num font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-lg px-2.5 py-0.5">
+                  <div className="text-[11px] font-mono-num font-semibold text-slate-500 dark:text-slate-400">
                     Peringkat #{rank} · {entry.correct}/{entry.totalQuestions || totalQuestions} benar
                   </div>
                 </div>
@@ -482,17 +501,17 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
           </div>
         )}
 
-      {/* Tabel Leaderboard */}
+      {/* Open Hairline Leaderboard List */}
       {standingsTab === 'individual' || !hasAnyTeams ? (
-        <div className="relative z-10 bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl overflow-hidden mb-7">
-          <div className="grid grid-cols-12 px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-[#253059]">
+        <div className="relative z-10 mb-8">
+          <div className="grid grid-cols-12 px-2 py-2.5 text-xs font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/70 dark:border-white/[0.08]">
             <div className="col-span-2 text-center">Rank</div>
             <div className="col-span-5">Nama Pemain</div>
             <div className="col-span-2 text-center">Benar</div>
             <div className="col-span-3 text-right">Skor</div>
           </div>
 
-          <div className="divide-y divide-slate-200 dark:divide-[#253059]/70 max-h-80 overflow-y-auto">
+          <div className="divide-y divide-slate-200/60 dark:divide-white/[0.07] max-h-80 overflow-y-auto">
             {mergedRows.length === 0 ? (
               <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
                 Belum ada peserta yang bermain atau menyelesaikan kuis.
@@ -504,8 +523,8 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                 return (
                   <div
                     key={player.deviceId || `${player.name}-${index}`}
-                    className={`grid grid-cols-12 items-center px-4 py-3 text-sm ${
-                      isMe ? 'bg-amber-50 dark:bg-amber-400/10 font-bold' : ''
+                    className={`grid grid-cols-12 items-center px-2 py-3 text-sm ${
+                      isMe ? 'bg-amber-400/10 rounded-xl font-bold' : ''
                     }`}
                   >
                     <div className="col-span-2 flex justify-center font-mono-num">
@@ -589,18 +608,18 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
           </div>
         </div>
       ) : (
-        <div className="relative z-10 bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl overflow-hidden mb-7">
-          <div className="grid grid-cols-12 px-4 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-[#253059]">
+        <div className="relative z-10 mb-8">
+          <div className="grid grid-cols-12 px-2 py-2.5 text-xs font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/70 dark:border-white/[0.08]">
             <div className="col-span-2 text-center">Rank</div>
             <div className="col-span-5">Tim / Kru</div>
             <div className="col-span-2 text-center">Anggota</div>
             <div className="col-span-3 text-right">Total Skor</div>
           </div>
-          <div className="divide-y divide-slate-200 dark:divide-[#253059]/70 max-h-80 overflow-y-auto">
+          <div className="divide-y divide-slate-200/60 dark:divide-white/[0.07] max-h-80 overflow-y-auto">
             {teamStandings.map((team, idx) => (
               <div
                 key={team.teamName}
-                className="grid grid-cols-12 items-center px-4 py-3 text-sm"
+                className="grid grid-cols-12 items-center px-2 py-3 text-sm"
               >
                 <div className="col-span-2 text-center font-mono-num font-bold text-sky-700 dark:text-sky-300">
                   #{idx + 1}
@@ -625,19 +644,19 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
         </div>
       )}
 
-      {/* Kunci Jawaban & Pembahasan + Filter Salah Saja */}
+      {/* Kunci Jawaban & Pembahasan (Open Hairline List) */}
       {playerResult &&
         Array.isArray(playerResult.history) &&
         playerResult.history.length > 0 && (
-          <div className="relative z-10">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+          <div className="relative z-10 pt-4 border-t border-slate-200/70 dark:border-white/[0.08]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
                 Kunci Jawaban &amp; Pembahasan
               </h3>
               <div
                 role="tablist"
                 aria-label="Filter Pembahasan"
-                className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl w-fit"
+                className="flex items-center gap-5 border-b border-slate-200/70 dark:border-white/[0.08] w-fit"
               >
                 <button
                   type="button"
@@ -647,13 +666,19 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                     playPopClickFx();
                     setReviewFilter('all');
                   }}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                  className={`relative pb-2 text-xs font-bold cursor-pointer transition-colors ${
                     reviewFilter === 'all'
-                      ? 'bg-amber-400 text-slate-950'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      ? 'text-slate-950 dark:text-white'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   Semua ({playerResult.history.length})
+                  {reviewFilter === 'all' && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-0 left-0 right-0 h-[2.5px] rounded-full bg-gradient-to-r from-lime-400 via-emerald-400 to-teal-400"
+                    />
+                  )}
                 </button>
                 <button
                   type="button"
@@ -663,34 +688,36 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                     playPopClickFx();
                     setReviewFilter('wrong');
                   }}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                  className={`relative pb-2 text-xs font-bold cursor-pointer transition-colors ${
                     reviewFilter === 'wrong'
-                      ? 'bg-rose-600 text-white'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   Salah Saja ({wrongCount})
+                  {reviewFilter === 'wrong' && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-0 left-0 right-0 h-[2.5px] rounded-full bg-rose-500"
+                    />
+                  )}
                 </button>
               </div>
             </div>
 
             {filteredHistory.length === 0 ? (
-              <div className="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-400/30 rounded-xl p-5 text-center text-sm text-emerald-700 dark:text-emerald-300 font-semibold flex items-center justify-center gap-2">
+              <div className="py-6 text-center text-sm text-emerald-700 dark:text-emerald-300 font-semibold flex items-center justify-center gap-2">
                 <CheckCircle2 className="w-5 h-5" />
                 <span>Sempurna! Tidak ada jawaban yang salah pada sesi ini.</span>
               </div>
             ) : (
-              <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+              <div className="divide-y divide-slate-200/60 dark:divide-white/[0.07] max-h-96 overflow-y-auto pr-1">
                 {filteredHistory.map(({ item, idx }) => (
                   <div
                     key={idx}
-                    className={`p-4 rounded-xl border ${
-                      item.isCorrect
-                        ? 'bg-emerald-50/70 dark:bg-emerald-500/5 border-emerald-200 dark:border-emerald-400/30'
-                        : 'bg-rose-50/70 dark:bg-rose-500/5 border-rose-200 dark:border-rose-400/30'
-                    }`}
+                    className="py-4 space-y-1.5"
                   >
-                    <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
+                    <div className="flex items-center justify-between gap-2 text-xs">
                       <span
                         className={`font-bold ${
                           item.isCorrect
@@ -704,10 +731,10 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                         {item.category}
                       </span>
                     </div>
-                    <p className="font-bold text-sm text-slate-900 dark:text-white mb-2">
+                    <p className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
                       {item.question}
                     </p>
-                    <div className="text-xs space-y-1 mb-2">
+                    <div className="text-xs space-y-0.5">
                       <div
                         className={
                           item.isCorrect
@@ -723,7 +750,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
                         </div>
                       )}
                     </div>
-                    <p className="text-xs text-slate-700 dark:text-slate-300 bg-white dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] p-2.5 rounded-lg">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 pt-1 leading-relaxed">
                       {item.explanation}
                     </p>
                   </div>

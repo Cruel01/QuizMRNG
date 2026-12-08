@@ -493,13 +493,18 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
         transition={{ duration: 0.2 }}
         aria-label="Bank Soal Pribadi"
         data-testid="question-banks-guest-screen"
-        className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-6 sm:p-8 shadow-sm dark:shadow-xl text-center space-y-4"
+        className="py-10 sm:py-16 px-4 text-center space-y-6 max-w-xl mx-auto"
       >
-        <div className="w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-400/15 border border-amber-300 dark:border-amber-400/35 text-amber-600 dark:text-amber-300 flex items-center justify-center mx-auto">
-          <BookOpen className="w-7 h-7" />
+        <div className="w-16 h-16 rounded-full bg-amber-500/12 dark:bg-amber-400/15 text-amber-600 dark:text-amber-300 flex items-center justify-center mx-auto">
+          <BookOpen className="w-8 h-8" />
         </div>
-        <div className="space-y-1.5 max-w-lg mx-auto">
-          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white font-display">
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-center gap-3 text-xs font-bold uppercase tracking-widest text-amber-700 dark:text-amber-300">
+            <span className="h-[2px] w-8 bg-slate-900 dark:bg-emerald-400 inline-block" aria-hidden="true" />
+            <span>Koleksi Pribadi</span>
+            <span className="h-[2px] w-8 bg-slate-900 dark:bg-emerald-400 inline-block" aria-hidden="true" />
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white font-display tracking-tight">
             Bank Soal Pribadi &amp; Berbagi Kode
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -515,7 +520,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
             playPopClickFx();
             onOpenLogin();
           }}
-          className="arcade-btn bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm px-5 py-3 rounded-xl inline-flex items-center gap-2 cursor-pointer"
+          className="arcade-btn bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm px-6 py-3 rounded-full inline-flex items-center gap-2 cursor-pointer"
         >
           <LogIn className="w-4 h-4" />
           <span>Masuk dengan Gmail</span>
@@ -535,9 +540,9 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
     >
       {activePack ? (
         /* Detail Editor View untuk Satu Paket Soal */
-        <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-5 sm:p-8 shadow-sm dark:shadow-xl space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-[#253059] pb-4">
-            <div className="space-y-1">
+        <div className="py-2 sm:py-4 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200/70 dark:border-white/[0.08] pb-5">
+            <div className="space-y-2">
               <button
                 type="button"
                 onClick={() => setSelectedPackId(null)}
@@ -546,9 +551,12 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Kembali ke Daftar Paket Soal</span>
               </button>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white font-display">
-                {activePack.title} ({activePack.items.length} Soal)
-              </h1>
+              <div className="flex items-center gap-3">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white font-display tracking-tight">
+                  {activePack.title} ({activePack.items.length} Soal)
+                </h1>
+                <span className="h-[2px] w-10 bg-slate-900 dark:bg-emerald-400 hidden sm:inline-block" aria-hidden="true" />
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -558,7 +566,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                   playPopClickFx();
                   handleOpenApplyModal(activePack);
                 }}
-                className="arcade-btn bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="arcade-btn bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <DoorOpen className="w-3.5 h-3.5" />
                 <span>Terapkan ke Kelas</span>
@@ -570,7 +578,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                   playPopClickFx();
                   setImportOpen(true);
                 }}
-                className="bg-slate-50 hover:bg-slate-100 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-300 dark:border-[#253059] text-slate-700 dark:text-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="glass-tile text-slate-700 dark:text-slate-200 hover:border-emerald-400/50 font-bold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Upload className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>Impor CSV</span>
@@ -592,7 +600,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                   document.body.removeChild(a);
                   URL.revokeObjectURL(url);
                 }}
-                className="bg-slate-50 hover:bg-slate-100 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-300 dark:border-[#253059] text-slate-700 dark:text-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="glass-tile text-slate-700 dark:text-slate-200 hover:border-amber-400/50 font-bold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Download className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                 <span>Ekspor CSV</span>
@@ -619,7 +627,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                     onNotify(`${toAdd.length} soal Urutan & Pasangan ditambahkan!`);
                   }
                 }}
-                className="bg-fuchsia-50 hover:bg-fuchsia-100 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-fuchsia-300 dark:border-fuchsia-400/35 text-fuchsia-700 dark:text-fuchsia-300 font-bold text-xs px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="bg-fuchsia-500/10 hover:bg-fuchsia-500/20 border border-fuchsia-400/35 text-fuchsia-700 dark:text-fuchsia-300 font-bold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>+4 Soal Urutan/Pasangan</span>
@@ -628,7 +636,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
               <button
                 type="button"
                 onClick={() => openQuestionEditor(-1)}
-                className="arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                 <span>Tambah Soal</span>
@@ -639,12 +647,12 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
           {/* Info Metadata Paket */}
           <form
             onSubmit={handleSavePackMeta}
-            className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end"
+            className="pb-5 border-b border-slate-200/70 dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-12 gap-4 items-end"
           >
             <div className="sm:col-span-4">
               <label
                 htmlFor="detail-pack-title"
-                className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1"
               >
                 Judul Paket
               </label>
@@ -654,13 +662,13 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 maxLength={100}
                 value={detailTitleDraft}
                 onChange={(e) => setDetailTitleDraft(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-300 dark:border-[#253059] text-xs font-bold text-slate-900 dark:text-white"
+                className="w-full py-2 bg-transparent border-b-2 border-slate-300/80 dark:border-white/15 focus:border-emerald-500 dark:focus:border-emerald-400 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none"
               />
             </div>
             <div className="sm:col-span-3">
               <label
                 htmlFor="detail-pack-cat"
-                className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1"
               >
                 Tag / Mapel
               </label>
@@ -671,13 +679,13 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 value={detailCatDraft}
                 onChange={(e) => setDetailCatDraft(e.target.value)}
                 placeholder="Misal: IPA SMP"
-                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-300 dark:border-[#253059] text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500"
+                className="w-full py-2 bg-transparent border-b-2 border-slate-300/80 dark:border-white/15 focus:border-emerald-500 dark:focus:border-emerald-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
               />
             </div>
             <div className="sm:col-span-3">
               <label
                 htmlFor="detail-pack-desc"
-                className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1"
               >
                 Deskripsi Singkat
               </label>
@@ -688,13 +696,13 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 value={detailDescDraft}
                 onChange={(e) => setDetailDescDraft(e.target.value)}
                 placeholder="Catatan paket soal..."
-                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-300 dark:border-[#253059] text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500"
+                className="w-full py-2 bg-transparent border-b-2 border-slate-300/80 dark:border-white/15 focus:border-emerald-500 dark:focus:border-emerald-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
               />
             </div>
             <div className="sm:col-span-2">
               <button
                 type="submit"
-                className="w-full bg-white hover:bg-slate-100 dark:bg-[#131A3A] dark:hover:bg-[#19234D] border border-slate-300 dark:border-[#253059] text-amber-700 dark:text-amber-300 font-bold text-xs py-2 px-3 rounded-lg cursor-pointer"
+                className="w-full glass-tile hover:border-amber-400/60 text-amber-700 dark:text-amber-300 font-bold text-xs py-2.5 px-4 rounded-full cursor-pointer"
               >
                 Simpan Info
               </button>
@@ -703,19 +711,19 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
 
           {/* Cari Soal di Dalam Paket */}
           <div className="relative max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-0 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               aria-label="Cari pertanyaan di paket ini"
               value={questionSearch}
               onChange={(e) => setQuestionSearch(e.target.value)}
               placeholder="Cari teks pertanyaan atau kategori..."
-              className="w-full pl-10 pr-4 py-2 rounded-xl bg-white dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500"
+              className="w-full pl-7 pr-3 py-2 bg-transparent border-b-2 border-slate-300/80 dark:border-white/15 focus:border-emerald-500 dark:focus:border-emerald-400 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
             />
           </div>
 
           {/* Daftar Soal */}
-          <div className="space-y-2.5">
+          <div className="divide-y divide-slate-200/70 dark:divide-white/[0.07]">
             {activePack.items
               .map((q, idx) => ({ q, idx }))
               .filter(({ q }) => {
@@ -726,7 +734,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
               .map(({ q, idx }) => (
                 <div
                   key={`${activePack.id}-item-${idx}`}
-                  className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
@@ -754,7 +762,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                       type="button"
                       aria-label={`Edit soal nomor ${idx + 1}`}
                       onClick={() => openQuestionEditor(idx)}
-                      className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 dark:bg-[#131A3A] dark:hover:bg-[#19234D] border border-slate-300 dark:border-[#253059] text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-full glass-tile hover:border-amber-400/50 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Edit3 className="w-3.5 h-3.5" /> Edit
                     </button>
@@ -762,7 +770,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                       type="button"
                       aria-label={`Hapus soal nomor ${idx + 1}`}
                       onClick={() => handleDeleteQuestionInPack(idx)}
-                      className="p-2 rounded-lg bg-white hover:bg-rose-50 dark:bg-[#131A3A] dark:hover:bg-rose-500/20 border border-slate-300 dark:border-[#253059] text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-300 cursor-pointer"
+                      className="p-2 rounded-full glass-tile hover:bg-rose-500/15 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-300 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -774,16 +782,19 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
       ) : (
         /* Overview List of Personal Question Packs + Cross-Account Share Lookup */
         <>
-          <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-5 sm:p-8 shadow-sm dark:shadow-xl space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-[#253059] pb-5">
-              <div className="space-y-1">
-                <div className="inline-flex items-center gap-2 text-xs font-semibold text-amber-700 dark:text-amber-300">
+          <div className="py-2 sm:py-4 space-y-7">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200/70 dark:border-white/[0.08] pb-5">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-700 dark:text-amber-300">
                   <Sparkles className="w-4 h-4" />
                   <span>Koleksi Soal Akun &amp; Berbagi Antar Guru/Pemain</span>
                 </div>
-                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white font-display">
-                  Bank Soal Pribadi ({questionPacks.length})
-                </h1>
+                <div className="flex items-center gap-3">
+                  <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white font-display tracking-tight">
+                    Bank Soal Pribadi ({questionPacks.length})
+                  </h1>
+                  <span className="h-[2px] w-10 bg-slate-900 dark:bg-emerald-400 hidden sm:inline-block" aria-hidden="true" />
+                </div>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
                   Buat paket soal kustom, bagikan lewat kode unik ke akun Gmail
                   lain, atau langsung terapkan ke salah satu kelas Anda.
@@ -801,7 +812,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                   setPackSeedMode('starter');
                   setCreatePackOpen(true);
                 }}
-                className="arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl inline-flex items-center gap-2 cursor-pointer whitespace-nowrap self-start sm:self-auto"
+                className="arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-full inline-flex items-center gap-2 cursor-pointer whitespace-nowrap self-start sm:self-auto"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
                 <span>Buat Paket Soal</span>
@@ -809,7 +820,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
             </div>
 
             {/* Ambil Paket Soal dari Kode Akun Lain */}
-            <div className="bg-slate-50 dark:bg-[#0E1430] border border-sky-200 dark:border-sky-400/30 rounded-2xl p-4 sm:p-5 space-y-3">
+            <div className="py-5 border-b border-slate-200/70 dark:border-white/[0.08] space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white inline-flex items-center gap-2">
                   <Globe className="w-4 h-4 text-sky-600 dark:text-sky-400" />
@@ -821,7 +832,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
               </div>
               <form
                 onSubmit={handleLookupShared}
-                className="flex flex-col sm:flex-row gap-2.5"
+                className="flex flex-col sm:flex-row sm:items-end gap-3"
               >
                 <input
                   type="text"
@@ -833,12 +844,12 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                     if (shareLookupError) setShareLookupError('');
                   }}
                   placeholder="Masukkan kode paket soal (misal: SOAL-ABC123)"
-                  className="flex-1 px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#131A3A] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white font-mono-num font-bold text-sm uppercase placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 dark:focus:ring-sky-400"
+                  className="flex-1 py-2.5 bg-transparent border-b-2 border-slate-300/80 dark:border-white/15 focus:border-sky-500 dark:focus:border-sky-400 text-slate-900 dark:text-white font-mono-num font-bold text-sm uppercase placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={lookingUpShare}
-                  className="arcade-btn bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="arcade-btn bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   {lookingUpShare ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -855,7 +866,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
               )}
 
               {sharedPreview && (
-                <div className="bg-white dark:bg-[#131A3A] border border-emerald-300 dark:border-emerald-400/40 rounded-xl p-4 space-y-3">
+                <div className="glass-tile border-emerald-400/45 rounded-2xl p-5 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-1 min-w-0">
                       <div className="text-xs font-mono-num text-emerald-700 dark:text-emerald-300 font-bold">
@@ -879,7 +890,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                       <button
                         type="button"
                         onClick={() => setSharedPreview(null)}
-                        className="bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-300 dark:border-[#253059] text-slate-700 dark:text-slate-300 text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer"
+                        className="glass-tile text-slate-700 dark:text-slate-300 text-xs font-semibold px-4 py-2 rounded-full cursor-pointer"
                       >
                         Tutup
                       </button>
@@ -887,7 +898,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                         type="button"
                         disabled={cloningShared}
                         onClick={handleCloneSharedPack}
-                        className="arcade-btn bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-slate-950 font-extrabold text-xs px-4 py-2 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+                        className="arcade-btn bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-slate-950 font-extrabold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         {cloningShared && (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -897,7 +908,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                     </div>
                   </div>
                   {sharedPreview.items.length > 0 && (
-                    <div className="border-t border-slate-200 dark:border-[#253059] pt-2.5 space-y-1">
+                    <div className="border-t border-slate-200/70 dark:border-white/[0.08] pt-2.5 space-y-1">
                       <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                         Pratinjau Soal:
                       </div>
@@ -920,21 +931,21 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
 
             {/* Pencarian Paket Pribadi */}
             <div className="relative max-w-md">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-slate-400 absolute left-0 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 aria-label="Cari paket soal pribadi"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari paket soal pribadi atau kode share..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs sm:text-sm placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                className="w-full pl-7 pr-3 py-2.5 bg-transparent border-b-2 border-slate-300/80 dark:border-white/15 focus:border-amber-500 dark:focus:border-amber-400 text-slate-900 dark:text-white text-xs sm:text-sm placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
               />
             </div>
 
             {/* Daftar Paket Soal */}
             {filteredPacks.length === 0 ? (
-              <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-2xl p-8 text-center space-y-2">
-                <BookOpen className="w-8 h-8 text-amber-500/80 dark:text-amber-400/70 mx-auto" />
+              <div className="py-12 text-center space-y-2.5">
+                <BookOpen className="w-9 h-9 text-amber-500/80 dark:text-amber-400/70 mx-auto" />
                 <h2 className="text-base font-bold text-slate-900 dark:text-white">
                   {questionPacks.length === 0
                     ? 'Belum Ada Paket Soal Pribadi'
@@ -952,7 +963,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                   <article
                     key={pack.id}
                     data-testid={`question-pack-card-${pack.id}`}
-                    className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] hover:border-amber-400/60 dark:hover:border-amber-400/50 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-colors"
+                    className="glass-tile hover:border-amber-400/60 dark:hover:border-amber-400/50 rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4 transition-colors"
                   >
                     <div className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
@@ -983,7 +994,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                           </h3>
                         </div>
 
-                        <div className="flex items-center gap-1 shrink-0">
+                        <div className="flex items-center gap-1.5 shrink-0">
                           {pack.isShared && pack.shareCode && (
                             <button
                               type="button"
@@ -1001,7 +1012,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                                   onNotify(`Kode berbagi: ${pack.shareCode}`);
                                 }
                               }}
-                              className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-400/35 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 cursor-pointer"
+                              className="p-2 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 cursor-pointer"
                             >
                               {copiedShareCodeId === pack.id ? (
                                 <Check className="w-3.5 h-3.5" />
@@ -1032,7 +1043,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                                 onNotify('Gagal menduplikasi paket soal.');
                               }
                             }}
-                            className="p-2 rounded-lg bg-white hover:bg-slate-100 dark:bg-[#131A3A] dark:hover:bg-[#19234D] border border-slate-300 dark:border-[#253059] text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-300 cursor-pointer"
+                            className="p-2 rounded-full glass-tile text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-300 cursor-pointer"
                           >
                             <CopyPlus className="w-3.5 h-3.5" />
                           </button>
@@ -1043,7 +1054,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                               playPopClickFx();
                               setPendingDeletePack(pack);
                             }}
-                            className="p-2 rounded-lg bg-white hover:bg-rose-50 dark:bg-[#131A3A] dark:hover:bg-rose-500/20 border border-slate-300 dark:border-[#253059] text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 cursor-pointer"
+                            className="p-2 rounded-full glass-tile hover:bg-rose-500/15 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -1064,7 +1075,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                           playPopClickFx();
                           openPackDetail(pack);
                         }}
-                        className="flex-1 arcade-btn bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs py-2 px-3 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        className="flex-1 arcade-btn bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs py-2 px-4 rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                         <span>Kelola Soal</span>
@@ -1088,10 +1099,10 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                             );
                           }
                         }}
-                        className={`px-3 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                        className={`px-3.5 py-2 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                           pack.isShared
-                            ? 'bg-emerald-50 border-emerald-300 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:border-emerald-400/40 dark:text-emerald-300 dark:hover:bg-emerald-500/25'
-                            : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100 dark:bg-[#131A3A] dark:border-[#253059] dark:text-slate-200 dark:hover:bg-[#19234D]'
+                            ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25'
+                            : 'glass-tile text-slate-700 dark:text-slate-200'
                         }`}
                       >
                         <Share2 className="w-3.5 h-3.5" />
@@ -1104,7 +1115,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                           playPopClickFx();
                           handleOpenApplyModal(pack);
                         }}
-                        className="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 dark:bg-[#131A3A] dark:hover:bg-[#19234D] border border-slate-300 dark:border-[#253059] text-sky-700 dark:text-sky-300 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        className="px-3.5 py-2 rounded-full glass-tile hover:border-sky-400/50 text-sky-700 dark:text-sky-300 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                       >
                         <DoorOpen className="w-3.5 h-3.5" />
                         <span>Pakai di Kelas</span>
@@ -1124,13 +1135,13 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="create-pack-title"
-          className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-md z-50 flex items-center justify-center p-4"
         >
           <form
             onSubmit={handleCreatePack}
-            className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-5 sm:p-6 max-w-md w-full shadow-2xl space-y-4"
+            className="bg-white/95 dark:bg-[#0c1229]/95 backdrop-blur-2xl border border-slate-200/80 dark:border-white/[0.12] rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl space-y-4"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#253059] pb-3">
+            <div className="flex items-center justify-between border-b border-slate-200/70 dark:border-white/[0.08] pb-3.5">
               <h2
                 id="create-pack-title"
                 className="text-lg font-extrabold text-slate-900 dark:text-white font-display"
@@ -1141,7 +1152,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 type="button"
                 aria-label="Tutup modal paket baru"
                 onClick={() => setCreatePackOpen(false)}
-                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-300 dark:border-[#253059] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                className="p-2 rounded-full glass-tile text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1235,14 +1246,14 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setCreatePackOpen(false)}
-                className="flex-1 bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] text-slate-700 dark:text-white font-semibold text-xs py-2.5 rounded-xl border border-slate-300 dark:border-[#253059] cursor-pointer"
+                className="flex-1 glass-tile text-slate-700 dark:text-white font-semibold text-xs py-2.5 rounded-full cursor-pointer"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={savingPack}
-                className="flex-1 arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs py-2.5 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs py-2.5 rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {savingPack && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 <span>Buat Paket</span>
@@ -1258,9 +1269,9 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="apply-pack-title"
-          className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-md z-50 flex items-center justify-center p-4"
         >
-          <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-6 max-w-sm w-full shadow-2xl space-y-4">
+          <div className="bg-white/95 dark:bg-[#0c1229]/95 backdrop-blur-2xl border border-slate-200/80 dark:border-white/[0.12] rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4">
             <h3
               id="apply-pack-title"
               className="text-base font-extrabold text-slate-900 dark:text-white"
@@ -1277,7 +1288,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => setApplyTargetPack(null)}
-                    className="flex-1 bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-300 dark:border-[#253059] text-slate-700 dark:text-white font-semibold text-xs py-2.5 rounded-xl cursor-pointer"
+                    className="flex-1 glass-tile text-slate-700 dark:text-white font-semibold text-xs py-2.5 rounded-full cursor-pointer"
                   >
                     Tutup
                   </button>
@@ -1287,7 +1298,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                       setApplyTargetPack(null);
                       onNavigateToClasses();
                     }}
-                    className="flex-1 bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs py-2.5 rounded-xl cursor-pointer"
+                    className="flex-1 bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs py-2.5 rounded-full cursor-pointer"
                   >
                     Ke Kelas Saya
                   </button>
@@ -1326,7 +1337,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => setApplyTargetPack(null)}
-                    className="flex-1 bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-300 dark:border-[#253059] text-slate-700 dark:text-white font-semibold text-xs py-2.5 rounded-xl cursor-pointer"
+                    className="flex-1 glass-tile text-slate-700 dark:text-white font-semibold text-xs py-2.5 rounded-full cursor-pointer"
                   >
                     Batal
                   </button>
@@ -1334,7 +1345,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                     type="button"
                     disabled={applyingPack}
                     onClick={handleConfirmApplyToRoom}
-                    className="flex-1 bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs py-2.5 rounded-xl cursor-pointer"
+                    className="flex-1 bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs py-2.5 rounded-full cursor-pointer"
                   >
                     {applyingPack ? 'Menerapkan...' : 'Terapkan Sekarang'}
                   </button>
@@ -1351,13 +1362,13 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="pack-q-modal-title"
-          className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-md z-50 flex items-center justify-center p-4"
         >
           <form
             onSubmit={handleSaveQuestionInPack}
-            className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-5 sm:p-6 max-w-xl w-full max-h-[92vh] overflow-y-auto shadow-2xl space-y-4"
+            className="bg-white/95 dark:bg-[#0c1229]/95 backdrop-blur-2xl border border-slate-200/80 dark:border-white/[0.12] rounded-3xl p-6 sm:p-7 max-w-xl w-full max-h-[92vh] overflow-y-auto shadow-2xl space-y-4"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#253059] pb-3">
+            <div className="flex items-center justify-between border-b border-slate-200/70 dark:border-white/[0.08] pb-3.5">
               <h2
                 id="pack-q-modal-title"
                 className="text-lg font-extrabold text-slate-900 dark:text-white font-display"
@@ -1368,7 +1379,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 type="button"
                 aria-label="Tutup editor soal"
                 onClick={() => setQuestionModalOpen(false)}
-                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-300 dark:border-[#253059] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                className="p-2 rounded-full glass-tile text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1618,13 +1629,13 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setQuestionModalOpen(false)}
-                className="flex-1 bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-300 dark:border-[#253059] text-slate-700 dark:text-white font-semibold text-xs py-2.5 rounded-xl cursor-pointer"
+                className="flex-1 glass-tile text-slate-700 dark:text-white font-semibold text-xs py-2.5 rounded-full cursor-pointer"
               >
                 Batal
               </button>
               <button
                 type="submit"
-                className="flex-1 arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs py-2.5 rounded-xl cursor-pointer"
+                className="flex-1 arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs py-2.5 rounded-full cursor-pointer"
               >
                 Simpan Soal
               </button>
@@ -1639,10 +1650,10 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="pack-import-title"
-          className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-md z-50 flex items-center justify-center p-4"
         >
-          <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-5 sm:p-6 max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#253059] pb-3">
+          <div className="bg-white/95 dark:bg-[#0c1229]/95 backdrop-blur-2xl border border-slate-200/80 dark:border-white/[0.12] rounded-3xl p-6 sm:p-7 max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200/70 dark:border-white/[0.08] pb-3.5">
               <h2
                 id="pack-import-title"
                 className="text-lg font-extrabold text-slate-900 dark:text-white inline-flex items-center gap-2 font-display"
@@ -1654,7 +1665,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 type="button"
                 aria-label="Tutup modal impor"
                 onClick={() => setImportOpen(false)}
-                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-300 dark:border-[#253059] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                className="p-2 rounded-full glass-tile text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1700,7 +1711,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setImportOpen(false)}
-                className="bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-300 dark:border-[#253059] text-slate-700 dark:text-white font-semibold text-xs py-2.5 px-4 rounded-xl cursor-pointer"
+                className="glass-tile text-slate-700 dark:text-white font-semibold text-xs py-2.5 px-4 rounded-full cursor-pointer"
               >
                 Batal
               </button>
@@ -1708,7 +1719,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 type="button"
                 disabled={importPreview.questions.length === 0}
                 onClick={() => handleImportIntoPack('append')}
-                className="flex-1 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:disabled:bg-slate-700 dark:disabled:text-slate-500 text-white dark:text-slate-950 font-extrabold text-xs py-2.5 px-4 rounded-xl cursor-pointer"
+                className="flex-1 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:disabled:bg-slate-700 dark:disabled:text-slate-500 text-white dark:text-slate-950 font-extrabold text-xs py-2.5 px-4 rounded-full cursor-pointer"
               >
                 Tambahkan ({importPreview.questions.length})
               </button>
@@ -1716,7 +1727,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 type="button"
                 disabled={importPreview.questions.length === 0}
                 onClick={() => handleImportIntoPack('replace')}
-                className="flex-1 bg-amber-400 hover:bg-amber-300 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-700 dark:disabled:text-slate-500 text-slate-950 font-extrabold text-xs py-2.5 px-4 rounded-xl cursor-pointer"
+                className="flex-1 bg-amber-400 hover:bg-amber-300 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-700 dark:disabled:text-slate-500 text-slate-950 font-extrabold text-xs py-2.5 px-4 rounded-full cursor-pointer"
               >
                 Ganti Isi Paket
               </button>
@@ -1731,9 +1742,9 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="confirm-del-pack-title"
-          className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-md z-50 flex items-center justify-center p-4"
         >
-          <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-6 max-w-sm w-full shadow-2xl space-y-4 text-center">
+          <div className="bg-white/95 dark:bg-[#0c1229]/95 backdrop-blur-2xl border border-slate-200/80 dark:border-white/[0.12] rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 text-center">
             <h3
               id="confirm-del-pack-title"
               className="text-base font-extrabold text-slate-900 dark:text-white"
@@ -1748,7 +1759,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setPendingDeletePack(null)}
-                className="flex-1 bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-300 dark:border-[#253059] text-slate-700 dark:text-white font-semibold text-xs py-2.5 rounded-xl cursor-pointer"
+                className="flex-1 glass-tile text-slate-700 dark:text-white font-semibold text-xs py-2.5 rounded-full cursor-pointer"
               >
                 Batal
               </button>
@@ -1765,7 +1776,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                   setPendingDeletePack(null);
                   if (ok) onNotify('Paket soal dihapus.');
                 }}
-                className="flex-1 bg-rose-600 hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-400 text-white font-extrabold text-xs py-2.5 rounded-xl cursor-pointer"
+                className="flex-1 bg-rose-600 hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-400 text-white font-extrabold text-xs py-2.5 rounded-full cursor-pointer"
               >
                 {deletingPack ? 'Menghapus...' : 'Ya, Hapus'}
               </button>

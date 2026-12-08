@@ -93,6 +93,12 @@
           "type": "string",
           "enum": ["classic", "voyage", "survival", "boss_raid"]
         },
+        "themeColor": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^#[0-9a-fA-F]{3,8}$"
+        },
         "questionCount": {
           "type": "number"
         },

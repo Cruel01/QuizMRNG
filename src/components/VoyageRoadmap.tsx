@@ -3,18 +3,8 @@ import { Anchor, Compass, Flag, MapPin, Users, Wind } from 'lucide-react';
 import { getAvatarPreset } from '../quiz/avatars';
 import type {
   ActivePlayer,
-  VoyageIslandBiome,
   VoyageProgressState,
 } from '../quiz/types';
-
-const BIOME_RING_CLASSES: Record<VoyageIslandBiome, string> = {
-  spice: 'border-amber-300 dark:border-amber-500/45',
-  coral: 'border-cyan-300 dark:border-cyan-400/45',
-  volcanic: 'border-rose-300 dark:border-rose-400/45',
-  highland: 'border-indigo-300 dark:border-indigo-400/45',
-  emerald: 'border-emerald-300 dark:border-emerald-400/45',
-  treasure: 'border-amber-400 dark:border-amber-400/75',
-};
 
 interface VoyageRoadmapProps {
   progress: VoyageProgressState;
@@ -65,7 +55,7 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
   return (
     <div
       aria-label="Peta Pelayaran Harta Karun"
-      className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-xl p-3 sm:px-4 sm:py-3 space-y-2 shadow-sm"
+      className="border-b border-slate-200/70 dark:border-white/[0.08] pb-3.5 space-y-2.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 min-w-0">
@@ -113,9 +103,8 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
       <div className="space-y-2.5">
         <div
           aria-hidden="true"
-          className="relative h-14 sm:h-16 w-full rounded-xl overflow-hidden border border-sky-400/25 bg-gradient-to-b from-[#081326] via-[#0B223C] to-[#0A314E]"
+          className="relative h-14 sm:h-16 w-full rounded-2xl overflow-hidden bg-gradient-to-b from-[#081326] via-[#0B223C] to-[#0A314E] shadow-sm"
         >
-          {/* Distant stars & gentle wind gusts */}
           <svg
             viewBox="0 0 360 56"
             preserveAspectRatio="none"
@@ -125,7 +114,6 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
             <circle cx="118" cy="8" r="1.2" fill="#fde68a" opacity="0.35" />
             <circle cx="226" cy="13" r="1" fill="#bae6fd" opacity="0.35" />
             <circle cx="305" cy="9" r="1.2" fill="#bae68a" opacity="0.45" />
-            {/* Wind streak 1 */}
             <g className="anim-wind-drift">
               <path
                 d="M28 15 H 66 Q 72 15 70 11"
@@ -144,7 +132,6 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
                 opacity="0.35"
               />
             </g>
-            {/* Wind streak 2 */}
             <g className="anim-wind-drift-delayed">
               <path
                 d="M175 13 H 214 Q 221 13 219 9"
@@ -165,7 +152,6 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
             </g>
           </svg>
 
-          {/* Back ocean wave swell */}
           <div className="absolute inset-x-0 bottom-2.5 h-5 overflow-hidden pointer-events-none opacity-65">
             <svg
               viewBox="0 0 240 20"
@@ -176,14 +162,12 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
             </svg>
           </div>
 
-          {/* Voyage sea route horizon line + traversed wake tint */}
           <div className="absolute left-5 right-12 bottom-[19px] h-[2px] border-t border-dashed border-sky-300/25" />
           <div
             className="absolute left-5 bottom-[18px] h-[3px] rounded-full bg-gradient-to-r from-sky-400/30 via-cyan-300/60 to-amber-300/80 transition-all duration-500"
             style={{ width: `max(0px, calc(${clampedShipLeft}% - 1.25rem))` }}
           />
 
-          {/* Checkpoint buoys along route */}
           {checkpoints.map((cp) => {
             const rawPct = (cp.questionNumber / Math.max(1, totalQuestions)) * 100;
             const pct = Math.max(12, Math.min(85, Math.round(rawPct * 0.86 + 6)));
@@ -211,10 +195,8 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
             );
           })}
 
-          {/* Destination Treasure Island Silhouette with Swaying Palm */}
           <div className="absolute right-2 bottom-2.5 w-11 h-11 pointer-events-none flex items-end justify-center">
             <svg viewBox="0 0 44 40" className="w-full h-full overflow-visible">
-              {/* Swaying palm canopy */}
               <g className="anim-palm-sway" style={{ transformOrigin: '26px 30px' }}>
                 <path
                   d="M25 30 Q 27 21 24 14"
@@ -223,59 +205,30 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
                   strokeWidth="2.2"
                   strokeLinecap="round"
                 />
-                <path
-                  d="M24 14 Q 17 11 14 16 Q 19 15 24 14 Z"
-                  fill="#10b981"
-                />
-                <path
-                  d="M24 14 Q 29 9 35 14 Q 29 14 24 14 Z"
-                  fill="#34d399"
-                />
-                <path
-                  d="M24 14 Q 22 7 28 8 Q 26 11 24 14 Z"
-                  fill="#059669"
-                />
+                <path d="M24 14 Q 17 11 14 16 Q 19 15 24 14 Z" fill="#10b981" />
+                <path d="M24 14 Q 29 9 35 14 Q 29 14 24 14 Z" fill="#34d399" />
+                <path d="M24 14 Q 22 7 28 8 Q 26 11 24 14 Z" fill="#059669" />
               </g>
-              {/* Island sand mound */}
-              <path
-                d="M7 33 Q 22 22 38 33 Z"
-                fill="#f59e0b"
-                fillOpacity="0.9"
-              />
-              {/* Treasure flag */}
+              <path d="M7 33 Q 22 22 38 33 Z" fill="#f59e0b" fillOpacity="0.9" />
               <path d="M16 28 V 18" stroke="#fef3c7" strokeWidth="1.4" />
               <path d="M16 18 L 22 20.5 L 16 23 Z" fill="#fbbf24" />
             </svg>
           </div>
 
-          {/* Player Sailing Ship + Wake */}
           <div
             className="absolute bottom-[13px] -translate-x-1/2 transition-all duration-500 ease-out pointer-events-none z-10 flex items-end"
             style={{ left: `${clampedShipLeft}%` }}
           >
-            {/* Animated water wake trailing behind ship */}
             <div className="anim-wake-pulse -mr-1.5 mb-1 flex items-center gap-0.5">
               <span className="block w-1.5 h-0.5 rounded-full bg-cyan-200/70" />
               <span className="block w-3 h-0.5 rounded-full bg-sky-200/90" />
             </div>
-            {/* Rocking Sailboat SVG */}
             <svg
               viewBox="0 0 36 32"
               className="w-8 h-7 sm:w-9 sm:h-8 anim-ship-bob drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)]"
             >
-              {/* Mast */}
-              <line
-                x1="18"
-                y1="5"
-                x2="18"
-                y2="24"
-                stroke="#fde68a"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              />
-              {/* Pennant */}
+              <line x1="18" y1="5" x2="18" y2="24" stroke="#fde68a" strokeWidth="1.8" strokeLinecap="round" />
               <path d="M18 5 L 24 7 L 18 9 Z" fill={sailPreset.sailColor} />
-              {/* Billowing main sail */}
               <g className="anim-sail-billow" style={{ transformOrigin: '18px 14px' }}>
                 <path
                   d="M19 8 Q 29 13 27 21 L 19 21 Z"
@@ -289,7 +242,6 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
                   fillOpacity="0.9"
                 />
               </g>
-              {/* Wooden hull */}
               <path
                 d="M6 22 H 30 L 26 28 H 10 Z"
                 fill="#b45309"
@@ -297,19 +249,10 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
                 strokeWidth="0.9"
                 strokeLinejoin="round"
               />
-              {/* Hull stripe */}
-              <line
-                x1="8.5"
-                y1="24.5"
-                x2="27.5"
-                y2="24.5"
-                stroke="#fcd34d"
-                strokeWidth="1"
-              />
+              <line x1="8.5" y1="24.5" x2="27.5" y2="24.5" stroke="#fcd34d" strokeWidth="1" />
             </svg>
           </div>
 
-          {/* Front crest wave overlapping waterline */}
           <div className="absolute inset-x-0 bottom-0 h-4 overflow-hidden pointer-events-none z-20">
             <svg
               viewBox="0 0 240 20"
@@ -321,23 +264,22 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
           </div>
         </div>
 
-        {/* Island Checkpoints Row */}
-        <div className={`grid gap-1.5 ${checkpointGridClass}`}>
+        {/* Island Checkpoints Strip (Open Borderless Cells) */}
+        <div className={`grid gap-2 ${checkpointGridClass}`}>
           {checkpoints.map((cp) => {
             const reached = answeredCount >= cp.questionNumber;
             const isCurrentTarget =
               !reached && nextIsland?.islandIndex === cp.islandIndex;
-            const biomeRing = cp.biome ? BIOME_RING_CLASSES[cp.biome] : 'border-slate-200 dark:border-[#253059]';
             return (
               <div
                 key={cp.islandIndex}
                 title={`Pulau ${cp.islandNumber}: ${cp.name} (Soal #${cp.questionNumber})`}
-                className={`rounded-lg px-2 py-1.5 border text-left transition ${
+                className={`rounded-xl px-2.5 py-1.5 text-left transition ${
                   reached
-                    ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-300 dark:border-emerald-400/40 text-emerald-900 dark:text-emerald-200'
+                    ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'
                     : isCurrentTarget
-                      ? 'bg-sky-50 dark:bg-sky-500/15 border-sky-300 dark:border-sky-400/45 text-sky-900 dark:text-sky-200'
-                      : `bg-slate-50 dark:bg-[#0E1430] ${biomeRing} text-slate-600 dark:text-slate-400`
+                      ? 'bg-sky-500/10 text-sky-800 dark:text-sky-200 ring-1 ring-sky-400/40'
+                      : 'bg-slate-900/[0.025] dark:bg-white/[0.03] text-slate-600 dark:text-slate-400'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1 text-[10px] font-mono-num font-bold">
@@ -364,7 +306,7 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
 
       {/* 3-Step Leg Bar & Rival Ships */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1">
             <Wind className="w-3 h-3 text-sky-600 dark:text-sky-400" />
             Tahap layar:
@@ -372,13 +314,14 @@ export const VoyageRoadmap: React.FC<VoyageRoadmapProps> = ({
           {[1, 2, 3].map((step) => (
             <span
               key={step}
-              className={`px-1.5 py-0.5 rounded font-mono-num font-bold border ${
+              className={`font-mono-num font-bold ${
                 legStep >= step
-                  ? 'bg-sky-100 dark:bg-sky-400/20 border-sky-300 dark:border-sky-400/40 text-sky-800 dark:text-sky-200'
-                  : 'bg-slate-100 dark:bg-[#0E1430] border-slate-200 dark:border-[#253059] text-slate-400 dark:text-slate-500'
+                  ? 'text-sky-700 dark:text-sky-300'
+                  : 'text-slate-400 dark:text-slate-600'
               }`}
             >
               {step === 3 ? '3 · Berlabuh' : `${step}`}
+              {step < 3 ? ' /' : ''}
             </span>
           ))}
         </div>

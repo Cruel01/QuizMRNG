@@ -171,99 +171,101 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const badgesSection = (
     <div
       data-testid="profile-badges-gallery"
-      className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-5 sm:p-7 shadow-sm dark:shadow-xl space-y-5 transition-colors"
+      className="pt-8 border-t border-slate-200/70 dark:border-white/[0.08] space-y-6 transition-colors"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-[#253059] pb-4">
-        <div>
-          <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white inline-flex items-center gap-2">
-            <Trophy className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-            <span>
-              Lencana Prestasi Nusantara ({activeBadges.length}/
-              {Object.keys(BADGE_CATALOG).length})
-            </span>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+            <Trophy className="w-4 h-4" />
+            <span>Pencapaian Pemain</span>
+            <span className="h-[2px] w-10 bg-slate-900 dark:bg-emerald-400 inline-block" aria-hidden="true" />
+          </div>
+          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white font-display">
+            Lencana Prestasi Nusantara ({activeBadges.length}/
+            {Object.keys(BADGE_CATALOG).length})
           </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-600 dark:text-slate-400">
             Kumpulkan pencapaian dari berbagai mode kuis, kombo Fever, Boss Raid, dan Survival.
           </p>
         </div>
       </div>
 
-      {/* Statistik Karier */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-        <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-3">
+      {/* Statistik Karier (Open divide-x Strip) */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/70 dark:divide-white/[0.08] border-y border-slate-200/70 dark:border-white/[0.08] py-3">
+        <div className="px-3 py-2">
           <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
             Total Sesi
           </div>
-          <div className="font-mono-num text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">
+          <div className="font-mono-num text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">
             {activeLifetimeStats.totalRuns}
           </div>
         </div>
-        <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-3">
+        <div className="px-3 py-2">
           <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
             Juara #1
           </div>
-          <div className="font-mono-num text-lg font-extrabold text-amber-600 dark:text-amber-300 mt-0.5">
+          <div className="font-mono-num text-xl font-extrabold text-amber-600 dark:text-amber-300 mt-0.5">
             {activeLifetimeStats.totalWins}
           </div>
         </div>
-        <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-3">
+        <div className="px-3 py-2">
           <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
             Boss Raid Menang
           </div>
-          <div className="font-mono-num text-lg font-extrabold text-rose-600 dark:text-rose-300 mt-0.5">
+          <div className="font-mono-num text-xl font-extrabold text-rose-600 dark:text-rose-300 mt-0.5">
             {activeLifetimeStats.bossesDefeated}
           </div>
         </div>
-        <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-3">
+        <div className="px-3 py-2">
           <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
             Lolos Survival
           </div>
-          <div className="font-mono-num text-lg font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5">
+          <div className="font-mono-num text-xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5">
             {activeLifetimeStats.survivalWins}
           </div>
         </div>
-        <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-3">
+        <div className="px-3 py-2">
           <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
             Streak Terbaik
           </div>
-          <div className="font-mono-num text-lg font-extrabold text-fuchsia-700 dark:text-fuchsia-300 mt-0.5">
+          <div className="font-mono-num text-xl font-extrabold text-fuchsia-700 dark:text-fuchsia-300 mt-0.5">
             {activeLifetimeStats.bestStreak}x
           </div>
         </div>
-        <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-3">
+        <div className="px-3 py-2">
           <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
             Damage Bos
           </div>
-          <div className="font-mono-num text-lg font-extrabold text-sky-700 dark:text-sky-300 mt-0.5">
+          <div className="font-mono-num text-xl font-extrabold text-sky-700 dark:text-sky-300 mt-0.5">
             {activeLifetimeStats.totalDamageDealt}
           </div>
         </div>
       </div>
 
-      {/* 10 Badge Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      {/* 10 Badge Cards (Single-level glass-tile grid) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
         {Object.values(BADGE_CATALOG).map((badge) => {
           const unlocked = activeBadges.find((b) => b.id === badge.id);
           const tierBorder = unlocked
             ? badge.tier === 'mythic'
-              ? 'border-fuchsia-300 dark:border-fuchsia-400/70 bg-gradient-to-br from-fuchsia-50 to-white dark:from-fuchsia-500/15 dark:to-[#0E1430]'
+              ? '!border-fuchsia-400/60 !bg-fuchsia-500/[0.08]'
               : badge.tier === 'gold'
-                ? 'border-amber-300 dark:border-amber-400/70 bg-gradient-to-br from-amber-50 to-white dark:from-amber-500/15 dark:to-[#0E1430]'
+                ? '!border-amber-400/60 !bg-amber-500/[0.08]'
                 : badge.tier === 'silver'
-                  ? 'border-sky-300 dark:border-sky-400/60 bg-gradient-to-br from-sky-50 to-white dark:from-sky-500/10 dark:to-[#0E1430]'
-                  : 'border-emerald-300 dark:border-emerald-400/55 bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-500/10 dark:to-[#0E1430]'
-            : 'border-slate-200 dark:border-[#253059] bg-slate-50 dark:bg-[#0E1430]/70 opacity-75';
+                  ? '!border-sky-400/55 !bg-sky-500/[0.08]'
+                  : '!border-emerald-400/55 !bg-emerald-500/[0.08]'
+            : 'opacity-70';
 
           return (
             <div
               key={badge.id}
-              className={`rounded-xl border p-3.5 flex items-start gap-3 ${tierBorder}`}
+              className={`glass-tile rounded-2xl p-4 flex items-start gap-3 ${tierBorder}`}
             >
               <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
+                className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
                   unlocked
-                    ? 'bg-amber-100 dark:bg-amber-400/20 border-amber-300 dark:border-amber-400/60 text-amber-700 dark:text-amber-300'
-                    : 'bg-white dark:bg-[#131A3A] border-slate-200 dark:border-[#253059] text-slate-400 dark:text-slate-500'
+                    ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
+                    : 'bg-slate-200/60 dark:bg-white/[0.06] text-slate-400 dark:text-slate-500'
                 }`}
               >
                 <Award className="w-5 h-5" />
@@ -309,14 +311,18 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         transition={{ duration: 0.2 }}
         aria-label="Profil Akun"
         data-testid="profile-guest-screen"
-        className="space-y-6"
+        className="py-2 sm:py-4 space-y-8"
       >
-        <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-6 sm:p-8 shadow-sm dark:shadow-xl text-center space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-400/15 border border-amber-200 dark:border-amber-400/35 text-amber-600 dark:text-amber-300 flex items-center justify-center mx-auto">
+        <div className="py-6 sm:py-8 text-center space-y-5">
+          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-lime-400/25 via-emerald-400/25 to-teal-500/25 text-emerald-700 dark:text-emerald-300 flex items-center justify-center mx-auto">
             <UserRound className="w-7 h-7" />
           </div>
-          <div className="space-y-1.5 max-w-lg mx-auto">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
+          <div className="space-y-2 max-w-lg mx-auto">
+            <div className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+              <span>Profil &amp; Progres</span>
+              <span className="h-[2px] w-10 bg-slate-900 dark:bg-emerald-400 inline-block" aria-hidden="true" />
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-display">
               Profil Akun &amp; Riwayat Pribadi
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -333,7 +339,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 playPopClickFx();
                 onOpenLogin();
               }}
-              className="arcade-btn bg-emerald-600 hover:bg-emerald-700 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm px-5 py-3 rounded-xl inline-flex items-center gap-2 cursor-pointer"
+              className="arcade-btn bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-xs sm:text-sm px-6 py-3 rounded-full inline-flex items-center gap-2 cursor-pointer"
             >
               <LogIn className="w-4 h-4" />
               <span>Masuk dengan Gmail</span>
@@ -342,43 +348,41 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         </div>
 
         {localSavedRecord && localStats && (
-          <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm dark:shadow-none">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                  Hasil Terakhir di Perangkat Ini
-                </h2>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                  {localSavedRecord.name} ·{' '}
-                  {localRoomCode ? `#${localRoomCode}` : 'UMUM'} ·{' '}
-                  {localStats.accuracyPct}% Akurasi
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  playPopClickFx();
-                  downloadResultCertificatePng({
-                    playerName: localSavedRecord.name,
-                    teamName: localSavedRecord.teamName,
-                    avatarId: localSavedRecord.avatarId || avatarId,
-                    rank: null,
-                    totalParticipants: 0,
-                    score: localSavedRecord.score,
-                    correct: localSavedRecord.correct,
-                    totalQuestions: localSavedRecord.totalQuestions,
-                    accuracyPct: localStats.accuracyPct,
-                    bestStreak: localStats.bestStreak,
-                    avgTimeSec: localStats.avgTimeSec,
-                    roomCode: localRoomCode,
-                  });
-                }}
-                className="arcade-btn bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-4 py-2 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Unduh Sertifikat PNG</span>
-              </button>
+          <div className="border-t border-slate-200/70 dark:border-white/[0.08] pt-6 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                Hasil Terakhir di Perangkat Ini
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                {localSavedRecord.name} ·{' '}
+                {localRoomCode ? `#${localRoomCode}` : 'UMUM'} ·{' '}
+                {localStats.accuracyPct}% Akurasi
+              </p>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                playPopClickFx();
+                downloadResultCertificatePng({
+                  playerName: localSavedRecord.name,
+                  teamName: localSavedRecord.teamName,
+                  avatarId: localSavedRecord.avatarId || avatarId,
+                  rank: null,
+                  totalParticipants: 0,
+                  score: localSavedRecord.score,
+                  correct: localSavedRecord.correct,
+                  totalQuestions: localSavedRecord.totalQuestions,
+                  accuracyPct: localStats.accuracyPct,
+                  bestStreak: localStats.bestStreak,
+                  avgTimeSec: localStats.avgTimeSec,
+                  roomCode: localRoomCode,
+                });
+              }}
+              className="arcade-btn bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-5 py-2.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Unduh Sertifikat PNG</span>
+            </button>
           </div>
         )}
 
@@ -394,11 +398,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       transition={{ duration: 0.2 }}
       aria-label="Profil Akun Gmail"
       data-testid="profile-authenticated-screen"
-      className="space-y-6"
+      className="py-2 sm:py-4 space-y-10"
     >
-      {/* Ringkasan Identitas & Statistik Akun */}
-      <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-5 sm:p-7 shadow-sm dark:shadow-xl space-y-6 transition-colors">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-[#253059] pb-5">
+      {/* Ringkasan Identitas & Statistik Akun (Open Canvas) */}
+      <div className="space-y-7 transition-colors">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/70 dark:border-white/[0.08] pb-6">
           <div className="flex items-center gap-4 min-w-0">
             <div className="relative shrink-0">
               {authUser.photoURL ? (
@@ -406,19 +410,19 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   src={authUser.photoURL}
                   alt={authUser.displayName}
                   referrerPolicy="no-referrer"
-                  className="w-16 h-16 rounded-2xl object-cover border-2 border-amber-400/70"
+                  className="w-16 h-16 rounded-full object-cover ring-2 ring-emerald-400/70"
                 />
               ) : (
-                <div className="w-16 h-16 rounded-2xl bg-amber-400 text-slate-950 font-extrabold text-2xl flex items-center justify-center">
+                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 font-extrabold text-2xl flex items-center justify-center">
                   {(authUser.displayName || 'G').charAt(0).toUpperCase()}
                 </div>
               )}
-              <div className="absolute -bottom-1.5 -right-1.5">
+              <div className="absolute -bottom-1 -right-1">
                 <PlayerAvatarBadge avatarId={selectedAvatar} size="xs" />
               </div>
             </div>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                 <span>
                   {authUser.isAdmin
                     ? 'Admin Utama & Penyelenggara'
@@ -433,7 +437,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   </>
                 )}
               </div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white truncate">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white truncate font-display">
                 {authUser.displayName}
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
@@ -442,14 +446,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => {
                 playPopClickFx();
                 onNavigate('my_classes');
               }}
-              className="arcade-btn bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="arcade-btn bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-xs px-4 py-2.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <DoorOpen className="w-3.5 h-3.5" />
               <span>Kelola Kelas ({ownedRooms.length})</span>
@@ -460,45 +464,45 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 playPopClickFx();
                 onNavigate('question_banks');
               }}
-              className="arcade-btn bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] text-amber-700 dark:text-amber-300 border border-slate-200 dark:border-[#253059] font-bold text-xs px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="text-slate-800 dark:text-slate-100 border border-slate-200/90 dark:border-white/[0.12] hover:border-emerald-400/60 font-bold text-xs px-4 py-2.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
             >
-              <BookOpen className="w-3.5 h-3.5" />
+              <BookOpen className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
               <span>Bank Soal ({questionPacks.length})</span>
             </button>
           </div>
         </div>
 
-        {/* 4 Metric Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-3.5">
+        {/* 4 Metric Open Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/70 dark:divide-white/[0.08] border-b border-slate-200/70 dark:border-white/[0.08] pb-5">
+          <div className="px-3 py-2">
             <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
               Kelas Dibuat
             </div>
-            <div className="font-mono-num text-xl sm:text-2xl font-extrabold text-sky-700 dark:text-sky-300 mt-1">
+            <div className="font-mono-num text-2xl font-extrabold text-sky-700 dark:text-sky-300 mt-1">
               {stats.totalRoomsCreated}
             </div>
           </div>
-          <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-3.5">
+          <div className="px-3 py-2">
             <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
               Paket Soal
             </div>
-            <div className="font-mono-num text-xl sm:text-2xl font-extrabold text-amber-600 dark:text-amber-300 mt-1">
+            <div className="font-mono-num text-2xl font-extrabold text-amber-600 dark:text-amber-300 mt-1">
               {stats.totalPacksCreated}
             </div>
           </div>
-          <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-3.5">
+          <div className="px-3 py-2">
             <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
               Kuis Diikuti
             </div>
-            <div className="font-mono-num text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
+            <div className="font-mono-num text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
               {stats.totalQuizzesPlayed}
             </div>
           </div>
-          <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl p-3.5">
+          <div className="px-3 py-2">
             <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
               Skor Terbaik · Akurasi
             </div>
-            <div className="font-mono-num text-xl sm:text-2xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-1">
+            <div className="font-mono-num text-2xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-1">
               {stats.bestScore}
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 ml-1.5">
                 ({stats.avgAccuracyPct}%)
@@ -507,14 +511,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           </div>
         </div>
 
-        {/* Form Pengaturan Profil */}
+        {/* Form Pengaturan Profil (Open Futuristic Underline Inputs) */}
         <form
           onSubmit={handleSubmitProfile}
-          className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-2xl p-4 sm:p-5 space-y-4"
+          className="space-y-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>Edit Identitas &amp; Lencana Bawaan</span>
             </h2>
             <span className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -522,11 +526,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
               <label
                 htmlFor="profile-display-name"
-                className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
               >
                 Nama Tampilan (Wajib)
               </label>
@@ -537,19 +541,19 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="Nama lengkap atau panggilan"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#131A3A] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-400"
+                className="w-full px-1 py-2.5 bg-transparent border-b-2 border-slate-200 dark:border-white/[0.12] text-slate-900 dark:text-white text-sm font-semibold focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 transition-colors"
               />
             </div>
 
             <div>
               <label
                 htmlFor="profile-institution"
-                className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
               >
                 Sekolah / Instansi / Komunitas
               </label>
               <div className="relative">
-                <Building2 className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Building2 className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-1 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="profile-institution"
                   type="text"
@@ -557,7 +561,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   value={institution}
                   onChange={(e) => setInstitution(e.target.value)}
                   placeholder="Contoh: SMA Nusantara 1"
-                  className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white dark:bg-[#131A3A] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  className="w-full pl-7 pr-1 py-2.5 bg-transparent border-b-2 border-slate-200 dark:border-white/[0.12] text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 transition-colors"
                 />
               </div>
             </div>
@@ -566,7 +570,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           <div>
             <label
               htmlFor="profile-bio"
-              className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+              className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
             >
               Bio Singkat / Catatan
             </label>
@@ -577,12 +581,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               placeholder="Contoh: Guru Informatika · Suka tantangan Berlayar Harta Karun"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#131A3A] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400"
+              className="w-full px-1 py-2.5 bg-transparent border-b-2 border-slate-200 dark:border-white/[0.12] text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 transition-colors"
             />
           </div>
 
           <div>
-            <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="flex items-center justify-between gap-2 mb-2.5">
               <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Lencana &amp; Warna Layar Bawaan
               </span>
@@ -591,7 +595,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   AVATAR_PRESETS[0].label}
               </span>
             </div>
-            <div className="grid grid-cols-6 gap-2">
+            <div className="grid grid-cols-6 gap-2.5">
               {AVATAR_PRESETS.map((preset) => {
                 const active = selectedAvatar === preset.id;
                 return (
@@ -604,10 +608,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       playPopClickFx();
                       setSelectedAvatar(preset.id);
                     }}
-                    className={`rounded-xl py-2 px-1 flex flex-col items-center justify-center border cursor-pointer transition ${
+                    className={`rounded-2xl py-2.5 px-1 flex flex-col items-center justify-center cursor-pointer transition ${
                       active
-                        ? `${preset.badgeBg} ${preset.badgeBorder} ring-2 ring-amber-400/70`
-                        : 'bg-white dark:bg-[#131A3A] border-slate-200 dark:border-[#253059] hover:border-slate-400 dark:hover:border-slate-500'
+                        ? `${preset.badgeBg} ring-2 ring-emerald-400/80`
+                        : 'glass-tile opacity-85 hover:opacity-100'
                     }`}
                   >
                     <PlayerAvatarBadge avatarId={preset.id} size="sm" />
@@ -622,7 +626,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               type="submit"
               disabled={saving}
               data-testid="save-profile-btn"
-              className="arcade-btn-amber bg-amber-400 hover:bg-amber-300 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-slate-950 font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-xl inline-flex items-center gap-2 cursor-pointer"
+              className="arcade-btn bg-amber-400 hover:bg-amber-300 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-slate-950 font-extrabold text-xs sm:text-sm px-6 py-2.5 rounded-full inline-flex items-center gap-2 cursor-pointer"
             >
               {saving ? (
                 <>
@@ -643,33 +647,36 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       {badgesSection}
 
       {/* Riwayat Kuis & Sertifikat Pribadi */}
-      <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-5 sm:p-7 shadow-sm dark:shadow-xl space-y-5 transition-colors">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-[#253059] pb-4">
-          <div>
-            <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white inline-flex items-center gap-2">
-              <Award className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-              <span>Riwayat Kuis &amp; Sertifikat ({quizHistory.length})</span>
+      <div className="pt-8 border-t border-slate-200/70 dark:border-white/[0.08] space-y-5 transition-colors">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+              <Award className="w-4 h-4" />
+              <span>Arsip Nilai</span>
+              <span className="h-[2px] w-10 bg-slate-900 dark:bg-emerald-400 inline-block" aria-hidden="true" />
+            </div>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white font-display">
+              Riwayat Kuis &amp; Sertifikat ({quizHistory.length})
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-              Setiap kuis yang kamu selesaikan saat masuk Gmail otomatis tersimpan di
-              sini.
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Setiap kuis yang kamu selesaikan saat masuk Gmail otomatis tersimpan di sini.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-4">
             <div className="relative flex-1 sm:w-52">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-1 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 aria-label="Cari riwayat kuis"
                 value={historyQuery}
                 onChange={(e) => setHistoryQuery(e.target.value)}
                 placeholder="Cari kode kelas..."
-                className="w-full pl-8 pr-3 py-2 rounded-xl bg-white dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                className="w-full pl-6 pr-2 py-2 bg-transparent border-b-2 border-slate-200 dark:border-white/[0.12] text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400"
               />
             </div>
 
-            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-xl">
+            <div className="inline-flex flex-wrap items-center gap-4 border-b border-slate-200/70 dark:border-white/[0.08]">
               {(['all', 'classic', 'voyage', 'survival', 'boss_raid'] as const).map((m) => (
                 <button
                   key={m}
@@ -678,10 +685,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     playPopClickFx();
                     setModeFilter(m);
                   }}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                  className={`pb-2 text-[11px] font-bold cursor-pointer border-b-2 transition-colors ${
                     modeFilter === m
-                      ? 'bg-amber-400 text-slate-950'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      ? 'border-emerald-500 dark:border-emerald-400 text-slate-900 dark:text-white'
+                      : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {m === 'all'
@@ -700,7 +707,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         </div>
 
         {filteredHistory.length === 0 ? (
-          <div className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-2xl p-8 text-center space-y-2">
+          <div className="py-10 text-center space-y-2">
             <Trophy className="w-8 h-8 text-amber-500/70 dark:text-amber-400/70 mx-auto" />
             <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
               {quizHistory.length === 0
@@ -714,11 +721,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-slate-200/70 dark:divide-white/[0.08] border-y border-slate-200/70 dark:border-white/[0.08]">
             {filteredHistory.map((entry) => (
               <article
                 key={entry.id}
-                className="bg-slate-50 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="py-4 px-1 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors"
               >
                 <div className="flex items-start gap-3 min-w-0">
                   <PlayerAvatarBadge
@@ -786,7 +793,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       playPopClickFx();
                       setDetailEntry(entry);
                     }}
-                    className="bg-white dark:bg-[#131A3A] hover:bg-slate-100 dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-200 font-bold text-xs px-3 py-2 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+                    className="border border-slate-200/80 dark:border-white/[0.12] hover:border-emerald-400/60 text-slate-700 dark:text-slate-200 font-bold text-xs px-3.5 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Eye className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
                     <span>Detail</span>
@@ -812,7 +819,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         gameplayMode: entry.gameplayMode,
                       });
                     }}
-                    className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-3 py-2 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+                    className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-3.5 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Sertifikat PNG</span>
@@ -825,7 +832,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       setPendingDeleteEntry(entry);
                     }}
                     aria-label={`Hapus riwayat ${entry.displayRoom}`}
-                    className="bg-white dark:bg-[#131A3A] hover:bg-rose-50 dark:hover:bg-rose-500/20 border border-slate-200 dark:border-[#253059] text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 p-2 rounded-lg cursor-pointer"
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -842,10 +849,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="history-detail-title"
-          className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4"
         >
-          <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-5 sm:p-6 max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl">
-            <div className="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-[#253059] pb-4 mb-4">
+          <div className="bg-white/95 dark:bg-[#0c1229]/95 backdrop-blur-2xl border border-slate-200/80 dark:border-white/[0.12] rounded-3xl p-6 sm:p-7 max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200/70 dark:border-white/[0.08] pb-4 mb-4">
               <div>
                 <h3
                   id="history-detail-title"
@@ -863,13 +870,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 type="button"
                 aria-label="Tutup ulasan jawaban"
                 onClick={() => setDetailEntry(null)}
-                className="p-1.5 rounded-lg bg-slate-100 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
+            <div className="flex-1 overflow-y-auto divide-y divide-slate-200/70 dark:divide-white/[0.08] pr-1">
               {detailEntry.history.length === 0 ? (
                 <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
                   Tidak ada rincian soal tersimpan pada sesi ini.
@@ -878,11 +885,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 detailEntry.history.map((item, idx) => (
                   <div
                     key={`${detailEntry.id}-q-${idx}`}
-                    className={`rounded-xl p-3.5 border ${
-                      item.isCorrect
-                        ? 'bg-emerald-50/70 dark:bg-emerald-500/5 border-emerald-200 dark:border-emerald-500/25'
-                        : 'bg-rose-50/70 dark:bg-rose-500/5 border-rose-200 dark:border-rose-500/25'
-                    }`}
+                    className="py-3.5 px-1"
                   >
                     <div className="flex items-start justify-between gap-2 text-xs font-bold">
                       <span className="text-slate-900 dark:text-slate-200">
@@ -935,9 +938,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="confirm-del-history-title"
-          className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4"
         >
-          <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-6 max-w-sm w-full shadow-2xl space-y-4 text-center">
+          <div className="bg-white/95 dark:bg-[#0c1229]/95 backdrop-blur-2xl border border-slate-200/80 dark:border-white/[0.12] rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 text-center">
             <h3
               id="confirm-del-history-title"
               className="text-base font-extrabold text-slate-900 dark:text-white"
@@ -955,7 +958,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setPendingDeleteEntry(null)}
-                className="flex-1 bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] text-slate-800 dark:text-white font-semibold text-xs py-2.5 rounded-xl border border-slate-200 dark:border-[#253059] cursor-pointer"
+                className="flex-1 text-slate-800 dark:text-white font-semibold text-xs py-2.5 rounded-full border border-slate-200/80 dark:border-white/[0.12] hover:bg-slate-100 dark:hover:bg-white/[0.06] cursor-pointer"
               >
                 Batal
               </button>
@@ -969,7 +972,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   setDeletingId(null);
                   setPendingDeleteEntry(null);
                 }}
-                className="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs py-2.5 rounded-xl cursor-pointer"
+                className="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs py-2.5 rounded-full cursor-pointer"
               >
                 {deletingId === pendingDeleteEntry.id ? 'Menghapus...' : 'Ya, Hapus'}
               </button>

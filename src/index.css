@@ -6,25 +6,39 @@
     --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-    --bg-canvas: #f8fafc;
-    --bg-surface: #ffffff;
-    --bg-inset: #f1f5f9;
-    --border-hairline: #e2e8f0;
+    --bg-canvas: #ffffff;
+    --bg-surface: rgba(255, 255, 255, 0.78);
+    --bg-inset: rgba(15, 23, 42, 0.03);
+    --border-hairline: rgba(15, 23, 42, 0.08);
     --text-ink: #0f172a;
     --text-muted: #475569;
-    --btn-shadow: rgba(15, 23, 42, 0.14);
-    --btn-shadow-hover: rgba(15, 23, 42, 0.2);
+    --btn-shadow: rgba(16, 185, 129, 0.22);
+    --btn-shadow-hover: rgba(16, 185, 129, 0.34);
+    --room-accent: #10b981;
+    --room-accent-rgb: 16, 185, 129;
+    --room-tile-border: rgba(16, 185, 129, 0.38);
+    --room-tile-border-hover: rgba(16, 185, 129, 0.68);
+    --room-tile-glow: rgba(16, 185, 129, 0.24);
+    --room-accent-soft: rgba(16, 185, 129, 0.14);
+    --room-accent-contrast: #0f172a;
   }
 
   .dark {
-    --bg-canvas: #0b0f26;
-    --bg-surface: #131a3a;
-    --bg-inset: #0e1430;
-    --border-hairline: #253059;
+    --bg-canvas: #060919;
+    --bg-surface: rgba(16, 23, 52, 0.65);
+    --bg-inset: rgba(255, 255, 255, 0.035);
+    --border-hairline: rgba(255, 255, 255, 0.09);
     --text-ink: #f8fafc;
     --text-muted: #94a3b8;
-    --btn-shadow: rgba(2, 6, 23, 0.48);
-    --btn-shadow-hover: rgba(2, 6, 23, 0.58);
+    --btn-shadow: rgba(2, 6, 23, 0.55);
+    --btn-shadow-hover: rgba(16, 185, 129, 0.25);
+    --room-accent: #10b981;
+    --room-accent-rgb: 16, 185, 129;
+    --room-tile-border: rgba(52, 211, 153, 0.38);
+    --room-tile-border-hover: rgba(52, 211, 153, 0.7);
+    --room-tile-glow: rgba(16, 185, 129, 0.24);
+    --room-accent-soft: rgba(16, 185, 129, 0.18);
+    --room-accent-contrast: #0f172a;
   }
 
   html,
@@ -34,7 +48,7 @@
     font-family: var(--font-sans);
     background-color: var(--bg-canvas);
     color: var(--text-ink);
-    transition: background-color 0.2s ease, color 0.2s ease;
+    transition: background-color 0.22s ease, color 0.22s ease;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -52,24 +66,98 @@
   }
 }
 
-/* Tactile Arcade Pop Button & Option Surfaces */
+/* Subtle Architectural Dot-Matrix Accent (Artville-inspired open canvas texture) */
+.dot-matrix-light {
+  background-image: radial-gradient(rgba(16, 185, 129, 0.22) 2px, transparent 2px);
+  background-size: 16px 16px;
+}
+
+.dark .dot-matrix-light {
+  background-image: radial-gradient(rgba(52, 211, 153, 0.22) 2px, transparent 2px);
+}
+
+/* Futuristic Open-Canvas Interactive Surface (no heavy opaque boxes) */
+.glass-tile {
+  background: rgba(248, 250, 252, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.dark .glass-tile {
+  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+.glass-tile:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow: 0 12px 28px -12px rgba(16, 185, 129, 0.24);
+}
+
+.dark .glass-tile:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(52, 211, 153, 0.45);
+  box-shadow: 0 12px 28px -12px rgba(16, 185, 129, 0.22);
+}
+
+/* Active Room CSS-Variable Styling for Glass Tiles & Accent Buttons */
+.glass-tile.room-themed-tile,
+.dark .glass-tile.room-themed-tile {
+  border-color: var(--room-tile-border);
+  box-shadow: 0 12px 30px -16px var(--room-tile-glow);
+}
+
+.glass-tile.room-themed-tile:hover:not(:disabled),
+.dark .glass-tile.room-themed-tile:hover:not(:disabled) {
+  border-color: var(--room-tile-border-hover);
+  box-shadow: 0 14px 32px -14px var(--room-tile-glow);
+}
+
+.room-accent-btn {
+  background-color: var(--room-accent);
+  color: var(--room-accent-contrast);
+  box-shadow: 0 10px 24px -10px var(--room-tile-glow);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.16s ease,
+    opacity 0.16s ease;
+  touch-action: manipulation;
+}
+
+.room-accent-btn:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+  filter: brightness(1.06);
+  box-shadow: 0 14px 28px -10px var(--room-tile-glow);
+}
+
+.room-accent-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(0.96);
+}
+
+/* Sleek Futuristic Action Buttons */
 .arcade-btn {
-  box-shadow: 0 3px 0 var(--btn-shadow);
-  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.14s cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 0.14s ease,
-    border-color 0.14s ease;
+  box-shadow: 0 10px 22px -10px var(--btn-shadow);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    opacity 0.16s ease;
   touch-action: manipulation;
 }
 
 .arcade-btn:hover:not(:disabled) {
   transform: translateY(-1.5px);
-  box-shadow: 0 5px 0 var(--btn-shadow-hover);
+  box-shadow: 0 14px 26px -10px var(--btn-shadow-hover);
 }
 
 .arcade-btn:active:not(:disabled) {
-  transform: translateY(1.5px);
-  box-shadow: 0 1.5px 0 var(--btn-shadow);
+  transform: translateY(1px);
+  box-shadow: 0 4px 10px -6px var(--btn-shadow);
 }
 
 .arcade-btn:disabled {
@@ -77,21 +165,22 @@
 }
 
 .arcade-btn-amber {
-  box-shadow: 0 3px 0 #b45309;
-  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.14s cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 0.14s ease;
+  box-shadow: 0 10px 22px -10px rgba(245, 158, 11, 0.45);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.16s ease,
+    opacity 0.16s ease;
   touch-action: manipulation;
 }
 
 .arcade-btn-amber:hover:not(:disabled) {
   transform: translateY(-1.5px);
-  box-shadow: 0 5px 0 #b45309;
+  box-shadow: 0 14px 26px -10px rgba(245, 158, 11, 0.6);
 }
 
 .arcade-btn-amber:active:not(:disabled) {
-  transform: translateY(1.5px);
-  box-shadow: 0 1.5px 0 #b45309;
+  transform: translateY(1px);
+  box-shadow: 0 4px 10px -6px rgba(245, 158, 11, 0.35);
 }
 
 .arcade-btn-amber:disabled {
@@ -167,7 +256,7 @@
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-3px);
+    transform: translateY(-4px);
   }
 }
 
@@ -510,7 +599,8 @@
   .arcade-btn:hover:not(:disabled),
   .arcade-btn:active:not(:disabled),
   .arcade-btn-amber:hover:not(:disabled),
-  .arcade-btn-amber:active:not(:disabled) {
+  .arcade-btn-amber:active:not(:disabled),
+  .glass-tile:hover:not(:disabled) {
     transform: none;
   }
 }

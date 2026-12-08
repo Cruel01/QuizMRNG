@@ -22,6 +22,9 @@ import type {
   QuestionHistoryItem,
   QuestionPack,
   QuizSettings,
+  RecentRoomEntry,
+  RoomLifecycleStatus,
+  RoomStatusFilter,
   SessionMode,
   SessionState,
   SharedQuestionPack,
@@ -1808,13 +1811,79 @@ export function cloneSharedPackToPersonalPack(
   };
 }
 
+export function resolveRoomLifecycleStatus(params: {
+  room: Pick<OwnedRoom, 'roomCode'>;
+  sessionState?: Partial<SessionState> | null;
+  settings?: Pick<QuizSettings, 'quizDurationMinutes'> | null;
+  completedClasses?: Pick<CompletedClassSummary, 'roomCode' | 'finishedAt'>[];
+  now?: number;
+}): RoomLifecycleStatus {
+  const cleanCode = sanitizeRoomCode(params.room.roomCode);
+  const sess = params.sessionState;
+  const now = params.now ?? Date.now();
+
+  if (sess && sess.mode) {
+    if (sess.mode === 'ended') {
+      return 'ended';
+    }
+    if (
+      (sess.mode === 'free' || sess.mode === 'live_started') &&
+      isSessionTimeExpired(
+        sess,
+        { quizDurationMinutes: params.settings?.quizDurationMinutes ?? 0 },
+        now
+      )
+    ) {
+      return 'ended';
+    }
+    if (
+      sess.mode === 'free' ||
+      sess.mode === 'live_started' ||
+      sess.mode === 'free_waiting' ||
+      sess.mode === 'live_waiting'
+    ) {
+      return 'active';
+    }
+    if (sess.mode === 'unconfigured') {
+      return 'draft';
+    }
+  }
+
+  if (cleanCode && Array.isArray(params.completedClasses)) {
+    const hasCompleted = params.completedClasses.some(
+      (c) => sanitizeRoomCode(c.roomCode) === cleanCode
+    );
+    if (hasCompleted) return 'ended';
+  }
+
+  return 'draft';
+}
+
+export function getRoomLifecycleStatusLabel(status: RoomLifecycleStatus): string {
+  switch (status) {
+    case 'active':
+      return 'Aktif';
+    case 'ended':
+      return 'Selesai';
+    default:
+      return 'Draf';
+  }
+}
+
 export function filterOwnedRooms(
   rooms: OwnedRoom[],
-  query: string
+  query: string,
+  statusFilter: RoomStatusFilter = 'all',
+  roomStatusByCode?: Record<string, RoomLifecycleStatus>
 ): OwnedRoom[] {
   const q = query.trim().toLowerCase();
-  if (!q) return rooms;
   return rooms.filter((r) => {
+    if (statusFilter !== 'all' && roomStatusByCode) {
+      const code = sanitizeRoomCode(r.roomCode);
+      const status = roomStatusByCode[code] || 'draft';
+      if (status !== statusFilter) return false;
+    }
+    if (!q) return true;
     const modeLabel = getGameplayModeLabel(r.gameplayMode).toLowerCase();
     const hay = `${r.roomCode} ${r.title} ${r.description || ''} ${modeLabel}`.toLowerCase();
     return hay.includes(q);
@@ -2383,5 +2452,168 @@ export function mergeUserLifetimeStats(
     totalDamageDealt:
       (prev?.totalDamageDealt || 0) + Math.max(0, params.record.damageDealt || 0),
   };
+}
+
+export const ROOM_THEME_PRESETS = [
+  { id: 'emerald', label: 'Zamrud Nusantara', hex: '#10b981' },
+  { id: 'sky', label: 'Biru Bahari', hex: '#0ea5e9' },
+  { id: 'violet', label: 'Ungu Futuristik', hex: '#8b5cf6' },
+  { id: 'amber', label: 'Emas Khatulistiwa', hex: '#f59e0b' },
+  { id: 'rose', label: 'Merah Maritim', hex: '#f43f5e' },
+  { id: 'indigo', label: 'Nila Kosmik', hex: '#6366f1' },
+] as const;
+
+export const DEFAULT_ROOM_THEME_COLOR = '#10b981';
+
+export function normalizeRoomThemeColor(color?: string | null): string | undefined {
+  if (typeof color !== 'string') return undefined;
+  const trimmed = color.trim();
+  if (!trimmed) return undefined;
+  const hexMatch = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.exec(trimmed);
+  if (!hexMatch) return undefined;
+  const raw = hexMatch[1].toLowerCase();
+  if (raw.length === 3) {
+    return `#${raw[0]}${raw[0]}${raw[1]}${raw[1]}${raw[2]}${raw[2]}`;
+  }
+  return `#${raw.slice(0, 6)}`;
+}
+
+export function buildRoomThemeCssVars(
+  themeColor?: string | null
+): Record<string, string> {
+  const normalized = normalizeRoomThemeColor(themeColor) || DEFAULT_ROOM_THEME_COLOR;
+  const r = parseInt(normalized.slice(1, 3), 16);
+  const g = parseInt(normalized.slice(3, 5), 16);
+  const b = parseInt(normalized.slice(5, 7), 16);
+  const luminance = (r * 299 + g * 587 + b * 114) / 1000;
+  const contrastInk = luminance >= 145 ? '#0f172a' : '#ffffff';
+
+  return {
+    '--room-accent': normalized,
+    '--room-accent-rgb': `${r}, ${g}, ${b}`,
+    '--room-tile-border': `rgba(${r}, ${g}, ${b}, 0.42)`,
+    '--room-tile-border-hover': `rgba(${r}, ${g}, ${b}, 0.72)`,
+    '--room-tile-glow': `rgba(${r}, ${g}, ${b}, 0.28)`,
+    '--room-accent-soft': `rgba(${r}, ${g}, ${b}, 0.14)`,
+    '--room-accent-contrast': contrastInk,
+  };
+}
+
+export function normalizeRecentRoomCode(raw?: string | null): string {
+  const clean = sanitizeRoomCode(raw || '');
+  return clean === 'UMUM' || clean === 'DEFAULT' ? '' : clean;
+}
+
+export function recordRecentRoomAccess(
+  current: RecentRoomEntry[],
+  params: {
+    roomCode: string;
+    title?: string;
+    themeColor?: string;
+    gameplayMode?: GameplayMode;
+    accessedAt?: number;
+    preserveTimestamp?: boolean;
+  },
+  maxStored: number = 12
+): RecentRoomEntry[] {
+  const clean = normalizeRecentRoomCode(params.roomCode);
+  const existing = current.find(
+    (item) => normalizeRecentRoomCode(item.roomCode) === clean
+  );
+  if (params.preserveTimestamp && !existing) {
+    return current;
+  }
+
+  const nextAccessedAt = params.preserveTimestamp
+    ? existing!.accessedAt
+    : params.accessedAt ?? Date.now();
+  const normalizedTheme =
+    params.themeColor !== undefined
+      ? normalizeRoomThemeColor(params.themeColor)
+      : normalizeRoomThemeColor(existing?.themeColor);
+  const trimmedTitle =
+    params.title !== undefined ? params.title.trim() || undefined : existing?.title;
+
+  const updated: RecentRoomEntry = {
+    roomCode: clean,
+    displayRoom: clean ? `#${clean}` : '#UMUM',
+    title: trimmedTitle,
+    themeColor: normalizedTheme,
+    gameplayMode: params.gameplayMode ?? existing?.gameplayMode,
+    accessedAt: nextAccessedAt,
+  };
+
+  const merged = [
+    updated,
+    ...current.filter((item) => normalizeRecentRoomCode(item.roomCode) !== clean),
+  ].sort((a, b) => (b.accessedAt || 0) - (a.accessedAt || 0));
+
+  return merged.slice(0, Math.max(1, maxStored));
+}
+
+export function getRecentRoomsForLobby(
+  recent: RecentRoomEntry[],
+  userQuizHistory: UserQuizHistoryEntry[] = [],
+  ownedRooms: OwnedRoom[] = [],
+  maxItems: number = 3
+): RecentRoomEntry[] {
+  const ownedByCode = new Map<string, OwnedRoom>();
+  for (const room of ownedRooms) {
+    const clean = normalizeRecentRoomCode(room.roomCode);
+    if (clean) {
+      ownedByCode.set(clean, room);
+    }
+  }
+
+  const byCode = new Map<string, RecentRoomEntry>();
+
+  const upsertCandidate = (candidate: RecentRoomEntry) => {
+    const clean = normalizeRecentRoomCode(candidate.roomCode);
+    const owned = clean ? ownedByCode.get(clean) : undefined;
+    const prev = byCode.get(clean);
+    const candidateTime = Number(candidate.accessedAt || 0);
+    const prevTime = Number(prev?.accessedAt || 0);
+
+    byCode.set(clean, {
+      roomCode: clean,
+      displayRoom: clean ? `#${clean}` : '#UMUM',
+      title:
+        owned?.title ||
+        candidate.title ||
+        prev?.title ||
+        (clean ? undefined : 'Ruang Publik Nusantara'),
+      themeColor:
+        normalizeRoomThemeColor(owned?.themeColor) ||
+        normalizeRoomThemeColor(candidate.themeColor) ||
+        normalizeRoomThemeColor(prev?.themeColor),
+      gameplayMode:
+        owned?.gameplayMode || candidate.gameplayMode || prev?.gameplayMode,
+      accessedAt: Math.max(candidateTime, prevTime),
+    });
+  };
+
+  for (const entry of recent) {
+    if (!entry) continue;
+    upsertCandidate(entry);
+  }
+
+  for (const h of userQuizHistory) {
+    if (!h) continue;
+    const rawCode = h.roomCode ?? h.displayRoom;
+    const clean = normalizeRecentRoomCode(rawCode);
+    const parsedTime =
+      Number(h.createdAt || 0) ||
+      (h.completedAt ? Date.parse(h.completedAt) || 0 : 0);
+    upsertCandidate({
+      roomCode: clean,
+      displayRoom: clean ? `#${clean}` : '#UMUM',
+      gameplayMode: h.gameplayMode,
+      accessedAt: parsedTime,
+    });
+  }
+
+  return Array.from(byCode.values())
+    .sort((a, b) => (b.accessedAt || 0) - (a.accessedAt || 0))
+    .slice(0, Math.max(1, maxItems));
 }
 

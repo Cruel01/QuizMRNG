@@ -33,6 +33,7 @@ import {
   generateSafeDocId,
   getRoomFirebaseAppId,
   normalizeGameplayMode,
+  normalizeRoomThemeColor,
   sanitizeRoomCode,
   sanitizeShareCode,
 } from './engine';
@@ -1187,6 +1188,45 @@ export async function fetchRoomMetaOnce(roomCode: string): Promise<OwnedRoom | n
   }
 }
 
+export async function fetchRoomsSessionStatesOnce(
+  roomCodes: string[]
+): Promise<Record<string, SessionState>> {
+  const uid = getCloudParticipantUid();
+  if (!uid || !Array.isArray(roomCodes) || roomCodes.length === 0) {
+    return {};
+  }
+  const uniqueCodes = Array.from(
+    new Set(
+      roomCodes
+        .map((c) => sanitizeRoomCode(c))
+        .filter((c) => Boolean(c) && c !== 'UMUM' && c !== 'DEFAULT')
+    )
+  ).slice(0, 40);
+
+  if (uniqueCodes.length === 0) return {};
+
+  const results = await Promise.allSettled(
+    uniqueCodes.map(async (clean) => {
+      const appId = getRoomFirebaseAppId(clean);
+      const snap = await getDoc(
+        doc(db, 'artifacts', appId, 'public', 'data', 'config', 'session')
+      );
+      return {
+        clean,
+        session: snap.exists() ? (snap.data() as SessionState) : null,
+      };
+    })
+  );
+
+  const map: Record<string, SessionState> = {};
+  for (const res of results) {
+    if (res.status === 'fulfilled' && res.value.session) {
+      map[res.value.clean] = res.value.session;
+    }
+  }
+  return map;
+}
+
 export async function checkRoomAvailabilityCloud(rawRoomCode: string): Promise<{
   cleanCode: string;
   available: boolean;
@@ -1262,6 +1302,7 @@ export interface CreateOwnedRoomParams {
   title: string;
   description?: string;
   gameplayMode: GameplayMode;
+  themeColor?: string;
   quizDurationMinutes?: number;
   hostName: string;
   initialQuestions?: Question[];
@@ -1291,6 +1332,7 @@ export async function createOwnedRoomCloud(
       : DEFAULT_QUESTIONS
   ).slice(0, 250);
 
+  const normalizedThemeColor = normalizeRoomThemeColor(params.themeColor);
   const roomDoc: OwnedRoom = stripUndefined({
     roomCode: cleanCode,
     hostUid: uid.slice(0, 128),
@@ -1300,6 +1342,7 @@ export async function createOwnedRoomCloud(
       ? params.description.trim().slice(0, 240)
       : undefined,
     gameplayMode: normalizeGameplayMode(params.gameplayMode),
+    themeColor: normalizedThemeColor,
     questionCount: initialItems.length,
     createdAt: now,
     updatedAt: now,
@@ -1351,7 +1394,12 @@ export async function createOwnedRoomCloud(
 
 export async function updateOwnedRoomCloud(
   room: OwnedRoom,
-  updates: { title: string; description?: string; gameplayMode: GameplayMode }
+  updates: {
+    title: string;
+    description?: string;
+    gameplayMode: GameplayMode;
+    themeColor?: string;
+  }
 ): Promise<boolean> {
   const uid = getAuthenticatedUid();
   if (!uid) return false;
@@ -1359,6 +1407,10 @@ export async function updateOwnedRoomCloud(
   const title = updates.title.trim().slice(0, 80);
   if (!cleanCode || !title) return false;
   const now = Date.now();
+  const nextThemeColor =
+    updates.themeColor !== undefined
+      ? normalizeRoomThemeColor(updates.themeColor)
+      : normalizeRoomThemeColor(room.themeColor);
   const payload: OwnedRoom = stripUndefined({
     ...room,
     roomCode: cleanCode,
@@ -1367,6 +1419,7 @@ export async function updateOwnedRoomCloud(
       ? updates.description.trim().slice(0, 240)
       : undefined,
     gameplayMode: normalizeGameplayMode(updates.gameplayMode),
+    themeColor: nextThemeColor,
     updatedAt: now,
   });
 

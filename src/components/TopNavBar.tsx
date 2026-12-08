@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import {
   BookOpen,
   DoorOpen,
@@ -7,6 +8,7 @@ import {
   LogIn,
   LogOut,
   Moon,
+  ShieldCheck,
   Sun,
   UserRound,
   Volume2,
@@ -32,6 +34,105 @@ interface TopNavBarProps {
   onOpenLogin: () => void;
   onLogout: () => void;
 }
+
+export interface ContextualRoomBarProps {
+  activeRoomCode: string;
+  roomTitle?: string;
+  hasCustomTheme?: boolean;
+  canDirectAdmin: boolean;
+  onOpenRoomModal: () => void;
+  onOpenAdmin: () => void;
+}
+
+export const ContextualRoomBar: React.FC<ContextualRoomBarProps> = ({
+  activeRoomCode,
+  roomTitle,
+  hasCustomTheme = false,
+  canDirectAdmin,
+  onOpenRoomModal,
+  onOpenAdmin,
+}) => {
+  const roomDisplay = activeRoomCode ? `#${activeRoomCode}` : '#UMUM';
+  return (
+    <motion.div
+      key="contextual-room-bar"
+      data-testid="contextual-room-bar"
+      initial={{ opacity: 0, y: -6 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -6 }}
+      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+      className="w-full flex items-center justify-between sm:justify-end gap-3 mb-4 sm:mb-2"
+    >
+      <div
+        className={`glass-tile ${
+          hasCustomTheme ? 'room-themed-tile' : ''
+        } w-full sm:w-auto rounded-full px-2 py-1.5 flex items-center justify-between sm:justify-end gap-2`}
+      >
+        <button
+          type="button"
+          data-testid="nav-room-pill"
+          onClick={() => {
+            playPopClickFx();
+            onOpenRoomModal();
+          }}
+          aria-label={`Ruang kelas aktif ${roomDisplay}, klik untuk ganti ruang`}
+          title={roomTitle ? `${roomDisplay} · ${roomTitle}` : 'Ganti Ruang / Kode Kelas'}
+          style={
+            hasCustomTheme
+              ? { borderColor: 'var(--room-tile-border)' }
+              : undefined
+          }
+          className="inline-flex items-center gap-1.5 py-1 px-2.5 rounded-full hover:bg-emerald-50/80 dark:hover:bg-white/[0.08] text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer whitespace-nowrap transition-colors min-w-0"
+        >
+          <DoorOpen
+            className={`w-3.5 h-3.5 shrink-0 ${
+              hasCustomTheme ? '' : 'text-emerald-600 dark:text-emerald-400'
+            }`}
+            style={hasCustomTheme ? { color: 'var(--room-accent)' } : undefined}
+          />
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+            Ruang
+          </span>
+          <span
+            className={`font-mono-num ${
+              hasCustomTheme ? '' : 'text-emerald-700 dark:text-emerald-300'
+            }`}
+            style={hasCustomTheme ? { color: 'var(--room-accent)' } : undefined}
+          >
+            {roomDisplay}
+          </span>
+          {roomTitle && (
+            <span className="hidden md:inline text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate max-w-[160px]">
+              · {roomTitle}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          data-testid="nav-manage-class-btn"
+          onClick={() => {
+            playPopClickFx();
+            onOpenAdmin();
+          }}
+          aria-label={
+            canDirectAdmin
+              ? `Kelola Kelas ${roomDisplay} (Akses Langsung)`
+              : `Kelola Kelas ${roomDisplay}`
+          }
+          className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-all shrink-0 ${
+            hasCustomTheme
+              ? 'room-accent-btn'
+              : 'arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950'
+          }`}
+        >
+          <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+          <span>Kelola Kelas</span>
+        </button>
+      </div>
+    </motion.div>
+  );
+};
 
 export const TopNavBar: React.FC<TopNavBarProps> = ({
   activeScreen,
@@ -100,10 +201,10 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   return (
     <header
       data-testid="top-nav-bar"
-      className="w-full bg-white/95 dark:bg-[#131A3A]/95 border-b border-slate-200 dark:border-[#253059] sticky top-0 z-30 backdrop-blur-md transition-colors duration-200"
+      className="w-full bg-white/80 dark:bg-[#060919]/80 border-b border-slate-200/60 dark:border-white/[0.07] sticky top-0 z-30 backdrop-blur-xl transition-colors duration-200"
     >
-      <div className="max-w-6xl mx-auto px-3 sm:px-6 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3 sm:gap-x-6">
-        {/* Zone 1: Brand Wordmark */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-8 flex flex-wrap items-center justify-between lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-x-6">
+        {/* Zone 1: Brand Wordmark (Fixed Left) */}
         <button
           type="button"
           data-testid="nav-brand-btn"
@@ -111,20 +212,20 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             playPopClickFx();
             onNavigate('lobby');
           }}
-          className="order-1 h-11 sm:h-14 inline-flex items-center gap-2.5 text-left shrink-0 cursor-pointer group"
+          className="order-1 lg:justify-self-start h-12 lg:h-16 inline-flex items-center gap-2.5 text-left shrink-0 cursor-pointer group"
         >
-          <span className="w-7 h-7 rounded-lg bg-emerald-600 dark:bg-amber-400 text-white dark:text-slate-950 flex items-center justify-center shrink-0 transition-colors">
-            <Zap className="w-4 h-4 stroke-[2.5]" />
+          <span className="w-7 h-7 rounded-full bg-gradient-to-br from-lime-400 via-emerald-500 to-teal-500 text-slate-950 flex items-center justify-center shrink-0 shadow-sm">
+            <Zap className="w-3.5 h-3.5 stroke-[2.5]" />
           </span>
           <span className="font-display font-extrabold text-sm sm:text-base text-slate-900 dark:text-white tracking-tight whitespace-nowrap">
             Kuis Nusantara
           </span>
         </button>
 
-        {/* Zone 2: Single-Row Navigation */}
+        {/* Zone 2: Editorial Navigation (Mathematically Centered & Stationary on All Screens) */}
         <nav
           aria-label="Navigasi Utama"
-          className="order-3 sm:order-2 w-full sm:w-auto sm:flex-1 border-t border-slate-200 dark:border-[#253059]/80 sm:border-t-0 grid grid-cols-5 sm:flex sm:items-center sm:justify-center sm:gap-6 h-9 sm:h-14"
+          className="order-3 lg:order-2 w-full lg:w-auto lg:justify-self-center border-t border-slate-200/50 dark:border-white/[0.06] lg:border-t-0 grid grid-cols-5 lg:flex lg:items-center lg:justify-center lg:gap-5 xl:gap-7 h-10 lg:h-16"
         >
           {navItems.map((item) => {
             const isActive = activeScreen === item.id;
@@ -143,35 +244,41 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                   playPopClickFx();
                   onNavigate(item.id);
                 }}
-                className={`relative h-full sm:h-auto py-1.5 px-1 text-[11px] sm:text-sm font-semibold inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer transition-colors shrink-0 ${
+                className={`relative h-full py-1.5 px-1 text-[11px] sm:text-xs xl:text-sm font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors shrink-0 ${
                   isActive
-                    ? 'text-emerald-700 dark:text-amber-300 font-bold'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    ? 'text-slate-950 dark:text-white font-bold'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="hidden lg:block absolute top-2.5 left-1 w-6 h-[2.5px] rounded-full bg-gradient-to-r from-emerald-400 to-teal-400"
+                  />
+                )}
                 {item.icon}
                 <span>
                   {item.mobilePrefixHide && (
-                    <span className="hidden sm:inline">
+                    <span className="hidden xl:inline">
                       {item.mobilePrefixHide}
                     </span>
                   )}
                   {item.shortCore}
                   {item.mobileSuffixHide && (
-                    <span className="hidden sm:inline">
+                    <span className="hidden xl:inline">
                       {item.mobileSuffixHide}
                     </span>
                   )}
                 </span>
                 {typeof item.count === 'number' && item.count > 0 && (
-                  <span className="font-mono-num text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-400">
-                    ({item.count})
+                  <span className="font-mono-num text-[10px] sm:text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                    {item.count}
                   </span>
                 )}
                 {isActive && (
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-0 left-1.5 right-1.5 h-0.5 rounded-full bg-emerald-600 dark:bg-amber-400"
+                    className="lg:hidden absolute bottom-0 left-2 right-2 h-[2px] rounded-full bg-gradient-to-r from-emerald-400 to-teal-400"
                   />
                 )}
               </button>
@@ -179,8 +286,8 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
           })}
         </nav>
 
-        {/* Zone 3: Theme, Sound & Account Action */}
-        <div className="order-2 sm:order-3 h-11 sm:h-14 flex items-center gap-1.5 sm:gap-2 shrink-0">
+        {/* Zone 3: Theme, Sound & Account Trigger (Fixed Right) */}
+        <div className="order-2 lg:order-3 lg:justify-self-end h-12 lg:h-16 flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             type="button"
             data-testid="theme-toggle-btn"
@@ -194,12 +301,12 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             title={
               isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'
             }
-            className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-200 cursor-pointer shrink-0 transition-colors"
+            className="p-2 rounded-full hover:bg-emerald-50 dark:hover:bg-white/[0.08] text-slate-600 dark:text-slate-300 cursor-pointer shrink-0 transition-colors"
           >
             {isDark ? (
-              <Sun className="w-3.5 h-3.5 text-amber-300" />
+              <Sun className="w-4 h-4 text-amber-300" />
             ) : (
-              <Moon className="w-3.5 h-3.5 text-indigo-600" />
+              <Moon className="w-4 h-4 text-slate-700" />
             )}
           </button>
 
@@ -213,17 +320,17 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             }}
             aria-label={isMuted ? 'Aktifkan suara efek' : 'Bisukan suara efek'}
             title={isMuted ? 'Aktifkan suara efek' : 'Bisukan suara efek'}
-            className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-200 cursor-pointer shrink-0 transition-colors"
+            className="p-2 rounded-full hover:bg-emerald-50 dark:hover:bg-white/[0.08] text-slate-600 dark:text-slate-300 cursor-pointer shrink-0 transition-colors"
           >
             {isMuted ? (
-              <VolumeX className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+              <VolumeX className="w-4 h-4 text-rose-500 dark:text-rose-400" />
             ) : (
-              <Volume2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <Volume2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             )}
           </button>
 
           {isVerifiedAccount && authUser ? (
-            <div className="inline-flex items-center gap-1.5">
+            <div className="inline-flex items-center gap-1 pl-0.5">
               <button
                 type="button"
                 data-testid="nav-profile-trigger"
@@ -232,21 +339,21 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                   onNavigate('profile');
                 }}
                 title={`${authUser.displayName} (${authUser.email})`}
-                className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] text-xs font-semibold text-slate-800 dark:text-slate-100 cursor-pointer whitespace-nowrap transition-colors"
+                className="inline-flex items-center gap-2 py-1 px-1.5 rounded-full hover:bg-emerald-50/70 dark:hover:bg-white/[0.06] text-xs font-semibold text-slate-800 dark:text-slate-100 cursor-pointer whitespace-nowrap transition-colors"
               >
                 {authUser.photoURL ? (
                   <img
                     src={authUser.photoURL}
                     alt={authUser.displayName}
                     referrerPolicy="no-referrer"
-                    className="w-5 h-5 rounded-full object-cover shrink-0"
+                    className="w-6 h-6 rounded-full object-cover shrink-0 ring-2 ring-emerald-400/50"
                   />
                 ) : (
-                  <span className="w-5 h-5 rounded-full bg-emerald-600 dark:bg-amber-400 text-white dark:text-slate-950 font-extrabold text-[10px] flex items-center justify-center shrink-0">
+                  <span className="w-6 h-6 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 font-extrabold text-[10px] flex items-center justify-center shrink-0">
                     {(authUser.displayName || 'G').charAt(0).toUpperCase()}
                   </span>
                 )}
-                <span className="max-w-[84px] truncate hidden sm:inline">
+                <span className="max-w-[78px] truncate hidden sm:inline">
                   {authUser.displayName}
                 </span>
               </button>
@@ -260,16 +367,13 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                 }}
                 aria-label="Keluar dari akun Gmail"
                 title="Keluar dari akun Gmail"
-                className="p-2 rounded-lg bg-slate-100 hover:bg-rose-50 dark:bg-[#0E1430] dark:hover:bg-rose-500/20 border border-slate-200 dark:border-[#253059] text-slate-600 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-200 cursor-pointer shrink-0 transition-colors"
+                className="p-2 rounded-full hover:bg-rose-50 dark:hover:bg-rose-500/15 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-300 cursor-pointer shrink-0 transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5" />
               </button>
             </div>
           ) : isAnonymousGuest ? (
-            <div className="inline-flex items-center gap-1.5">
-              <span className="hidden md:inline text-xs font-semibold text-sky-700 dark:text-sky-300 whitespace-nowrap mr-1">
-                Tamu Cloud
-              </span>
+            <div className="inline-flex items-center gap-1.5 pl-0.5">
               <button
                 type="button"
                 data-testid="nav-login-btn"
@@ -277,10 +381,11 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                   playPopClickFx();
                   onOpenLogin();
                 }}
-                className="arcade-btn px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="arcade-btn px-3 py-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span>Masuk Gmail</span>
+                <span className="hidden sm:inline">Masuk Gmail</span>
+                <span className="sm:hidden">Masuk</span>
               </button>
               <button
                 type="button"
@@ -291,7 +396,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                 }}
                 aria-label="Keluar dari sesi Tamu Cloud"
                 title="Keluar dari sesi Tamu Cloud"
-                className="p-2 rounded-lg bg-slate-100 hover:bg-rose-50 dark:bg-[#0E1430] dark:hover:bg-rose-500/20 border border-slate-200 dark:border-[#253059] text-slate-600 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-200 cursor-pointer shrink-0 transition-colors"
+                className="p-2 rounded-full hover:bg-rose-50 dark:hover:bg-rose-500/15 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-300 cursor-pointer shrink-0 transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5" />
               </button>
@@ -304,10 +409,11 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                 playPopClickFx();
                 onOpenLogin();
               }}
-              className="arcade-btn px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="arcade-btn px-3 sm:px-3.5 py-1.5 rounded-full bg-slate-900 hover:bg-emerald-600 dark:bg-gradient-to-r dark:from-emerald-400 dark:to-teal-400 dark:hover:from-emerald-300 dark:hover:to-teal-300 text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <LogIn className="w-3.5 h-3.5" />
-              <span>Masuk Gmail</span>
+              <span className="hidden sm:inline">Masuk Gmail</span>
+              <span className="sm:hidden">Masuk</span>
             </button>
           )}
         </div>

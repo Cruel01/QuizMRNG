@@ -114,20 +114,14 @@ export const BossRaidHud: React.FC<BossRaidHudProps> = ({
   return (
     <div
       data-testid="boss-raid-hud"
-      className={`rounded-2xl border transition-colors ${compact ? 'p-2.5 sm:p-3' : 'p-3 sm:p-3.5'} ${
-        defeated
-          ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-400 dark:border-emerald-400/60'
-          : phase === 3
-            ? 'bg-rose-50 dark:bg-[#1D1128] border-rose-400 dark:border-rose-500/70'
-            : 'bg-rose-50/70 dark:bg-[#17132D] border-rose-300 dark:border-rose-400/45'
-      } ${hitShake ? 'anim-boss-hit' : ''}`}
+      className={`border-b border-slate-200/70 dark:border-white/[0.08] transition-colors ${compact ? 'pb-3' : 'pb-4'} ${hitShake ? 'anim-boss-hit' : ''}`}
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
           <BossEmblemSvg bossId={effectiveBossId} />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-display text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate">
+              <span className="font-display text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">
                 {bossState?.bossName || preset.name}
               </span>
               <span className="text-[11px] font-mono-num font-extrabold text-rose-600 dark:text-rose-300">
@@ -139,22 +133,22 @@ export const BossRaidHud: React.FC<BossRaidHudProps> = ({
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
               {preset.subtitle} · Kelemahan: {preset.weakness}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0 text-xs font-mono-num">
+        <div className="flex flex-wrap items-center gap-4 shrink-0 text-xs font-mono-num">
           {typeof playerDamageDealt === 'number' && (
-            <div className="bg-white dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-lg px-2.5 py-1 inline-flex items-center gap-1.5">
+            <div className="inline-flex items-center gap-1.5">
               <Swords className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
-              <span className="text-slate-600 dark:text-slate-300">Seranganmu:</span>
+              <span className="text-slate-500 dark:text-slate-400">Seranganmu:</span>
               <span className="font-extrabold text-amber-700 dark:text-amber-300">{playerDamageDealt}</span>
             </div>
           )}
           {bossState?.lastAttackerName && (bossState.lastDamage || 0) > 0 && (
-            <div className="bg-white dark:bg-[#0E1430] border border-rose-200 dark:border-rose-400/35 rounded-lg px-2.5 py-1 inline-flex items-center gap-1.5 text-rose-800 dark:text-rose-200">
+            <div className="inline-flex items-center gap-1.5 text-rose-700 dark:text-rose-200">
               {bossState.lastIsCrit ? (
                 <Flame className="w-3.5 h-3.5 text-amber-500 dark:text-amber-300" />
               ) : (
@@ -173,9 +167,9 @@ export const BossRaidHud: React.FC<BossRaidHudProps> = ({
       </div>
 
       {/* HP Bar */}
-      <div className="mt-2 space-y-1">
+      <div className="mt-2.5 space-y-1">
         <div className="flex items-center justify-between text-[11px] font-mono-num">
-          <span className="font-bold text-rose-700 dark:text-rose-200">
+          <span className="font-bold text-rose-700 dark:text-rose-300">
             HP {currentHp.toLocaleString('id-ID')} / {maxHp.toLocaleString('id-ID')}
           </span>
           <span className="font-extrabold text-slate-900 dark:text-white">{hpPct}%</span>
@@ -186,10 +180,10 @@ export const BossRaidHud: React.FC<BossRaidHudProps> = ({
           aria-valuemin={0}
           aria-valuemax={maxHp}
           aria-label="HP Bos Raid Nusantara"
-          className="w-full h-2.5 rounded-full bg-white dark:bg-[#0E1430] border border-rose-200 dark:border-[#253059] overflow-hidden"
+          className="w-full h-2 rounded-full bg-slate-200/80 dark:bg-white/[0.08] overflow-hidden"
         >
           <div
-            className={`h-full transition-all duration-500 ease-out ${
+            className={`h-full transition-all duration-500 ease-out rounded-full ${
               defeated
                 ? 'bg-emerald-500 dark:bg-emerald-400'
                 : hpPct <= 30
@@ -204,7 +198,7 @@ export const BossRaidHud: React.FC<BossRaidHudProps> = ({
       </div>
 
       {counterRecent && !defeated && (
-        <div className="mt-2 flex items-center gap-2 text-[11px] font-bold text-rose-800 dark:text-amber-200 bg-rose-100 dark:bg-rose-500/15 border border-rose-300 dark:border-rose-400/40 rounded-lg px-3 py-1.5">
+        <div className="mt-2 flex items-center gap-2 text-[11px] font-bold text-rose-700 dark:text-amber-200">
           <ShieldAlert className="w-4 h-4 text-rose-600 dark:text-rose-300 shrink-0" />
           <span>Bos memasuki Fase {phase}! Pertahankan kombo tim untuk menumbangkannya!</span>
         </div>

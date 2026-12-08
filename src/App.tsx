@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { MotionConfig } from 'motion/react';
-import { DoorOpen, ShieldCheck, X } from 'lucide-react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
+import { CheckCircle2, DoorOpen, ShieldCheck, X } from 'lucide-react';
 import { AdminDashboard } from './components/AdminDashboard';
 import { ClassGalleryScreen } from './components/ClassGalleryScreen';
 import { IslandMinigameModal, type IslandMinigameReward } from './components/IslandMinigameModal';
@@ -12,7 +12,7 @@ import { MyClassesScreen } from './components/MyClassesScreen';
 import { ProfileScreen } from './components/ProfileScreen';
 import { QuestionBankScreen } from './components/QuestionBankScreen';
 import { QuizScreen, type QuestionFeedbackState } from './components/QuizScreen';
-import { TopNavBar } from './components/TopNavBar';
+import { ContextualRoomBar, TopNavBar } from './components/TopNavBar';
 import { WaitingRoomScreen } from './components/WaitingRoomScreen';
 import { DEFAULT_AVATAR_ID } from './quiz/avatars';
 import {
@@ -25,6 +25,7 @@ import {
   applySurvivalOutcome,
   applyWagerOutcome,
   buildCompletedClassSummary,
+  buildRoomThemeCssVars,
   buildUserQuizHistoryEntry,
   calculateEarnedPoints,
   canUserDirectManageRoom,
@@ -46,6 +47,7 @@ import {
   getOrCreateDeviceId,
   getPlayerRankInfo,
   getPowerupDisplaySpec,
+  getRecentRoomsForLobby,
   getSessionLockFlags,
   getSessionRemainingSeconds,
   getShuffledMatchRightIndices,
@@ -67,9 +69,12 @@ import {
   mergeCompletedClassSummaries,
   mergeUserLifetimeStats,
   normalizeGameplayMode,
+  normalizeRecentRoomCode,
+  normalizeRoomThemeColor,
   parseClassGateInput,
   pickSabotageTarget,
   prepareQuizDeck,
+  recordRecentRoomAccess,
   rollAllowedPowerup,
   safeGetStorage,
   safeRemoveStorage,
@@ -88,6 +93,7 @@ import {
   deleteUserQuizHistoryCloud,
   fetchCloudLeaderboardOnce,
   fetchRoomMetaOnce,
+  fetchRoomsSessionStatesOnce,
   fetchSharedPackByCodeCloud,
   initBossRaidStateToCloud,
   initFirebaseSync,
@@ -164,6 +170,7 @@ import type {
   QuestionHistoryItem,
   QuestionPack,
   QuizSettings,
+  RecentRoomEntry,
   SabotageEvent,
   ScreenName,
   SessionMode,
@@ -179,6 +186,7 @@ const CUSTOM_QUESTIONS_STORAGE_KEY_PREFIX = 'quiz_custom_questions_v2_';
 const SETTINGS_STORAGE_KEY_PREFIX = 'quiz_settings_v1_';
 const IN_PROGRESS_KEY_PREFIX = 'quiz_in_progress_v1_';
 const ROOM_CODE_STORAGE_KEY = 'quiz_active_room_code_v1';
+const RECENT_ROOMS_STORAGE_KEY = 'quiz_recent_rooms_v1';
 const CLASS_GALLERY_STORAGE_KEY = 'quiz_completed_classes_gallery_v1';
 const PLAYER_AVATAR_STORAGE_KEY = 'quiz_player_avatar_v1';
 const LOCAL_PROGRESSION_STORAGE_KEY = 'quiz_local_progression_v1';
@@ -373,6 +381,29 @@ export default function App() {
   const [questionPacks, setQuestionPacks] = useState<QuestionPack[]>([]);
   const [userQuizHistory, setUserQuizHistory] = useState<UserQuizHistoryEntry[]>([]);
   const [activeRoomMeta, setActiveRoomMeta] = useState<OwnedRoom | null>(null);
+  const [roomSessionStates, setRoomSessionStates] = useState<
+    Record<string, SessionState>
+  >({});
+  const [recentRooms, setRecentRooms] = useState<RecentRoomEntry[]>(() => {
+    const raw = safeGetStorage(RECENT_ROOMS_STORAGE_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          return parsed as RecentRoomEntry[];
+        }
+      } catch {
+        // ignore
+      }
+    }
+    if (hasExplicitRoomOrAutostartParam()) {
+      return recordRecentRoomAccess([], {
+        roomCode: readInitialRoomCode(),
+        accessedAt: Date.now(),
+      });
+    }
+    return [];
+  });
   const [screen, setScreen] = useState<ScreenName>(() =>
     hasAutostartParam() ? 'lobby' : 'login'
   );
@@ -384,6 +415,7 @@ export default function App() {
   const [teamName, setTeamName] = useState('');
   const [nameError, setNameError] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastTone, setToastTone] = useState<'default' | 'success'>('default');
   const [isMuted, setIsMuted] = useState(() => getSoundMuted());
   const [themeMode, setThemeMode] = useState<ThemeMode>(() =>
     getInitialThemeMode()
@@ -403,6 +435,33 @@ export default function App() {
     setAvatarId(nextId);
     safeSetStorage(PLAYER_AVATAR_STORAGE_KEY, nextId);
   }, []);
+
+  const recordRoomVisit = useCallback(
+    (
+      targetRoomRaw: string,
+      meta?: {
+        title?: string;
+        themeColor?: string;
+        gameplayMode?: GameplayMode;
+        preserveTimestamp?: boolean;
+      }
+    ) => {
+      setRecentRooms((prev) => {
+        const next = recordRecentRoomAccess(prev, {
+          roomCode: targetRoomRaw,
+          title: meta?.title,
+          themeColor: meta?.themeColor,
+          gameplayMode: meta?.gameplayMode,
+          preserveTimestamp: meta?.preserveTimestamp,
+        });
+        if (next !== prev) {
+          safeSetStorage(RECENT_ROOMS_STORAGE_KEY, JSON.stringify(next));
+        }
+        return next;
+      });
+    },
+    []
+  );
 
   // Admin & Room modal state
   const [adminModalOpen, setAdminModalOpen] = useState(false);
@@ -562,7 +621,11 @@ export default function App() {
     visitedIslands,
   ]);
 
-  const notify = useCallback((msg: string) => {
+  const notify = useCallback((msg: string, tone?: 'default' | 'success') => {
+    const inferredTone =
+      tone ??
+      (/berhasil|disimpan|direset|dimulai/i.test(msg) ? 'success' : 'default');
+    setToastTone(inferredTone);
     setToastMessage(msg);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => {
@@ -1146,6 +1209,39 @@ export default function App() {
     };
   }, [authReady, authUser?.uid, isCloudAccountVerified]);
 
+  useEffect(() => {
+    if (
+      screen !== 'my_classes' ||
+      !authReady ||
+      !isCloudAccountVerified ||
+      ownedRooms.length === 0
+    ) {
+      return;
+    }
+    let cancelled = false;
+    void fetchRoomsSessionStatesOnce(ownedRooms.map((r) => r.roomCode)).then(
+      (nextMap) => {
+        if (!cancelled) {
+          setRoomSessionStates((prev) => ({ ...prev, ...nextMap }));
+        }
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, isCloudAccountVerified, ownedRooms, screen]);
+
+  const mergedRoomSessionStates = useMemo(() => {
+    const cleanActive = sanitizeRoomCode(roomCode);
+    if (!cleanActive || cleanActive === 'UMUM' || cleanActive === 'DEFAULT') {
+      return roomSessionStates;
+    }
+    return {
+      ...roomSessionStates,
+      [cleanActive]: sessionState,
+    };
+  }, [roomCode, roomSessionStates, sessionState]);
+
   // Hydrate activeRoomMeta for custom rooms (to show class title & host info)
   useEffect(() => {
     const clean = sanitizeRoomCode(roomCode);
@@ -1158,6 +1254,14 @@ export default function App() {
     );
     if (ownedMatch) {
       setActiveRoomMeta(ownedMatch);
+      if (roomGateUnlocked) {
+        recordRoomVisit(ownedMatch.roomCode, {
+          title: ownedMatch.title,
+          themeColor: ownedMatch.themeColor,
+          gameplayMode: ownedMatch.gameplayMode,
+          preserveTimestamp: true,
+        });
+      }
       return;
     }
     if (!authReady || !isCloudParticipant) {
@@ -1166,12 +1270,22 @@ export default function App() {
     }
     let cancelled = false;
     void fetchRoomMetaOnce(clean).then((meta) => {
-      if (!cancelled) setActiveRoomMeta(meta);
+      if (!cancelled) {
+        setActiveRoomMeta(meta);
+        if (meta && roomGateUnlocked) {
+          recordRoomVisit(meta.roomCode, {
+            title: meta.title,
+            themeColor: meta.themeColor,
+            gameplayMode: meta.gameplayMode,
+            preserveTimestamp: true,
+          });
+        }
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [authReady, isCloudParticipant, ownedRooms, roomCode]);
+  }, [authReady, isCloudParticipant, ownedRooms, recordRoomVisit, roomCode, roomGateUnlocked]);
 
   const archiveCurrentClassToGallery = useCallback(
     (
@@ -2458,9 +2572,21 @@ export default function App() {
     setRecoverableProgress(null);
   };
 
-  const handleSwitchRoom = (nextRoomRaw: string) => {
-    const sanitized = sanitizeRoomCode(nextRoomRaw);
-    const clean = sanitized === 'UMUM' || sanitized === 'DEFAULT' ? '' : sanitized;
+  const handleSwitchRoom = (
+    nextRoomRaw: string,
+    options?: { skipRecord?: boolean }
+  ) => {
+    const clean = normalizeRecentRoomCode(nextRoomRaw);
+    if (!options?.skipRecord) {
+      const matchedOwned = clean
+        ? ownedRooms.find((r) => normalizeRecentRoomCode(r.roomCode) === clean)
+        : undefined;
+      recordRoomVisit(clean, {
+        title: matchedOwned?.title,
+        themeColor: matchedOwned?.themeColor,
+        gameplayMode: matchedOwned?.gameplayMode,
+      });
+    }
     if (clean === roomCode) return;
     safeSetStorage(ROOM_CODE_STORAGE_KEY, clean);
     setRoomCode(clean);
@@ -2558,6 +2684,12 @@ export default function App() {
       setSessionState(updatedSession);
       saveSessionStateToCloud(updatedSession);
     }
+  };
+
+  const handleSaveAllAdmin = (nextSettings: QuizSettings) => {
+    handleUpdateSettings(nextSettings);
+    syncQuestions(questions);
+    notify('Semua pengaturan & bank soal berhasil disimpan!', 'success');
   };
 
   // Admin handlers
@@ -2811,7 +2943,22 @@ export default function App() {
     setSavedRecord(null);
     setLeaderboard([]);
     resetCloudLeaderboard();
-    notify('Seluruh skor peserta & kunci perangkat berhasil direset.');
+    notify('Seluruh skor peserta & kunci perangkat berhasil direset.', 'success');
+  };
+
+  const handleOpenAdminAccess = () => {
+    playPopClickFx();
+    if (canDirectAdmin) {
+      setRoomGateUnlocked(true);
+      setScreen('admin');
+      notify(
+        `Membuka Dashboard Admin ${roomCode ? `#${roomCode}` : 'Umum'} (Pemilik / Admin)`
+      );
+      return;
+    }
+    setAdminPinInput('');
+    setAdminPinError(false);
+    setAdminModalOpen(true);
   };
 
   const handleVerifyAdminPin = () => {
@@ -2939,18 +3086,30 @@ export default function App() {
 
   const handleUpdateOwnedRoom = async (
     room: OwnedRoom,
-    updates: { title: string; description?: string; gameplayMode: GameplayMode }
+    updates: {
+      title: string;
+      description?: string;
+      gameplayMode: GameplayMode;
+      themeColor?: string;
+    }
   ): Promise<boolean> => {
     const ok = await updateOwnedRoomCloud(room, updates);
     if (ok) {
+      const normalizedTheme =
+        updates.themeColor !== undefined
+          ? normalizeRoomThemeColor(updates.themeColor)
+          : normalizeRoomThemeColor(room.themeColor);
+      const nextRoom: OwnedRoom = {
+        ...room,
+        ...updates,
+        themeColor: normalizedTheme,
+        updatedAt: Date.now(),
+      };
       setOwnedRooms((prev) =>
-        prev.map((r) =>
-          r.roomCode === room.roomCode
-            ? { ...r, ...updates, updatedAt: Date.now() }
-            : r
-        )
+        prev.map((r) => (r.roomCode === room.roomCode ? nextRoom : r))
       );
       if (sanitizeRoomCode(roomCode) === sanitizeRoomCode(room.roomCode)) {
+        setActiveRoomMeta(nextRoom);
         setSettings((prev) => ({ ...prev, gameplayMode: updates.gameplayMode }));
       }
       notify(`Pengaturan kelas #${room.roomCode} diperbarui.`);
@@ -2965,8 +3124,13 @@ export default function App() {
     const ok = await deleteOwnedRoomCloud(cleanTarget);
     if (ok) {
       setOwnedRooms((prev) => prev.filter((r) => r.roomCode !== cleanTarget));
+      setRecentRooms((prev) => {
+        const next = prev.filter((r) => r.roomCode !== cleanTarget);
+        safeSetStorage(RECENT_ROOMS_STORAGE_KEY, JSON.stringify(next));
+        return next;
+      });
       if (sanitizeRoomCode(roomCode) === cleanTarget) {
-        handleSwitchRoom('');
+        handleSwitchRoom('', { skipRecord: true });
       }
       notify(`Kelas #${cleanTarget} telah dihapus.`);
     } else {
@@ -3003,6 +3167,20 @@ export default function App() {
   const activeQuestion = playDeck[currentQuestionIndex] || playDeck[0];
   const showTopNav =
     screen !== 'login' && screen !== 'quiz' && screen !== 'waiting';
+  const showContextualRoomBar =
+    showTopNav && screen !== 'lobby' && screen !== 'admin';
+  const normalizedActiveThemeColor = normalizeRoomThemeColor(
+    activeRoomMeta?.themeColor
+  );
+  const hasCustomRoomTheme = Boolean(normalizedActiveThemeColor);
+  const lobbyRecentRooms = useMemo(
+    () => getRecentRoomsForLobby(recentRooms, userQuizHistory, ownedRooms, 3),
+    [ownedRooms, recentRooms, userQuizHistory]
+  );
+  const activeRoomThemeVars = useMemo(
+    () => buildRoomThemeCssVars(normalizedActiveThemeColor),
+    [normalizedActiveThemeColor]
+  );
   const useWideWorkspace =
     screen === 'login' ||
     screen === 'lobby' ||
@@ -3015,20 +3193,64 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div
-        className={`relative min-h-screen overflow-x-hidden bg-[#F8FAFC] dark:bg-[#0B0F26] text-slate-900 dark:text-slate-100 flex flex-col items-center justify-start transition-colors duration-200 ${
+        data-has-room-theme={hasCustomRoomTheme ? 'true' : 'false'}
+        data-room-theme={normalizedActiveThemeColor || 'default'}
+        style={activeRoomThemeVars as React.CSSProperties}
+        className={`relative min-h-screen overflow-x-hidden bg-white dark:bg-[#060919] text-slate-900 dark:text-slate-100 flex flex-col items-center justify-start transition-colors duration-200 ${
           showTopNav
-            ? 'pb-20'
-            : 'px-3 pb-20 ' + (settings.compactMode ? 'pt-2 sm:p-4' : 'pt-4 sm:p-6')
+            ? 'pb-6'
+            : 'px-4 pb-16 ' + (settings.compactMode ? 'pt-3 sm:p-5' : 'pt-5 sm:p-8')
         }`}
       >
-        {/* Subtle Hybrid Nusantara Ambient Horizon */}
+        {/* Organic Futuristic Canvas Backdrop (Artville-inspired asymmetric blobs + dot-matrix) */}
         <div
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 overflow-hidden z-0"
         >
-          <div className="absolute -top-36 -right-28 w-[420px] h-[420px] rounded-full bg-emerald-200/45 dark:bg-emerald-500/[0.08] blur-3xl" />
-          <div className="absolute top-1/3 -left-36 w-[380px] h-[380px] rounded-full bg-amber-100/55 dark:bg-indigo-600/[0.12] blur-3xl" />
-          <div className="hidden dark:block absolute -bottom-32 right-1/4 w-[360px] h-[360px] rounded-full bg-sky-500/[0.07] blur-3xl" />
+          {/* Top-right sweeping organic lime-mint-cyan corner wave */}
+          <svg
+            viewBox="0 0 500 420"
+            className="absolute -top-14 -right-14 w-[200px] sm:w-[270px] lg:w-[320px] h-auto opacity-75 dark:opacity-20"
+          >
+            <defs>
+              <linearGradient id="canvasTopRightBlob" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#bef264" />
+                <stop offset="48%" stopColor="#34d399" />
+                <stop offset="100%" stopColor="#2dd4bf" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M110,0 C150,130 220,250 360,295 C430,318 480,350 500,400 L500,0 Z"
+              fill="url(#canvasTopRightBlob)"
+            />
+          </svg>
+
+          {/* Left floating organic curved blob */}
+          <svg
+            viewBox="0 0 260 520"
+            className="hidden sm:block absolute top-28 -left-20 w-[130px] lg:w-[175px] h-auto opacity-70 dark:opacity-15"
+          >
+            <defs>
+              <linearGradient id="canvasLeftBlob" x1="15%" y1="0%" x2="90%" y2="100%">
+                <stop offset="0%" stopColor="#d9f99d" />
+                <stop offset="50%" stopColor="#34d399" />
+                <stop offset="100%" stopColor="#14b8a6" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M0,40 C125,85 185,185 160,295 C140,385 95,465 0,490 Z"
+              fill="url(#canvasLeftBlob)"
+            />
+          </svg>
+
+          {/* Dark-mode deep cosmic aurora glows */}
+          <div className="hidden dark:block absolute -top-36 -right-24 w-[480px] h-[480px] rounded-full bg-emerald-500/[0.11] blur-3xl" />
+          <div className="hidden dark:block absolute top-1/3 -left-32 w-[420px] h-[420px] rounded-full bg-cyan-500/[0.08] blur-3xl" />
+          <div className="hidden dark:block absolute -bottom-32 right-1/4 w-[420px] h-[420px] rounded-full bg-indigo-500/[0.14] blur-3xl" />
+
+          {/* Architectural dot-matrix anchors */}
+          <div className="hidden lg:block absolute bottom-16 left-20 w-24 h-24 dot-matrix-light opacity-55 dark:opacity-35" />
+          <div className="hidden lg:block absolute top-1/2 right-14 w-20 h-20 dot-matrix-light opacity-45 dark:opacity-30" />
         </div>
 
         {showTopNav && (
@@ -3055,14 +3277,29 @@ export default function App() {
         )}
 
         <main
-          className={`relative z-10 w-full mx-auto min-w-0 ${
+          className={`relative z-20 w-full mx-auto min-w-0 flex-1 ${
             useWideWorkspace ? 'max-w-6xl' : 'max-w-4xl'
           } ${
             showTopNav
-              ? `px-3 pb-20 sm:pb-12 ${settings.compactMode ? 'pt-3 sm:px-4 sm:pt-4' : 'pt-4 sm:px-6 sm:pt-6'}`
-              : ''
+              ? `px-4 pb-8 sm:pb-10 ${settings.compactMode ? 'pt-4 sm:px-8 sm:pt-5' : 'pt-6 sm:px-8 sm:pt-8'}`
+              : 'max-w-6xl'
           }`}
         >
+          <AnimatePresence initial={false}>
+            {showContextualRoomBar && (
+              <ContextualRoomBar
+                activeRoomCode={roomCode}
+                roomTitle={activeRoomMeta?.title}
+                hasCustomTheme={hasCustomRoomTheme}
+                canDirectAdmin={canDirectAdmin}
+                onOpenRoomModal={() => {
+                  setRoomInputDraft(roomCode);
+                  setRoomModalOpen(true);
+                }}
+                onOpenAdmin={handleOpenAdminAccess}
+              />
+            )}
+          </AnimatePresence>
           {screen === 'login' && (
             <LoginScreen
               authReady={authReady}
@@ -3090,6 +3327,7 @@ export default function App() {
               settings={settings}
               roomCode={roomCode}
               activeRoomMeta={activeRoomMeta}
+              canDirectAdmin={canDirectAdmin}
               roomGateUnlocked={roomGateUnlocked}
               roomGateInput={roomGateInput}
               roomGateError={roomGateError}
@@ -3113,6 +3351,11 @@ export default function App() {
                 setRoomInputDraft(roomCode);
                 setRoomModalOpen(true);
               }}
+              onOpenAdmin={handleOpenAdminAccess}
+              onNavigateToClasses={() => {
+                setShowConfetti(false);
+                setScreen('my_classes');
+              }}
               onPlayerNameChange={(v) => {
                 setPlayerName(v);
                 if (nameError) setNameError('');
@@ -3134,9 +3377,18 @@ export default function App() {
                 setScreen('leaderboard');
               }}
               completedClasses={completedClasses}
+              recentRooms={lobbyRecentRooms}
               onOpenGallery={() => {
                 setShowConfetti(false);
                 setScreen('gallery');
+              }}
+              onSelectRecentRoom={(targetRoom) => {
+                handleSwitchRoom(targetRoom);
+                setRoomGateUnlocked(true);
+                setRoomGateError('');
+                notify(
+                  `Masuk ke kelas ${targetRoom ? `#${targetRoom}` : '#UMUM'}`
+                );
               }}
               onSelectCompletedClassRoom={(targetRoom) => {
                 handleSwitchRoom(targetRoom);
@@ -3146,6 +3398,7 @@ export default function App() {
                   `Masuk ke kelas ${targetRoom ? `#${targetRoom}` : 'Umum'}`
                 );
               }}
+              onNotify={(msg, tone) => notify(msg, tone)}
             />
           )}
 
@@ -3153,9 +3406,16 @@ export default function App() {
             <MyClassesScreen
               authUser={authUser}
               ownedRooms={ownedRooms}
+              roomSessionStates={mergedRoomSessionStates}
+              completedClasses={completedClasses}
               questionPacks={questionPacks}
               quizHistory={userQuizHistory}
               activeRoomCode={roomCode}
+              activeRoomMeta={activeRoomMeta}
+              activeSessionState={sessionState}
+              activeSettings={settings}
+              activeQuestionCount={questions.length}
+              canDirectAdmin={canDirectAdmin}
               onOpenLogin={() => {
                 setAuthError('');
                 setScreen('login');
@@ -3174,6 +3434,7 @@ export default function App() {
                 setScreen('admin');
                 notify(`Membuka Dashboard Admin untuk #${targetRoom}`);
               }}
+              onOpenAdminForActiveRoom={handleOpenAdminAccess}
               onCreateRoom={handleCreateOwnedRoom}
               onUpdateRoom={handleUpdateOwnedRoom}
               onDeleteRoom={handleDeleteOwnedRoom}
@@ -3461,6 +3722,7 @@ export default function App() {
               onEndSession={handleEndSession}
               onResetSessionMode={handleResetSessionMode}
               onUpdateSettings={handleUpdateSettings}
+              onSaveAll={handleSaveAllAdmin}
               onSwitchRoom={handleSwitchRoom}
               onResetDefaultQuestions={handleResetDefaultQuestions}
               onImportQuestions={handleImportQuestions}
@@ -3477,10 +3739,32 @@ export default function App() {
           )}
         </main>
 
-        {/* Bottom Floating Status & Admin Access */}
-        {screen !== 'login' && screen !== 'quiz' && (
-          <div className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 flex items-center gap-2 z-40">
-            <div className="bg-white/95 dark:bg-[#131A3A]/95 text-slate-700 dark:text-slate-300 text-[11px] font-medium px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#253059] flex items-center gap-1.5 shadow-sm dark:shadow-lg backdrop-blur-sm">
+        {/* Static subtle sync status footer on TopNav screens (never overlaps mobile CTAs) */}
+        {showTopNav && (
+          <footer
+            className={`relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-8 pt-2 flex items-center justify-end ${
+              screen === 'admin' ? 'pb-28 sm:pb-24' : 'pb-4'
+            }`}
+          >
+            <div className="bg-white/75 dark:bg-[#0D132B]/75 text-slate-600 dark:text-slate-300 text-[11px] font-medium px-3 py-1 rounded-full border border-slate-200/70 dark:border-white/[0.08] inline-flex items-center gap-1.5 backdrop-blur-xl">
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  cloudStatus === 'connected'
+                    ? 'bg-emerald-500 dark:bg-emerald-400'
+                    : cloudStatus === 'error'
+                      ? 'bg-rose-500'
+                      : 'bg-amber-500 dark:bg-amber-400'
+                }`}
+              />
+              <span className="truncate">{cloudLabel}</span>
+            </div>
+          </footer>
+        )}
+
+        {/* Quick Admin access when TopNavBar is hidden (e.g. Waiting Room) */}
+        {!showTopNav && screen !== 'login' && screen !== 'quiz' && (
+          <div className="fixed bottom-3 right-3 sm:bottom-5 sm:right-6 flex items-center gap-2 z-40">
+            <div className="bg-white/80 dark:bg-[#0D132B]/80 text-slate-600 dark:text-slate-300 text-[11px] font-medium px-3 py-1.5 rounded-full border border-slate-200/70 dark:border-white/[0.08] flex items-center gap-1.5 backdrop-blur-xl shadow-sm">
               <span
                 className={`w-2 h-2 rounded-full shrink-0 ${
                   cloudStatus === 'connected'
@@ -3493,30 +3777,15 @@ export default function App() {
               <span className="truncate">{cloudLabel}</span>
             </div>
 
-            {screen !== 'admin' && (
-              <button
-                type="button"
-                data-testid="floating-admin-btn"
-                onClick={() => {
-                  playPopClickFx();
-                  if (canDirectAdmin) {
-                    setRoomGateUnlocked(true);
-                    setScreen('admin');
-                    notify(
-                      `Membuka Dashboard Admin ${roomCode ? `#${roomCode}` : 'Umum'} (Pemilik / Admin)`
-                    );
-                    return;
-                  }
-                  setAdminPinInput('');
-                  setAdminPinError(false);
-                  setAdminModalOpen(true);
-                }}
-                className="bg-white/95 dark:bg-[#131A3A]/95 hover:bg-slate-100 dark:hover:bg-[#1B244E] text-slate-900 dark:text-slate-100 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#253059] inline-flex items-center gap-1.5 shadow-sm dark:shadow-lg cursor-pointer backdrop-blur-sm transition-colors"
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                <span>{canDirectAdmin ? 'Kelola Kelas' : 'Admin'}</span>
-              </button>
-            )}
+            <button
+              type="button"
+              data-testid="floating-admin-btn"
+              onClick={handleOpenAdminAccess}
+              className="bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold px-4 py-1.5 rounded-full inline-flex items-center gap-1.5 shadow-md cursor-pointer transition-colors"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Kelola Kelas</span>
+            </button>
           </div>
         )}
 
@@ -3526,9 +3795,9 @@ export default function App() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="room-modal-title"
-            className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            className="fixed inset-0 bg-slate-900/45 dark:bg-slate-950/75 backdrop-blur-md z-50 flex items-center justify-center p-4"
           >
-            <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-6 max-w-sm w-full shadow-2xl text-center relative">
+            <div className="bg-white/95 dark:bg-[#0D132E]/95 border border-slate-200/80 dark:border-white/10 rounded-3xl p-6 sm:p-7 max-w-sm w-full shadow-2xl text-center relative backdrop-blur-xl">
               <button
                 type="button"
                 aria-label="Tutup modal ruangan"
@@ -3537,13 +3806,13 @@ export default function App() {
               >
                 <X className="w-4 h-4" />
               </button>
-              <div className="w-12 h-12 rounded-xl bg-sky-50 dark:bg-sky-400/15 border border-sky-200 dark:border-sky-400/30 text-sky-600 dark:text-sky-300 flex items-center justify-center mx-auto mb-3">
-                <DoorOpen className="w-6 h-6" />
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-500/20 dark:to-teal-500/20 text-emerald-700 dark:text-emerald-300 flex items-center justify-center mx-auto mb-3">
+                <DoorOpen className="w-5 h-5" />
               </div>
               <h3 id="room-modal-title" className="font-display text-lg font-extrabold text-slate-900 dark:text-white mb-1">
                 Pilih Ruangan / Kelas
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-5">
                 Masukkan kode ruangan dari penyelenggara, atau kosongkan untuk bergabung ke ruang umum.
               </p>
               <input
@@ -3560,13 +3829,13 @@ export default function App() {
                   }
                 }}
                 placeholder="Contoh: KELAS8A (Kosong = Umum)"
-                className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white font-mono-num font-bold text-center text-sm tracking-wider mb-4 uppercase placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:focus:ring-sky-400"
+                className="w-full px-4 py-3 rounded-xl bg-slate-900/[0.03] dark:bg-white/[0.04] border-b-2 border-slate-300 dark:border-white/20 focus:border-emerald-500 dark:focus:border-emerald-400 text-slate-900 dark:text-white font-mono-num font-bold text-center text-sm tracking-wider mb-5 uppercase placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none transition-colors"
               />
-              <div className="flex gap-2">
+              <div className="flex gap-2.5">
                 <button
                   type="button"
                   onClick={() => setRoomModalOpen(false)}
-                  className="flex-1 bg-slate-100 dark:bg-[#0E1430] hover:bg-slate-200 dark:hover:bg-[#19234D] text-slate-700 dark:text-slate-200 font-semibold py-2.5 rounded-xl border border-slate-200 dark:border-[#253059] cursor-pointer"
+                  className="flex-1 bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/[0.1] text-slate-700 dark:text-slate-200 font-semibold py-2.5 rounded-full cursor-pointer transition-colors"
                 >
                   Batal
                 </button>
@@ -3577,7 +3846,7 @@ export default function App() {
                     handleSwitchRoom(roomInputDraft);
                     setRoomModalOpen(false);
                   }}
-                  className="flex-1 bg-emerald-600 hover:bg-emerald-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer"
+                  className="flex-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold py-2.5 rounded-full cursor-pointer"
                 >
                   Masuk Ruang
                 </button>
@@ -3592,9 +3861,9 @@ export default function App() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="admin-login-title"
-            className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            className="fixed inset-0 bg-slate-900/45 dark:bg-slate-950/75 backdrop-blur-md z-50 flex items-center justify-center p-4"
           >
-            <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl p-6 max-w-sm w-full shadow-2xl text-center relative">
+            <div className="bg-white/95 dark:bg-[#0D132E]/95 border border-slate-200/80 dark:border-white/10 rounded-3xl p-6 sm:p-7 max-w-sm w-full shadow-2xl text-center relative backdrop-blur-xl">
               <button
                 type="button"
                 aria-label="Tutup modal admin"
@@ -3603,13 +3872,13 @@ export default function App() {
               >
                 <X className="w-4 h-4" />
               </button>
-              <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-400/15 border border-amber-200 dark:border-amber-400/30 text-amber-600 dark:text-amber-300 flex items-center justify-center mx-auto mb-3">
-                <ShieldCheck className="w-6 h-6" />
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-amber-100 to-orange-100 dark:from-amber-400/20 dark:to-amber-500/10 text-amber-600 dark:text-amber-300 flex items-center justify-center mx-auto mb-3">
+                <ShieldCheck className="w-5 h-5" />
               </div>
               <h3 id="admin-login-title" className="font-display text-lg font-extrabold text-slate-900 dark:text-white mb-1">
                 Akses Dashboard Admin
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mb-4">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-5">
                 Masukkan PIN Admin untuk mengontrol sesi Live, kelola soal &amp;
                 ekspor Google Sites.
               </p>
@@ -3623,7 +3892,7 @@ export default function App() {
                     setAdminPinError(false);
                     setScreen('admin');
                   }}
-                  className="arcade-btn w-full bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-slate-950 font-extrabold text-xs py-2.5 px-3 rounded-xl mb-3 cursor-pointer"
+                  className="arcade-btn w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-xs py-2.5 px-4 rounded-full mb-3 cursor-pointer"
                 >
                   Masuk Admin Langsung ({authUser.email})
                 </button>
@@ -3645,25 +3914,25 @@ export default function App() {
                   if (e.key === 'Enter') handleVerifyAdminPin();
                 }}
                 placeholder="Masukkan PIN Admin"
-                className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white font-mono-num font-bold text-center text-lg tracking-widest mb-2 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500 dark:focus:ring-amber-400"
+                className="w-full px-4 py-3 rounded-xl bg-slate-900/[0.03] dark:bg-white/[0.04] border-b-2 border-slate-300 dark:border-white/20 focus:border-amber-500 dark:focus:border-amber-400 text-slate-900 dark:text-white font-mono-num font-bold text-center text-lg tracking-widest mb-2 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none transition-colors"
               />
               {adminPinError && (
                 <p className="text-rose-600 dark:text-rose-400 text-xs mb-3" role="alert">
                   PIN salah! Silakan coba lagi.
                 </p>
               )}
-              <div className="flex gap-2 mt-4">
+              <div className="flex gap-2.5 mt-4">
                 <button
                   type="button"
                   onClick={() => setAdminModalOpen(false)}
-                  className="flex-1 bg-slate-100 dark:bg-[#0E1430] hover:bg-slate-200 dark:hover:bg-[#19234D] text-slate-700 dark:text-slate-200 font-semibold py-2.5 rounded-xl border border-slate-200 dark:border-[#253059] cursor-pointer"
+                  className="flex-1 bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 dark:hover:bg-white/[0.1] text-slate-700 dark:text-slate-200 font-semibold py-2.5 rounded-full cursor-pointer transition-colors"
                 >
                   Batal
                 </button>
                 <button
                   type="button"
                   onClick={handleVerifyAdminPin}
-                  className="flex-1 bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold py-2.5 rounded-xl cursor-pointer"
+                  className="flex-1 bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold py-2.5 rounded-full cursor-pointer"
                 >
                   Masuk
                 </button>
@@ -3683,14 +3952,31 @@ export default function App() {
         />
 
         {/* Toast Notification */}
-        {toastMessage && (
-          <div
-            role="status"
-            className="pointer-events-none fixed bottom-14 sm:bottom-5 left-1/2 -translate-x-1/2 z-50 bg-white dark:bg-[#131A3A] text-slate-900 dark:text-white border border-emerald-500/40 dark:border-amber-400/50 px-5 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-bold max-w-[calc(100vw-2rem)] text-center"
-          >
-            {toastMessage}
-          </div>
-        )}
+        <AnimatePresence>
+          {toastMessage && (
+            <motion.div
+              key="active-toast"
+              role="status"
+              data-testid="app-toast"
+              initial={{ opacity: 0, y: 10, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.96 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className={`pointer-events-none fixed left-1/2 -translate-x-1/2 z-50 w-max max-w-[calc(100vw-2rem)] px-4 sm:px-5 py-2.5 rounded-2xl sm:rounded-full shadow-xl text-xs sm:text-sm font-bold text-center backdrop-blur-md inline-flex items-center justify-center gap-2 ${
+                toastTone === 'success'
+                  ? 'bg-emerald-600/95 dark:bg-emerald-500/95 text-white dark:text-slate-950 border border-emerald-400/50'
+                  : 'bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-950'
+              } ${
+                screen === 'admin' ? 'bottom-32 sm:bottom-24' : 'bottom-14 sm:bottom-6'
+              }`}
+            >
+              {toastTone === 'success' && (
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>{toastMessage}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </MotionConfig>
   );

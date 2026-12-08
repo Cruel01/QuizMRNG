@@ -440,18 +440,18 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
   return (
     <section
       aria-label="Arena Kuis"
-      className={compactMode ? 'space-y-2' : 'space-y-2.5'}
+      className={compactMode ? 'space-y-3' : 'space-y-4'}
     >
-      {/* Top HUD Bar */}
-      <div className="bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-xl px-3.5 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+      {/* Open Slim HUD Strip (No Box Frame) */}
+      <div className="pb-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 min-w-0">
-          <span className="font-mono-num font-bold text-slate-900 dark:text-white shrink-0">
+          <span className="font-mono-num font-extrabold text-slate-900 dark:text-white shrink-0">
             {questionIndex + 1} / {totalQuestions}
           </span>
           <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
             ·
           </span>
-          <span className="font-semibold text-emerald-700 dark:text-amber-300 truncate">
+          <span className="font-semibold text-emerald-700 dark:text-emerald-300 truncate">
             {question.category}
           </span>
           <span className="text-slate-300 dark:text-slate-600 hidden sm:inline" aria-hidden="true">
@@ -462,7 +462,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
           {gameplayMode === 'survival' && (
             <SurvivalHeartsBadge livesLeft={livesLeft} maxLives={maxLives} />
           )}
@@ -470,11 +470,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           {feverState && feverState.multiplier > 1 && (
             <span
               data-testid="fever-multiplier-badge"
-              className={`anim-fever-pulse inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-mono-num font-extrabold ${
-                feverState.tier === 'inferno'
-                  ? 'bg-rose-100 dark:bg-rose-500/20 border-rose-300 dark:border-rose-400/55 text-rose-800 dark:text-rose-200'
-                  : 'bg-amber-100 dark:bg-amber-400/20 border-amber-300 dark:border-amber-400/55 text-amber-800 dark:text-amber-200'
-              }`}
+              className="anim-fever-pulse inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-0.5 text-xs font-mono-num font-extrabold text-amber-800 dark:text-amber-200"
             >
               <Flame className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
               {feverState.tierLabel}
@@ -483,16 +479,16 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
 
           {gamificationEnabled &&
             (doubleScoreActive || immuneQuestionsRemaining > 0) && (
-              <div className="flex items-center gap-1.5 text-xs font-extrabold">
+              <div className="flex items-center gap-2 text-xs font-extrabold">
                 {doubleScoreActive && (
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 dark:bg-amber-400/20 border border-amber-300 dark:border-amber-400/45 px-2 py-0.5 text-amber-800 dark:text-amber-200">
-                    <Zap className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
+                  <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300">
+                    <Zap className="w-3.5 h-3.5" />
                     {gameplayMode === 'voyage' ? 'Layar 2x' : '2x'}
                   </span>
                 )}
                 {immuneQuestionsRemaining > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 dark:bg-emerald-400/20 border border-emerald-300 dark:border-emerald-400/45 px-2 py-0.5 text-emerald-800 dark:text-emerald-200">
-                    <Shield className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-300" />
+                  <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
+                    <Shield className="w-3.5 h-3.5" />
                     {gameplayMode === 'voyage' ? 'Lambung Baja' : 'Perisai'}
                   </span>
                 )}
@@ -530,12 +526,12 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             </span>
           </div>
 
-          {/* Score Counter */}
-          <div className="relative inline-flex items-center gap-1.5 bg-slate-100 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] px-2.5 py-1 rounded-lg">
-            <Star className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 fill-amber-500 dark:fill-amber-400" />
+          {/* Open Score Counter */}
+          <div className="relative inline-flex items-center gap-1.5 px-2 py-0.5">
+            <Star className="w-4 h-4 text-amber-500 dark:text-amber-400 fill-amber-500 dark:fill-amber-400" />
             <span
               data-testid="quiz-score"
-              className="font-mono-num font-extrabold text-sm text-slate-900 dark:text-white"
+              className="font-mono-num font-extrabold text-sm sm:text-base text-slate-900 dark:text-white"
             >
               {score}
             </span>
@@ -547,7 +543,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                   animate={{ opacity: 1, y: -18, scale: 1 }}
                   exit={{ opacity: 0, y: -26 }}
                   transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                  className="pointer-events-none absolute -top-2 right-1 text-[11px] font-mono-num font-extrabold text-emerald-600 dark:text-emerald-400 whitespace-nowrap"
+                  className="pointer-events-none absolute -top-2 right-0 text-[11px] font-mono-num font-extrabold text-emerald-600 dark:text-emerald-400 whitespace-nowrap"
                 >
                   +{feedback.pointsEarned}
                 </motion.span>
@@ -564,7 +560,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
               }}
               aria-label="Lihat klasemen sementara"
               title="Klasemen Sementara"
-              className="arcade-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] text-xs font-bold text-amber-700 dark:text-amber-300 inline-flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1 rounded-full hover:bg-amber-50 dark:hover:bg-white/[0.08] text-xs font-bold text-amber-700 dark:text-amber-300 inline-flex items-center gap-1 cursor-pointer transition-colors"
             >
               <Trophy className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Klasemen</span>
@@ -581,12 +577,12 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
               }}
               aria-label={isDark ? 'Aktifkan Mode Terang' : 'Aktifkan Mode Gelap'}
               title={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
-              className="arcade-btn p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-200 cursor-pointer"
+              className="p-2 rounded-full hover:bg-emerald-50 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
             >
               {isDark ? (
-                <Sun className="w-3.5 h-3.5 text-amber-300" />
+                <Sun className="w-4 h-4 text-amber-300" />
               ) : (
-                <Moon className="w-3.5 h-3.5 text-indigo-600" />
+                <Moon className="w-4 h-4 text-slate-700" />
               )}
             </button>
           )}
@@ -596,33 +592,33 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             onClick={onToggleMute}
             aria-label={isMuted ? 'Aktifkan suara efek' : 'Bisukan suara efek'}
             title={isMuted ? 'Aktifkan suara efek' : 'Bisukan suara efek'}
-            className="arcade-btn p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-300 cursor-pointer"
+            className="p-2 rounded-full hover:bg-emerald-50 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-300 cursor-pointer transition-colors"
           >
             {isMuted ? (
-              <VolumeX className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
+              <VolumeX className="w-4 h-4 text-rose-500 dark:text-rose-400" />
             ) : (
-              <Volume2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <Volume2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             )}
           </button>
         </div>
       </div>
 
-      {/* Timer Progress Bar */}
+      {/* Sleek 3px Timer Progress Bar */}
       <div
         role="progressbar"
         aria-valuenow={Math.max(0, activeTimerVal)}
         aria-valuemin={0}
         aria-valuemax={activeTimerMax}
         aria-label={isGlobalTimer ? 'Sisa waktu kuis global' : 'Sisa waktu soal'}
-        className="w-full bg-slate-200 dark:bg-[#0E1430] border border-slate-300/70 dark:border-[#253059] h-2 rounded-full overflow-hidden"
+        className="w-full bg-slate-200/70 dark:bg-white/[0.08] h-1.5 rounded-full overflow-hidden"
       >
         <div
-          className={`h-full transition-all duration-1000 ease-linear ${
+          className={`h-full transition-all duration-1000 ease-linear rounded-full ${
             activeTimerVal <= urgentThreshold
               ? 'bg-rose-500'
               : activeTimerVal <= warnThreshold
                 ? 'bg-amber-500 dark:bg-amber-400'
-                : 'bg-emerald-500 dark:bg-emerald-400'
+                : 'bg-gradient-to-r from-lime-400 via-emerald-500 to-teal-400'
           }`}
           style={{ width: `${timerPct}%` }}
         />
@@ -660,17 +656,11 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         />
       )}
 
-      {/* Dek Arsenal Buff & Debuff */}
+      {/* Open Arsenal Buff & Debuff Strip (Zero Outer Box) */}
       {gamificationEnabled && enabledPowerups.length > 0 && (
         <div
           data-testid="quiz-gamification-bar"
-          className={`rounded-2xl border p-2.5 space-y-2 transition-colors ${
-            powerupInventory.some(Boolean) && !powerupUsedThisQuestion && !feedback
-              ? 'bg-amber-50/80 dark:bg-[#12203B] border-amber-400 dark:border-amber-400/55 shadow-sm'
-              : gameplayMode === 'voyage'
-                ? 'bg-sky-50/60 dark:bg-[#101C36] border-sky-200 dark:border-sky-400/35'
-                : 'bg-white dark:bg-[#131A3A] border-slate-200 dark:border-[#253059]'
-          }`}
+          className="border-b border-slate-200/60 dark:border-white/[0.08] pb-3.5 space-y-2.5"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
@@ -712,7 +702,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                         className={`h-1.5 rounded-full transition-colors ${
                           i < currentStreak
                             ? 'bg-amber-500 dark:bg-amber-400'
-                            : 'bg-slate-200 dark:bg-[#0E1430]'
+                            : 'bg-slate-200 dark:bg-white/[0.1]'
                         }`}
                       />
                     ))}
@@ -753,13 +743,13 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                 }
                 if (powerupUsedThisQuestion) {
                   return (
-                    <span className="text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-lg px-2 py-0.5">
+                    <span className="text-slate-600 dark:text-slate-300">
                       1 item dipakai di soal ini
                     </span>
                   );
                 }
                 return (
-                  <span className="text-amber-800 dark:text-amber-200 bg-amber-100 dark:bg-amber-400/15 border border-amber-300 dark:border-amber-400/45 rounded-lg px-2 py-0.5 font-mono-num">
+                  <span className="text-amber-700 dark:text-amber-300 font-mono-num">
                     {readyCount} Item Siap Dipakai!
                   </span>
                 );
@@ -777,18 +767,18 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                 return (
                   <div
                     key={slotIdx}
-                    className="rounded-xl border border-dashed border-slate-300 dark:border-[#2B3D63] bg-slate-50 dark:bg-[#0E1430]/70 px-3 py-2 flex items-center gap-2.5 min-h-[48px]"
+                    className="rounded-xl bg-slate-900/[0.025] dark:bg-white/[0.03] px-3 py-2 flex items-center gap-2.5 min-h-[44px]"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] text-slate-400 dark:text-slate-500 font-mono-num font-extrabold text-xs flex items-center justify-center shrink-0">
+                    <div className="w-7 h-7 rounded-full bg-slate-900/[0.05] dark:bg-white/[0.06] text-slate-400 dark:text-slate-500 font-mono-num font-extrabold text-xs flex items-center justify-center shrink-0">
                       {slotIdx + 1}
                     </div>
                     <div className="min-w-0 text-left">
-                      <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                      <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                         {gameplayMode === 'voyage'
                           ? `Peti Bekal #${slotIdx + 1} Kosong`
                           : `Slot Item #${slotIdx + 1} Kosong`}
                       </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight truncate">
+                      <p className="text-[11px] text-slate-400 dark:text-slate-500 leading-tight truncate">
                         Streak {streakTarget}x benar untuk mengisi slot
                       </p>
                     </div>
@@ -800,16 +790,16 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                 powerupUsedThisQuestion || isFrozen || Boolean(feedback);
               const isBuff = spec.kind === 'buff';
               const isDouble = itemId === 'DOUBLE_SCORE';
-              const cardBorderSurface = isBuff
+              const slotSurface = isBuff
                 ? isDouble
-                  ? 'border-amber-400 dark:border-amber-400/70 bg-amber-50/70 dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-[#0E182E] dark:to-[#0B1120]'
-                  : 'border-emerald-400 dark:border-emerald-400/65 bg-emerald-50/70 dark:bg-gradient-to-br dark:from-emerald-500/15 dark:via-[#0E182E] dark:to-[#0B1120]'
-                : 'border-rose-400 dark:border-rose-400/70 bg-rose-50/70 dark:bg-gradient-to-br dark:from-rose-500/15 dark:via-[#17122B] dark:to-[#0B1120]';
+                  ? 'bg-amber-400/12 dark:bg-amber-400/10'
+                  : 'bg-emerald-400/12 dark:bg-emerald-400/10'
+                : 'bg-rose-400/12 dark:bg-rose-500/10';
               const medallionStyle = isBuff
                 ? isDouble
-                  ? 'bg-amber-100 dark:bg-amber-400/20 border-amber-300 dark:border-amber-400/50'
-                  : 'bg-emerald-100 dark:bg-emerald-400/20 border-emerald-300 dark:border-emerald-400/50'
-                : 'bg-rose-100 dark:bg-rose-400/20 border-rose-300 dark:border-rose-400/50';
+                  ? 'bg-amber-200/70 dark:bg-amber-400/20'
+                  : 'bg-emerald-200/70 dark:bg-emerald-400/20'
+                : 'bg-rose-200/70 dark:bg-rose-400/20';
               const kindBadgeStyle = isBuff
                 ? isDouble
                   ? 'text-amber-700 dark:text-amber-300'
@@ -822,11 +812,11 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                   initial={{ scale: 0.94, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                  className={`rounded-xl border ${cardBorderSurface} p-2.5 flex items-center justify-between gap-2.5 shadow-sm`}
+                  className={`rounded-xl ${slotSurface} px-3 py-2 flex items-center justify-between gap-2.5`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
-                      className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${medallionStyle}`}
+                      className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${medallionStyle}`}
                     >
                       <PowerupIcon
                         id={itemId}
@@ -864,7 +854,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                     disabled={disabled}
                     title={spec.desc}
                     onClick={() => onActivatePowerup(slotIdx)}
-                    className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                    className={`min-h-[34px] px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                       isBuff
                         ? 'arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950'
                         : 'arcade-btn bg-rose-500 hover:bg-rose-400 text-white'
@@ -879,17 +869,15 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         </div>
       )}
 
-      {/* Kartu Pertanyaan */}
+      {/* Open Question Stage (Zero Outer Enclosing Box) */}
       <motion.div
         key={questionIndex}
         initial={{ opacity: 0, y: 8, scale: 0.99 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-        className={`relative bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] rounded-2xl shadow-lg dark:shadow-2xl overflow-hidden ${
-          compactMode ? 'p-4' : 'p-4 sm:p-6'
-        } ${
+        className={`relative pt-1 ${
           gamificationEnabled && tornadoCountdown > 0
-            ? 'tornado-storm-active border-fuchsia-400/70'
+            ? 'tornado-storm-active'
             : ''
         }`}
       >
@@ -897,11 +885,11 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           (doubleScoreActive || immuneQuestionsRemaining > 0) && (
             <div
               data-testid="active-buffs-banner"
-              className="mb-3 flex flex-wrap items-center gap-2"
+              className="mb-3 flex flex-wrap items-center gap-3"
             >
               {doubleScoreActive && (
-                <div className="inline-flex items-center gap-1.5 rounded-xl bg-amber-100 dark:bg-amber-400/15 border border-amber-300 dark:border-amber-400/50 px-3 py-1 text-xs font-extrabold text-amber-800 dark:text-amber-200">
-                  <Zap className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300 shrink-0" />
+                <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-700 dark:text-amber-300">
+                  <Zap className="w-3.5 h-3.5 shrink-0" />
                   <span>
                     {gameplayMode === 'voyage'
                       ? 'Layar Emas 2x Aktif — Poin digandakan!'
@@ -910,8 +898,8 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                 </div>
               )}
               {immuneQuestionsRemaining > 0 && (
-                <div className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-400/15 border border-emerald-300 dark:border-emerald-400/50 px-3 py-1 text-xs font-extrabold text-emerald-800 dark:text-emerald-200">
-                  <Shield className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-300 shrink-0" />
+                <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+                  <Shield className="w-3.5 h-3.5 shrink-0" />
                   <span>
                     {gameplayMode === 'voyage'
                       ? `Lambung Baja Aktif (${immuneQuestionsRemaining} soal)`
@@ -925,7 +913,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         {gamificationEnabled && tornadoCountdown > 0 && (
           <div
             role="alert"
-            className="mb-3 rounded-xl bg-fuchsia-100 dark:bg-fuchsia-500/15 border border-fuchsia-300 dark:border-fuchsia-400/45 px-4 py-2 flex items-center justify-between gap-2 text-xs text-fuchsia-900 dark:text-fuchsia-200"
+            className="mb-3 rounded-xl bg-fuchsia-500/10 px-4 py-2 flex items-center justify-between gap-2 text-xs text-fuchsia-800 dark:text-fuchsia-200"
           >
             <div className="flex items-center gap-2 font-bold min-w-0">
               <Tornado className="w-4 h-4 text-fuchsia-600 dark:text-fuchsia-300 shrink-0 animate-spin" />
@@ -942,9 +930,9 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         {gamificationEnabled && isFrozen && (
           <div
             role="alert"
-            className="absolute inset-0 z-30 bg-sky-900/95 dark:bg-sky-950/95 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 border border-sky-400/40 rounded-2xl"
+            className="absolute inset-0 z-30 bg-sky-900/95 dark:bg-sky-950/95 backdrop-blur-md flex flex-col items-center justify-center text-center p-6 rounded-3xl"
           >
-            <div className="w-14 h-14 rounded-2xl bg-sky-400/20 text-sky-300 flex items-center justify-center mb-3 animate-bounce">
+            <div className="w-14 h-14 rounded-full bg-sky-400/20 text-sky-300 flex items-center justify-center mb-3 animate-bounce">
               {gameplayMode === 'voyage' ? (
                 <Anchor className="w-8 h-8" />
               ) : (
@@ -959,27 +947,27 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             <p className="text-xs sm:text-sm text-sky-100/90 max-w-sm mb-3">
               {freezeAttackerName || 'Pemain lain'} mengirim serangan es! Timer dijeda sementara hingga es mencair.
             </p>
-            <div className="bg-sky-300 text-slate-950 font-extrabold px-4 py-1.5 rounded-lg text-xs sm:text-sm font-mono-num">
+            <div className="bg-sky-300 text-slate-950 font-extrabold px-4 py-1.5 rounded-full text-xs sm:text-sm font-mono-num">
               Mencair dalam {Math.max(0, freezeCountdown)} detik...
             </div>
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5 text-xs text-slate-500 dark:text-slate-400">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center gap-2.5">
             <span className="sm:hidden font-semibold">{typeLabelMap[question.type]}</span>
             {isBlitz && (
               <span
                 data-testid="blitz-round-banner"
-                className="inline-flex items-center gap-1 rounded-lg bg-sky-100 dark:bg-sky-500/20 border border-sky-300 dark:border-sky-400/50 px-2.5 py-0.5 text-[11px] font-extrabold text-sky-800 dark:text-sky-200"
+                className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-3 py-0.5 text-[11px] font-extrabold text-sky-700 dark:text-sky-300"
               >
-                <Zap className="w-3.5 h-3.5 text-sky-600 dark:text-sky-300" />
+                <Zap className="w-3.5 h-3.5" />
                 RONDE BLITZ · POIN 2X · WAKTU KILAT
               </span>
             )}
             {isWagerRound && wagerLockedAmount !== null && (
-              <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 dark:bg-amber-400/20 border border-amber-300 dark:border-amber-400/50 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800 dark:text-amber-200 font-mono-num">
-                <Coins className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
+              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-amber-700 dark:text-amber-300 font-mono-num">
+                <Coins className="w-3.5 h-3.5" />
                 Taruhan Terkunci: {wagerLockedAmount} poin
               </span>
             )}
@@ -1001,9 +989,9 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                 playPopClickFx();
                 onUseHint();
               }}
-              className="arcade-btn min-h-[34px] px-3 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border border-amber-300 dark:border-amber-400/45 text-xs font-bold text-amber-800 dark:text-amber-200 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="min-h-[34px] px-3.5 py-1 rounded-full bg-amber-400/15 hover:bg-amber-400/25 text-xs font-bold text-amber-700 dark:text-amber-300 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
-              <Lightbulb className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
+              <Lightbulb className="w-3.5 h-3.5" />
               <span>
                 {revealedHint
                   ? 'Petunjuk Dibuka'
@@ -1013,14 +1001,14 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           )}
         </div>
 
-        {/* Kartu Pilihan Taruhan Poin */}
+        {/* Pilihan Taruhan Poin */}
         {awaitingWagerPick && onSelectWager && (
           <div
             data-testid="wager-picker-card"
-            className="mb-4 rounded-2xl border-2 border-amber-400 dark:border-amber-400/60 bg-amber-50/70 dark:bg-gradient-to-br dark:from-amber-500/15 dark:via-[#131A3A] dark:to-[#0E1430] p-4 space-y-3"
+            className="mb-5 py-4 border-t border-b border-amber-300/60 dark:border-amber-400/30 space-y-3"
           >
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-400/20 border border-amber-300 dark:border-amber-400/50 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-full bg-amber-400/20 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
                 <Coins className="w-5 h-5" />
               </div>
               <div>
@@ -1038,7 +1026,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                   key={opt.pct}
                   type="button"
                   onClick={() => onSelectWager(opt.amount)}
-                  className="arcade-btn min-h-[48px] rounded-xl bg-white hover:bg-amber-100/80 dark:bg-[#0E1430] dark:hover:bg-amber-400/15 border border-slate-200 dark:border-[#253059] hover:border-amber-400 px-3 py-2 text-center cursor-pointer"
+                  className="glass-tile min-h-[52px] rounded-2xl px-3 py-2 text-center cursor-pointer"
                 >
                   <div className="text-xs font-bold text-slate-700 dark:text-slate-200">{opt.label}</div>
                   <div className="text-sm font-mono-num font-extrabold text-amber-700 dark:text-amber-300 mt-0.5">
@@ -1050,11 +1038,12 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           </div>
         )}
 
+        {/* Open Question Typography Directly on Canvas */}
         <h2
-          className={`font-display font-bold leading-snug text-slate-900 dark:text-white ${
+          className={`font-display font-extrabold leading-snug text-slate-900 dark:text-white tracking-tight ${
             compactMode
-              ? 'text-base sm:text-xl mb-3'
-              : 'text-lg sm:text-2xl mb-4'
+              ? 'text-lg sm:text-2xl mb-4'
+              : 'text-xl sm:text-3xl mb-5'
           } ${awaitingWagerPick ? 'blur-sm select-none pointer-events-none opacity-45' : ''}`}
         >
           {question.question}
@@ -1063,7 +1052,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         {revealedHint && !awaitingWagerPick && (
           <div
             data-testid="revealed-hint-box"
-            className="mb-3.5 rounded-xl bg-amber-50 dark:bg-amber-400/10 border border-amber-300 dark:border-amber-400/45 px-4 py-2.5 flex items-start gap-2.5 text-xs sm:text-sm text-amber-900 dark:text-amber-100"
+            className="mb-4 rounded-xl bg-amber-400/10 px-4 py-2.5 flex items-start gap-2.5 text-xs sm:text-sm text-amber-900 dark:text-amber-100"
           >
             <Lightbulb className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
             <span>{revealedHint}</span>
@@ -1071,7 +1060,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         )}
 
         {safeImgUrl && !awaitingWagerPick && (
-          <div className="mb-4">
+          <div className="mb-5">
             {!imgError ? (
               <button
                 type="button"
@@ -1080,21 +1069,21 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                   setImageZoomOpen(true);
                 }}
                 aria-label="Perbesar ilustrasi soal"
-                className="group relative w-full rounded-xl overflow-hidden border border-slate-200 dark:border-[#253059] hover:border-emerald-500/60 dark:hover:border-sky-400/60 bg-slate-50 dark:bg-[#0E1430] max-h-52 flex items-center justify-center cursor-zoom-in transition"
+                className="group relative w-full rounded-2xl overflow-hidden bg-slate-900/[0.025] dark:bg-white/[0.03] max-h-52 flex items-center justify-center cursor-zoom-in transition"
               >
                 <img
                   src={safeImgUrl}
                   alt={`Ilustrasi soal ${questionIndex + 1}`}
                   referrerPolicy="no-referrer"
                   onError={() => setImgError(true)}
-                  className="max-h-52 w-auto object-contain mx-auto"
+                  className="max-h-52 w-auto object-contain mx-auto rounded-2xl"
                 />
-                <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg bg-white/90 dark:bg-slate-950/85 border border-slate-200 dark:border-slate-700/80 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-white/90 dark:bg-slate-950/85 px-3 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 shadow-sm">
                   <ZoomIn className="w-3.5 h-3.5" /> Perbesar
                 </span>
               </button>
             ) : (
-              <div className="rounded-xl border border-dashed border-slate-300 dark:border-[#253059] bg-slate-50 dark:bg-[#0E1430] p-4 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <div className="rounded-2xl bg-slate-900/[0.025] dark:bg-white/[0.03] p-4 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <ImageOff className="w-4 h-4 text-slate-400" />
                 <span>Gambar soal gagal dimuat dari tautan eksternal.</span>
               </div>
@@ -1102,13 +1091,13 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           </div>
         )}
 
-        {/* Opsi Jawaban */}
+        {/* Opsi Jawaban (Floating Glass Tiles) */}
         {!awaitingWagerPick && (
           <div className={glitchShake ? 'glitch-active' : ''}>
             {(question.type === 'MC' || question.type === 'TF') && (
               <div
                 data-testid="options-grid-2x2"
-                className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3.5"
               >
                 {optionOrder.map((origIdx, dispIdx) => {
                   const optText = question.options?.[origIdx] ?? '';
@@ -1118,26 +1107,26 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                   const isSelectedChoice = origIdx === selectedSingleIndex;
 
                   let btnClass =
-                    'arcade-btn bg-slate-50 hover:bg-emerald-50/80 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border-slate-200 hover:border-emerald-500/60 dark:border-[#253059] dark:hover:border-sky-400/60 text-slate-900 dark:text-slate-100';
+                    'glass-tile text-slate-900 dark:text-slate-100';
                   let badgeClass =
-                    'bg-white dark:bg-[#131A3A] text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-[#253059]';
+                    'bg-slate-900/[0.06] dark:bg-white/[0.08] text-slate-700 dark:text-slate-200';
 
                   if (feedback) {
                     if (isCorrectChoice) {
                       btnClass =
-                        'bg-emerald-500 border-emerald-400 text-white dark:text-slate-950 font-extrabold';
+                        'bg-gradient-to-r from-emerald-500 to-teal-500 border border-emerald-400 text-slate-950 font-extrabold shadow-lg';
                       badgeClass =
-                        'bg-white/25 dark:bg-slate-950/20 text-white dark:text-slate-950 border border-transparent';
+                        'bg-slate-950/15 text-slate-950';
                     } else if (isSelectedChoice && !feedback.isCorrect) {
-                      btnClass = 'bg-rose-600 border-rose-500 text-white';
-                      badgeClass = 'bg-white/20 text-white border border-transparent';
+                      btnClass = 'bg-rose-600 border border-rose-500 text-white shadow-lg';
+                      badgeClass = 'bg-white/20 text-white';
                     } else {
                       btnClass =
-                        'bg-slate-50 dark:bg-[#0E1430] border-slate-200 dark:border-[#253059] text-slate-400 opacity-45';
+                        'bg-slate-900/[0.02] dark:bg-white/[0.02] text-slate-400 opacity-40';
                     }
                   } else if (isEliminated) {
                     btnClass =
-                      'bg-slate-50 dark:bg-[#0E1430] border-slate-200 dark:border-[#253059] text-slate-400 opacity-30 line-through';
+                      'bg-slate-900/[0.02] dark:bg-white/[0.02] text-slate-400 opacity-25 line-through';
                   }
 
                   return (
@@ -1146,10 +1135,10 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                       type="button"
                       disabled={isLocked}
                       onClick={() => onSelectSingle(origIdx)}
-                      className={`w-full text-left px-4 py-3.5 rounded-xl border font-semibold text-sm sm:text-base flex items-center gap-3 min-h-[56px] cursor-pointer disabled:cursor-default ${btnClass}`}
+                      className={`w-full text-left px-4 py-4 rounded-2xl font-semibold text-sm sm:text-base flex items-center gap-3.5 min-h-[62px] cursor-pointer disabled:cursor-default ${btnClass}`}
                     >
                       <span
-                        className={`w-8 h-8 rounded-lg flex items-center justify-center font-mono-num font-extrabold text-xs shrink-0 ${badgeClass}`}
+                        className={`w-9 h-9 rounded-full flex items-center justify-center font-mono-num font-extrabold text-xs shrink-0 ${badgeClass}`}
                       >
                         {letters[dispIdx]}
                       </span>
@@ -1163,7 +1152,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             {question.type === 'MS' && (
               <div
                 data-testid="options-grid-2x2"
-                className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3.5"
               >
                 {optionOrder.map((origIdx, dispIdx) => {
                   const optText = question.options?.[origIdx] ?? '';
@@ -1173,23 +1162,23 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                   const isLocked = Boolean(feedback) || isFrozen || isEliminated;
 
                   let btnClass =
-                    'arcade-btn bg-slate-50 hover:bg-emerald-50/70 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border-slate-200 dark:border-[#253059] text-slate-900 dark:text-slate-100';
+                    'glass-tile text-slate-900 dark:text-slate-100';
                   if (feedback) {
                     if (isCorrectChoice) {
                       btnClass =
-                        'bg-emerald-500 border-emerald-400 text-white dark:text-slate-950 font-extrabold';
+                        'bg-gradient-to-r from-emerald-500 to-teal-500 border border-emerald-400 text-slate-950 font-extrabold shadow-lg';
                     } else if (isSelected) {
-                      btnClass = 'bg-rose-600 border-rose-500 text-white';
+                      btnClass = 'bg-rose-600 border border-rose-500 text-white shadow-lg';
                     } else {
                       btnClass =
-                        'bg-slate-50 dark:bg-[#0E1430] border-slate-200 dark:border-[#253059] text-slate-400 opacity-45';
+                        'bg-slate-900/[0.02] dark:bg-white/[0.02] text-slate-400 opacity-40';
                     }
                   } else if (isEliminated) {
                     btnClass =
-                      'bg-slate-50 dark:bg-[#0E1430] border-slate-200 dark:border-[#253059] text-slate-400 opacity-30 line-through';
+                      'bg-slate-900/[0.02] dark:bg-white/[0.02] text-slate-400 opacity-25 line-through';
                   } else if (isSelected) {
                     btnClass =
-                      'arcade-btn bg-amber-50 dark:bg-amber-400/15 border-amber-500 dark:border-amber-400 text-slate-900 dark:text-white';
+                      'bg-amber-400/15 border border-amber-400 text-slate-900 dark:text-white ring-1 ring-amber-400/50';
                   }
 
                   return (
@@ -1202,19 +1191,19 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                         onToggleMultiple(origIdx);
                       }}
                       aria-pressed={isSelected}
-                      className={`w-full text-left p-3.5 rounded-xl border font-semibold text-sm sm:text-base flex items-center justify-between gap-3 min-h-[56px] cursor-pointer disabled:cursor-default ${btnClass}`}
+                      className={`w-full text-left p-4 rounded-2xl font-semibold text-sm sm:text-base flex items-center justify-between gap-3 min-h-[62px] cursor-pointer disabled:cursor-default ${btnClass}`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-7 h-7 rounded-lg bg-white dark:bg-[#131A3A] text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-[#253059] flex items-center justify-center font-mono-num font-extrabold text-xs shrink-0">
+                        <span className="w-8 h-8 rounded-full bg-slate-900/[0.06] dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 flex items-center justify-center font-mono-num font-extrabold text-xs shrink-0">
                           {letters[dispIdx]}
                         </span>
                         <span className="leading-snug">{optText}</span>
                       </div>
                       <span
-                        className={`w-6 h-6 rounded border flex items-center justify-center shrink-0 ${
+                        className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
                           isSelected
-                            ? 'bg-amber-400 border-amber-500 text-slate-950'
-                            : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-transparent'
+                            ? 'bg-amber-400 text-slate-950'
+                            : 'border border-slate-300 dark:border-white/25 bg-transparent'
                         }`}
                       >
                         {isSelected && <Check className="w-4 h-4 stroke-[3]" />}
@@ -1242,7 +1231,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                   }}
                   placeholder="Ketik jawabanmu di sini..."
                   autoComplete="off"
-                  className="w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white font-bold text-base sm:text-lg placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:focus:ring-amber-400 disabled:opacity-60"
+                  className="w-full px-4 py-4 rounded-2xl bg-slate-900/[0.03] dark:bg-white/[0.04] border-b-2 border-slate-300 dark:border-white/20 focus:border-emerald-500 dark:focus:border-emerald-400 text-slate-900 dark:text-white font-bold text-base sm:text-xl placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none disabled:opacity-60 transition-colors"
                 />
               </div>
             )}
@@ -1252,58 +1241,60 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                 <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
                   Susun item dari urutan pertama (#1) hingga terakhir menggunakan tombol panah naik/turun.
                 </p>
-                {orderSelection.map((origIdx, pos) => {
-                  const label = question.orderItems?.[origIdx] ?? '';
-                  const isExactPos = Boolean(feedback) && origIdx === pos;
-                  const rowClass = feedback
-                    ? isExactPos
-                      ? 'bg-emerald-50 dark:bg-emerald-500/20 border-emerald-400 text-emerald-900 dark:text-emerald-100'
-                      : 'bg-rose-50 dark:bg-rose-500/15 border-rose-400/60 text-rose-900 dark:text-rose-100'
-                    : 'bg-slate-50 dark:bg-[#0E1430] border-slate-200 dark:border-[#253059] text-slate-900 dark:text-slate-100';
+                <div className="divide-y divide-slate-200/60 dark:divide-white/[0.07]">
+                  {orderSelection.map((origIdx, pos) => {
+                    const label = question.orderItems?.[origIdx] ?? '';
+                    const isExactPos = Boolean(feedback) && origIdx === pos;
+                    const rowClass = feedback
+                      ? isExactPos
+                        ? 'bg-emerald-500/15 text-emerald-900 dark:text-emerald-100 rounded-xl px-3'
+                        : 'bg-rose-500/15 text-rose-900 dark:text-rose-100 rounded-xl px-3'
+                      : 'text-slate-900 dark:text-slate-100';
 
-                  return (
-                    <div
-                      key={`${questionIndex}-ord-${origIdx}`}
-                      className={`rounded-xl border p-3 sm:p-3.5 flex items-center justify-between gap-3 ${rowClass}`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-8 h-8 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] font-mono-num font-extrabold text-xs text-emerald-700 dark:text-amber-300 flex items-center justify-center shrink-0">
-                          #{pos + 1}
-                        </span>
-                        <span className="font-semibold text-sm sm:text-base">{label}</span>
-                      </div>
-
-                      {!feedback && (
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            disabled={isFrozen || pos === 0}
-                            aria-label={`Naikkan ${label}`}
-                            onClick={() => {
-                              playPopClickFx();
-                              onMoveOrderItem(pos, pos - 1);
-                            }}
-                            className="arcade-btn min-w-[40px] min-h-[40px] rounded-lg bg-white hover:bg-slate-100 dark:bg-[#131A3A] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                          >
-                            <ArrowUp className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isFrozen || pos === orderSelection.length - 1}
-                            aria-label={`Turunkan ${label}`}
-                            onClick={() => {
-                              playPopClickFx();
-                              onMoveOrderItem(pos, pos + 1);
-                            }}
-                            className="arcade-btn min-w-[40px] min-h-[40px] rounded-lg bg-white hover:bg-slate-100 dark:bg-[#131A3A] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                          >
-                            <ArrowDown className="w-4 h-4" />
-                          </button>
+                    return (
+                      <div
+                        key={`${questionIndex}-ord-${origIdx}`}
+                        className={`py-3 flex items-center justify-between gap-3 ${rowClass}`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="w-8 h-8 rounded-full bg-slate-900/[0.05] dark:bg-white/[0.08] font-mono-num font-extrabold text-xs text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                            #{pos + 1}
+                          </span>
+                          <span className="font-semibold text-sm sm:text-base">{label}</span>
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
+
+                        {!feedback && (
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              disabled={isFrozen || pos === 0}
+                              aria-label={`Naikkan ${label}`}
+                              onClick={() => {
+                                playPopClickFx();
+                                onMoveOrderItem(pos, pos - 1);
+                              }}
+                              className="min-w-[38px] min-h-[38px] rounded-full bg-slate-900/[0.04] hover:bg-emerald-50 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                            >
+                              <ArrowUp className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isFrozen || pos === orderSelection.length - 1}
+                              aria-label={`Turunkan ${label}`}
+                              onClick={() => {
+                                playPopClickFx();
+                                onMoveOrderItem(pos, pos + 1);
+                              }}
+                              className="min-w-[38px] min-h-[38px] rounded-full bg-slate-900/[0.04] hover:bg-emerald-50 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                            >
+                              <ArrowDown className="w-4 h-4" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
@@ -1312,8 +1303,8 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Ketuk kartu kiri lalu ketuk kartu kanan pasangannya. Ketuk kartu kiri yang sudah berpasangan untuk mengganti.
                 </p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div className="space-y-2">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  <div className="space-y-2.5">
                     {(question.matchPairs || []).map((pair, leftIdx) => {
                       const matchedRightIdx = matchSelection[leftIdx];
                       const hasMatch = typeof matchedRightIdx === 'number' && matchedRightIdx >= 0;
@@ -1323,16 +1314,15 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                         hasMatch &&
                         matchedRightIdx === leftIdx;
 
-                      let cardCls =
-                        'arcade-btn bg-slate-50 hover:bg-slate-100 dark:bg-[#0E1430] dark:hover:bg-[#19234D] border-slate-200 dark:border-[#253059] text-slate-900 dark:text-slate-100';
+                      let cardCls = 'glass-tile text-slate-900 dark:text-slate-100';
                       if (feedback) {
                         cardCls = isCorrectPair
-                          ? 'bg-emerald-50 dark:bg-emerald-500/20 border-emerald-400 text-emerald-900 dark:text-emerald-100'
-                          : 'bg-rose-50 dark:bg-rose-500/15 border-rose-400/60 text-rose-900 dark:text-rose-100';
+                          ? 'bg-emerald-500/15 border border-emerald-400 text-emerald-900 dark:text-emerald-100'
+                          : 'bg-rose-500/15 border border-rose-400/60 text-rose-900 dark:text-rose-100';
                       } else if (isFocused) {
-                        cardCls = 'arcade-btn bg-sky-50 dark:bg-sky-500/20 border-sky-500 dark:border-sky-400 text-slate-900 dark:text-white';
+                        cardCls = 'bg-sky-500/15 border border-sky-400 text-slate-900 dark:text-white';
                       } else if (hasMatch) {
-                        cardCls = 'arcade-btn bg-amber-50 dark:bg-amber-400/15 border-amber-400 text-slate-900 dark:text-white';
+                        cardCls = 'bg-amber-400/15 border border-amber-400 text-slate-900 dark:text-white';
                       }
 
                       return (
@@ -1344,16 +1334,16 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                             playPopClickFx();
                             setSelectedMatchLeft((prev) => (prev === leftIdx ? null : leftIdx));
                           }}
-                          className={`w-full text-left p-3 rounded-xl border font-semibold text-sm flex items-center justify-between gap-2.5 min-h-[50px] cursor-pointer disabled:cursor-default ${cardCls}`}
+                          className={`w-full text-left p-3.5 rounded-2xl font-semibold text-sm flex items-center justify-between gap-2.5 min-h-[52px] cursor-pointer disabled:cursor-default ${cardCls}`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="w-7 h-7 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] font-mono-num font-extrabold text-xs text-emerald-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                            <span className="w-7 h-7 rounded-full bg-slate-900/[0.06] dark:bg-white/[0.08] font-mono-num font-extrabold text-xs text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
                               {leftIdx + 1}
                             </span>
                             <span className="truncate">{pair.left}</span>
                           </div>
                           {hasMatch && (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] px-2 py-0.5 text-[11px] text-amber-700 dark:text-amber-200 max-w-[130px] truncate shrink-0">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-white/80 dark:bg-white/10 px-2.5 py-0.5 text-[11px] text-amber-700 dark:text-amber-200 max-w-[130px] truncate shrink-0">
                               <Link2 className="w-3 h-3 shrink-0" />
                               {question.matchPairs?.[matchedRightIdx]?.right}
                             </span>
@@ -1363,7 +1353,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                     })}
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     {matchRightOrder.map((rightOrigIdx) => {
                       const rightText = question.matchPairs?.[rightOrigIdx]?.right ?? '';
                       const pairedLeftIdx = matchSelection.findIndex((r) => r === rightOrigIdx);
@@ -1384,16 +1374,16 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                               setSelectedMatchLeft(nextUnpaired >= 0 ? nextUnpaired : null);
                             }
                           }}
-                          className={`w-full text-left p-3 rounded-xl border font-semibold text-sm flex items-center justify-between gap-2.5 min-h-[50px] cursor-pointer disabled:cursor-default ${
+                          className={`w-full text-left p-3.5 rounded-2xl font-semibold text-sm flex items-center justify-between gap-2.5 min-h-[52px] cursor-pointer disabled:cursor-default ${
                             isPaired
-                              ? 'bg-amber-50 dark:bg-amber-400/15 border-amber-400 text-amber-900 dark:text-amber-100'
+                              ? 'bg-amber-400/15 border border-amber-400 text-amber-900 dark:text-amber-100'
                               : selectedMatchLeft !== null
-                                ? 'arcade-btn bg-slate-50 hover:bg-sky-50 dark:bg-[#0E1430] dark:hover:bg-sky-500/15 border-sky-400 text-slate-900 dark:text-white'
-                                : 'bg-slate-50 dark:bg-[#0E1430] border-slate-200 dark:border-[#253059] text-slate-700 dark:text-slate-300'
+                                ? 'glass-tile border-sky-400/60 text-slate-900 dark:text-white'
+                                : 'glass-tile text-slate-700 dark:text-slate-300'
                           }`}
                         >
                           <span>{rightText}</span>
-                          <span className="font-mono-num text-xs font-extrabold px-2 py-0.5 rounded bg-white dark:bg-[#131A3A] border border-slate-200 dark:border-[#253059] text-sky-700 dark:text-sky-300 shrink-0">
+                          <span className="font-mono-num text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-white/80 dark:bg-white/10 text-sky-700 dark:text-sky-300 shrink-0">
                             {isPaired ? `[${pairedLeftIdx + 1}]` : 'Pilih'}
                           </span>
                         </button>
@@ -1413,7 +1403,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             question.type === 'TEXT' ||
             question.type === 'ORDER' ||
             question.type === 'MATCH') && (
-            <div className="mt-4">
+            <div className="mt-5">
               <button
                 type="button"
                 data-testid="submit-complex-btn"
@@ -1429,7 +1419,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                           matchSelection.some((v) => v < 0))
                 }
                 onClick={onSubmitComplex}
-                className="arcade-btn-amber w-full bg-amber-400 hover:bg-amber-300 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 text-slate-950 font-extrabold py-3 rounded-xl cursor-pointer disabled:cursor-not-allowed"
+                className="arcade-btn w-full bg-gradient-to-r from-lime-400 via-emerald-400 to-teal-400 hover:from-lime-300 hover:via-emerald-300 hover:to-teal-300 disabled:from-slate-200 disabled:to-slate-200 dark:disabled:from-white/10 dark:disabled:to-white/10 disabled:text-slate-400 dark:disabled:text-slate-500 text-slate-950 font-extrabold py-3.5 rounded-full cursor-pointer disabled:cursor-not-allowed"
               >
                 Kirim Jawaban
               </button>
@@ -1440,7 +1430,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         {hostPaced && feedback && syncPhase === 'question' && (
           <div
             data-testid="host-paced-waiting-card"
-            className="mt-4 rounded-xl bg-sky-50 dark:bg-sky-500/15 border border-sky-300 dark:border-sky-400/50 p-4 flex items-center gap-3 text-xs sm:text-sm text-sky-900 dark:text-sky-100"
+            className="mt-5 py-4 border-t border-b border-sky-300/60 dark:border-sky-400/30 flex items-center gap-3 text-xs sm:text-sm text-sky-900 dark:text-sky-100"
           >
             <Hourglass className="w-5 h-5 text-sky-600 dark:text-sky-300 shrink-0" />
             <div>
@@ -1469,33 +1459,27 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
               aria-modal="true"
               aria-labelledby="feedback-popup-title"
               data-testid="feedback-popup"
-              className="fixed inset-0 z-40 bg-slate-900/55 dark:bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"
+              className="fixed inset-0 z-40 bg-slate-900/45 dark:bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4"
             >
               <motion.div
                 initial={{ opacity: 0, scale: 0.94, y: 10 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.96, y: 6 }}
                 transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                className={`w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white dark:bg-[#131A3A] rounded-2xl border shadow-2xl ${
+                className={`w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white/95 dark:bg-[#0D132E]/95 rounded-3xl border shadow-2xl backdrop-blur-xl ${
                   feedback.isCorrect
-                    ? 'border-emerald-400/70'
-                    : 'border-rose-400/70'
+                    ? 'border-emerald-400/60'
+                    : 'border-rose-400/60'
                 }`}
               >
-                <div
-                  className={`p-5 sm:p-6 ${
-                    feedback.isCorrect
-                      ? 'bg-emerald-50/70 dark:bg-emerald-500/10'
-                      : 'bg-rose-50/70 dark:bg-rose-500/10'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-3 mb-2.5">
+                <div className="p-6 sm:p-7">
+                  <div className="flex items-center justify-between gap-3 mb-3">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div
-                        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
                           feedback.isCorrect
-                            ? 'bg-emerald-600 dark:bg-emerald-400 text-white dark:text-slate-950'
-                            : 'bg-rose-600 dark:bg-rose-500 text-white'
+                            ? 'bg-emerald-500 text-slate-950'
+                            : 'bg-rose-600 text-white'
                         }`}
                       >
                         {feedback.isCorrect ? (
@@ -1508,8 +1492,8 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                         id="feedback-popup-title"
                         className={`font-display font-extrabold text-sm sm:text-base ${
                           feedback.isCorrect
-                            ? 'text-emerald-800 dark:text-emerald-300'
-                            : 'text-rose-800 dark:text-rose-300'
+                            ? 'text-emerald-700 dark:text-emerald-300'
+                            : 'text-rose-700 dark:text-rose-300'
                         }`}
                       >
                         {feedback.isCorrect
@@ -1523,12 +1507,12 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                       {feedback.isCorrect && feedback.speedBadge && (
                         <span
                           data-testid="feedback-speed-badge"
-                          className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-extrabold border ${
+                          className={`inline-flex items-center gap-1 text-[11px] font-extrabold ${
                             feedback.speedBadge.tier === 'lightning'
-                              ? 'bg-amber-100 dark:bg-amber-400/20 border-amber-300 dark:border-amber-400/50 text-amber-800 dark:text-amber-200'
+                              ? 'text-amber-700 dark:text-amber-300'
                               : feedback.speedBadge.tier === 'fast'
-                                ? 'bg-sky-100 dark:bg-sky-400/20 border-sky-300 dark:border-sky-400/45 text-sky-800 dark:text-sky-200'
-                                : 'bg-emerald-100 dark:bg-emerald-400/15 border-emerald-300 dark:border-emerald-400/40 text-emerald-800 dark:text-emerald-200'
+                                ? 'text-sky-700 dark:text-sky-300'
+                                : 'text-emerald-700 dark:text-emerald-300'
                           }`}
                         >
                           <Zap className="w-3 h-3" />
@@ -1549,33 +1533,33 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                     <div className="mb-3 flex flex-wrap gap-2 text-xs font-bold">
                       {typeof feedback.wagerDelta === 'number' && feedback.wagerDelta !== 0 && (
                         <span
-                          className={`rounded-lg px-2.5 py-1 border font-mono-num ${
+                          className={`rounded-full px-3 py-1 font-mono-num ${
                             feedback.wagerDelta > 0
-                              ? 'bg-emerald-100 dark:bg-emerald-500/20 border-emerald-300 dark:border-emerald-400/50 text-emerald-800 dark:text-emerald-200'
-                              : 'bg-rose-100 dark:bg-rose-500/20 border-rose-300 dark:border-rose-400/50 text-rose-800 dark:text-rose-200'
+                              ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
+                              : 'bg-rose-500/15 text-rose-800 dark:text-rose-200'
                           }`}
                         >
                           Taruhan: {feedback.wagerDelta > 0 ? `+${feedback.wagerDelta}` : feedback.wagerDelta} poin
                         </span>
                       )}
                       {feedback.bossDamageDealt && feedback.bossDamageDealt > 0 && (
-                        <span className="rounded-lg px-2.5 py-1 border bg-rose-100 dark:bg-rose-500/20 border-rose-300 dark:border-rose-400/50 text-rose-800 dark:text-rose-200 font-mono-num">
+                        <span className="rounded-full px-3 py-1 bg-rose-500/15 text-rose-800 dark:text-rose-200 font-mono-num">
                           Damage Bos: -{feedback.bossDamageDealt} HP
                           {feedback.bossIsCrit ? ' (CRIT!)' : ''}
                         </span>
                       )}
                       {feedback.lostLife && (
-                        <span className="rounded-lg px-2.5 py-1 border bg-rose-100 dark:bg-rose-500/20 border-rose-300 dark:border-rose-400/50 text-rose-800 dark:text-rose-200">
+                        <span className="rounded-full px-3 py-1 bg-rose-500/15 text-rose-800 dark:text-rose-200">
                           -1 Nyawa Hati
                         </span>
                       )}
                       {feedback.shieldedLife && (
-                        <span className="rounded-lg px-2.5 py-1 border bg-emerald-100 dark:bg-emerald-500/20 border-emerald-300 dark:border-emerald-400/50 text-emerald-800 dark:text-emerald-200">
+                        <span className="rounded-full px-3 py-1 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200">
                           Perisai Menjaga Nyawamu!
                         </span>
                       )}
                       {feedback.healedLife && (
-                        <span className="rounded-lg px-2.5 py-1 border bg-emerald-100 dark:bg-emerald-500/20 border-emerald-300 dark:border-emerald-400/50 text-emerald-800 dark:text-emerald-200">
+                        <span className="rounded-full px-3 py-1 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200">
                           Kombo 4x! +1 Nyawa Hati Pulih
                         </span>
                       )}
@@ -1587,7 +1571,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                   </p>
 
                   {hostPaced ? (
-                    <div className="mt-5 rounded-xl bg-slate-100 dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] py-3 px-4 text-center text-xs font-bold text-sky-700 dark:text-sky-300">
+                    <div className="mt-5 pt-4 border-t border-slate-200/70 dark:border-white/[0.08] text-center text-xs font-bold text-sky-700 dark:text-sky-300">
                       Menunggu Host melanjutkan ke soal berikutnya...
                     </div>
                   ) : (
@@ -1597,7 +1581,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                         playPopClickFx();
                         onNextQuestion();
                       }}
-                      className="arcade-btn mt-5 w-full bg-emerald-600 hover:bg-emerald-700 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-950 font-extrabold text-sm sm:text-base py-3 rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
+                      className="arcade-btn mt-5 w-full bg-gradient-to-r from-lime-400 via-emerald-400 to-teal-400 hover:from-lime-300 hover:via-emerald-300 hover:to-teal-300 text-slate-950 font-extrabold text-sm sm:text-base py-3.5 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <span>
                         {willDockAfterThis && voyageProgress?.dockedIsland
@@ -1627,13 +1611,13 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             aria-modal="true"
             aria-label={`Ilustrasi soal ${questionIndex + 1} diperbesar`}
             onClick={() => setImageZoomOpen(false)}
-            className="fixed inset-0 z-50 bg-slate-900/80 dark:bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-slate-900/80 dark:bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative max-w-4xl w-full bg-white dark:bg-[#0E1430] border border-slate-200 dark:border-[#253059] rounded-2xl p-3 sm:p-4 shadow-2xl"
+              className="relative max-w-4xl w-full bg-white/95 dark:bg-[#0D132E]/95 border border-slate-200/70 dark:border-white/10 rounded-3xl p-4 sm:p-5 shadow-2xl"
             >
-              <div className="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-200 dark:border-[#253059]">
+              <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200/70 dark:border-white/[0.08]">
                 <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
                   Ilustrasi Soal {questionIndex + 1} · {question.category}
                 </span>
@@ -1641,7 +1625,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                   type="button"
                   onClick={() => setImageZoomOpen(false)}
                   aria-label="Tutup pratinjau gambar"
-                  className="inline-flex items-center gap-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-[#131A3A] dark:hover:bg-[#19234D] border border-slate-200 dark:border-[#253059] px-2.5 py-1 text-xs font-bold text-slate-800 dark:text-white cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full bg-slate-900/[0.05] hover:bg-slate-900/[0.1] dark:bg-white/10 dark:hover:bg-white/20 px-3 py-1 text-xs font-bold text-slate-800 dark:text-white cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" /> Tutup
                 </button>
@@ -1651,7 +1635,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                   src={safeImgUrl}
                   alt={`Ilustrasi soal ${questionIndex + 1} ukuran penuh`}
                   referrerPolicy="no-referrer"
-                  className="max-h-[74vh] w-auto object-contain rounded-lg"
+                  className="max-h-[74vh] w-auto object-contain rounded-xl"
                 />
               </div>
             </div>
