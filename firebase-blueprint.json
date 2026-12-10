@@ -357,7 +357,8 @@
         "syncQuestionIndex": { "type": "number" },
         "syncPhase": { "type": "string", "enum": ["question", "reveal"] },
         "syncQuestionStartedAt": { "type": "number" },
-        "syncQuestionEndsAt": { "type": "number" }
+        "syncQuestionEndsAt": { "type": "number" },
+        "classDisabled": { "type": "boolean" }
       },
       "required": ["mode", "runId", "updatedAt"]
     },

@@ -5,14 +5,20 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
+  BookOpen,
   Check,
+  CheckCircle2,
   Coins,
   Compass,
+  Eye,
+  EyeOff,
   Flame,
   Hourglass,
   ImageOff,
+  KeyRound,
   Lightbulb,
   Link2,
+  LogOut,
   Moon,
   Scissors,
   Shield,
@@ -35,6 +41,7 @@ import {
   formatCountdownClock,
   getDebuffMilestones,
   getPowerupDisplaySpec,
+  getQuestionAnswerKeyDetails,
   getStreakRewardTarget,
   sanitizeImageUrl,
   type AnswerSpeedBadge,
@@ -157,6 +164,10 @@ interface QuizScreenProps {
   onSubmitComplex: () => void;
   onNextQuestion: () => void;
   onActivatePowerup: (slotIndex: number) => void;
+  isLocalPractice?: boolean;
+  localPracticeUntimed?: boolean;
+  localPracticeRoomLabel?: string;
+  onExitLocalPractice?: () => void;
 }
 
 function PowerupIcon({
@@ -273,11 +284,17 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
   onSubmitComplex,
   onNextQuestion,
   onActivatePowerup,
+  isLocalPractice = false,
+  localPracticeUntimed = false,
+  localPracticeRoomLabel = '#UMUM',
+  onExitLocalPractice,
 }) => {
   const textInputRef = useRef<HTMLInputElement | null>(null);
   const [imgError, setImgError] = useState(false);
   const [imageZoomOpen, setImageZoomOpen] = useState(false);
   const [selectedMatchLeft, setSelectedMatchLeft] = useState<number | null>(null);
+  const [feedbackPopupMinimized, setFeedbackPopupMinimized] = useState(false);
+  const [showLocalAnswerKey, setShowLocalAnswerKey] = useState(false);
   const isDark = themeMode === 'dark';
 
   const safeImgUrl = sanitizeImageUrl(question.imageUrl);
@@ -289,7 +306,15 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
     setImgError(false);
     setImageZoomOpen(false);
     setSelectedMatchLeft(null);
+    setFeedbackPopupMinimized(false);
+    setShowLocalAnswerKey(false);
   }, [questionIndex, safeImgUrl]);
+
+  useEffect(() => {
+    if (!feedback) {
+      setFeedbackPopupMinimized(false);
+    }
+  }, [feedback]);
 
   useEffect(() => {
     if (question.type === 'TEXT' && !feedback && !isFrozen && !awaitingWagerPick && !eliminated) {
@@ -344,6 +369,9 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             e.preventDefault();
             onSelectSingle(origIdx);
           }
+        } else if (e.key === 'Enter' && selectedSingleIndex !== null) {
+          e.preventDefault();
+          onSubmitComplex();
         }
       } else if (question.type === 'MS') {
         const dispIdx = keyMap[e.key.toLowerCase()];
@@ -378,6 +406,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
     optionOrder,
     question.type,
     selectedMultipleIndices.length,
+    selectedSingleIndex,
     suppressFeedbackPopup,
   ]);
 
@@ -392,6 +421,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
   const urgentThreshold = isGlobalTimer ? 60 : 5;
   const warnThreshold = isGlobalTimer ? 180 : 12;
   const isUrgent =
+    !localPracticeUntimed &&
     !isFrozen &&
     !awaitingWagerPick &&
     activeTimerVal <= urgentThreshold &&
@@ -403,6 +433,15 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
     gameplayMode === 'voyage' &&
     Boolean(feedback) &&
     Boolean(voyageProgress?.dockedIsland);
+  const safeTotalQuestions = Math.max(1, totalQuestions);
+  const remainingQuestions = Math.max(0, safeTotalQuestions - (questionIndex + 1));
+  const questionProgressPct = Math.min(
+    100,
+    Math.round(((questionIndex + 1) / safeTotalQuestions) * 100)
+  );
+  const localAnswerKeyDetails = isLocalPractice
+    ? getQuestionAnswerKeyDetails(question)
+    : null;
 
   const typeLabelMap: Record<Question['type'], string> = {
     MC: 'Pilihan Ganda',
@@ -442,15 +481,85 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
       aria-label="Arena Kuis"
       className={compactMode ? 'space-y-3' : 'space-y-4'}
     >
+      {/* Banner Latihan Mandiri Lokal */}
+      {isLocalPractice && (
+        <div
+          data-testid="quiz-local-practice-banner"
+          className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-emerald-500/20 dark:border-emerald-400/20"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+              <BookOpen className="w-4 h-4 shrink-0" />
+              <span>Latihan Mandiri (Lokal)</span>
+            </span>
+            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
+              ·
+            </span>
+            <span className="font-mono-num text-xs font-bold text-slate-700 dark:text-slate-200 truncate">
+              {localPracticeRoomLabel}
+            </span>
+          </div>
+          {onExitLocalPractice && (
+            <button
+              type="button"
+              data-testid="exit-local-practice-btn"
+              onClick={() => {
+                playPopClickFx();
+                onExitLocalPractice();
+              }}
+              className="px-3 py-1 rounded-full bg-slate-900/[0.04] hover:bg-rose-500/10 dark:bg-white/[0.06] dark:hover:bg-rose-500/15 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-rose-700 dark:hover:text-rose-300 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Keluar Latihan</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Progress Bar Linier Elegan — Progres & Sisa Soal */}
+      <div
+        data-testid="quiz-question-progress-bar"
+        className="space-y-1.5"
+      >
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
+            <span className="font-mono-num">
+              Soal {questionIndex + 1} dari {safeTotalQuestions}
+            </span>
+            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
+              ·
+            </span>
+            <span className="font-mono-num text-emerald-700 dark:text-emerald-300">
+              {questionProgressPct}%
+            </span>
+          </div>
+          <span
+            data-testid="quiz-questions-remaining-label"
+            className="font-mono-num font-bold text-[11px] sm:text-xs text-slate-600 dark:text-slate-300"
+          >
+            {remainingQuestions > 0
+              ? `${remainingQuestions} soal tersisa`
+              : 'Soal terakhir'}
+          </span>
+        </div>
+        <div
+          role="progressbar"
+          aria-label="Progres pengerjaan soal"
+          aria-valuenow={questionIndex + 1}
+          aria-valuemin={1}
+          aria-valuemax={safeTotalQuestions}
+          className="w-full h-2 rounded-full bg-slate-200/80 dark:bg-white/[0.08] overflow-hidden"
+        >
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 transition-all duration-300 ease-out"
+            style={{ width: `${questionProgressPct}%` }}
+          />
+        </div>
+      </div>
+
       {/* Open Slim HUD Strip (No Box Frame) */}
-      <div className="pb-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div className="pb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 min-w-0">
-          <span className="font-mono-num font-extrabold text-slate-900 dark:text-white shrink-0">
-            {questionIndex + 1} / {totalQuestions}
-          </span>
-          <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
-            ·
-          </span>
           <span className="font-semibold text-emerald-700 dark:text-emerald-300 truncate">
             {question.category}
           </span>
@@ -496,35 +605,45 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             )}
 
           {/* Spinning Hourglass Timer */}
-          <div
-            data-testid="quiz-timer-display"
-            className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold font-mono-num ${
-              isUrgent ? 'text-rose-600 dark:text-rose-400 anim-urgent-tick' : 'text-slate-700 dark:text-slate-300'
-            }`}
-          >
-            <SpinningHourglassIcon
-              fast={isUrgent}
-              className={`w-4 h-4 ${
-                isUrgent ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-300'
-              }`}
-            />
-            {isGlobalTimer && (
-              <span className="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400 font-sans">
-                Sisa Kuis
-              </span>
-            )}
-            <span
-              className={
-                activeTimerVal <= urgentThreshold
-                  ? 'text-rose-600 dark:text-rose-400 font-bold'
-                  : 'text-slate-900 dark:text-white font-bold'
-              }
+          {localPracticeUntimed ? (
+            <div
+              data-testid="quiz-timer-display"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
             >
-              {isGlobalTimer
-                ? formatCountdownClock(globalTimeLeft)
-                : `${Math.max(0, timeLeft)}d`}
-            </span>
-          </div>
+              <Hourglass className="w-3.5 h-3.5" />
+              <span>Santai (Tanpa Timer)</span>
+            </div>
+          ) : (
+            <div
+              data-testid="quiz-timer-display"
+              className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold font-mono-num ${
+                isUrgent ? 'text-rose-600 dark:text-rose-400 anim-urgent-tick' : 'text-slate-700 dark:text-slate-300'
+              }`}
+            >
+              <SpinningHourglassIcon
+                fast={isUrgent}
+                className={`w-4 h-4 ${
+                  isUrgent ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-300'
+                }`}
+              />
+              {isGlobalTimer && (
+                <span className="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400 font-sans">
+                  Sisa Kuis
+                </span>
+              )}
+              <span
+                className={
+                  activeTimerVal <= urgentThreshold
+                    ? 'text-rose-600 dark:text-rose-400 font-bold'
+                    : 'text-slate-900 dark:text-white font-bold'
+                }
+              >
+                {isGlobalTimer
+                  ? formatCountdownClock(globalTimeLeft)
+                  : `${Math.max(0, timeLeft)}d`}
+              </span>
+            </div>
+          )}
 
           {/* Open Score Counter */}
           <div className="relative inline-flex items-center gap-1.5 px-2 py-0.5">
@@ -551,7 +670,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             </AnimatePresence>
           </div>
 
-          {showLiveLeaderboardToPlayers && (
+          {showLiveLeaderboardToPlayers && !isLocalPractice && (
             <button
               type="button"
               onClick={() => {
@@ -603,29 +722,31 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         </div>
       </div>
 
-      {/* Sleek 3px Timer Progress Bar */}
-      <div
-        role="progressbar"
-        aria-valuenow={Math.max(0, activeTimerVal)}
-        aria-valuemin={0}
-        aria-valuemax={activeTimerMax}
-        aria-label={isGlobalTimer ? 'Sisa waktu kuis global' : 'Sisa waktu soal'}
-        className="w-full bg-slate-200/70 dark:bg-white/[0.08] h-1.5 rounded-full overflow-hidden"
-      >
+      {/* Sleek 3px Timer Progress Bar (hidden when untimed local practice) */}
+      {!localPracticeUntimed && (
         <div
-          className={`h-full transition-all duration-1000 ease-linear rounded-full ${
-            activeTimerVal <= urgentThreshold
-              ? 'bg-rose-500'
-              : activeTimerVal <= warnThreshold
-                ? 'bg-amber-500 dark:bg-amber-400'
-                : 'bg-gradient-to-r from-lime-400 via-emerald-500 to-teal-400'
-          }`}
-          style={{ width: `${timerPct}%` }}
-        />
-      </div>
+          role="progressbar"
+          aria-valuenow={Math.max(0, activeTimerVal)}
+          aria-valuemin={0}
+          aria-valuemax={activeTimerMax}
+          aria-label={isGlobalTimer ? 'Sisa waktu kuis global' : 'Sisa waktu soal'}
+          className="w-full bg-slate-200/70 dark:bg-white/[0.08] h-1.5 rounded-full overflow-hidden"
+        >
+          <div
+            className={`h-full transition-all duration-1000 ease-linear rounded-full ${
+              activeTimerVal <= urgentThreshold
+                ? 'bg-rose-500'
+                : activeTimerVal <= warnThreshold
+                  ? 'bg-amber-500 dark:bg-amber-400'
+                  : 'bg-gradient-to-r from-lime-400 via-emerald-500 to-teal-400'
+            }`}
+            style={{ width: `${timerPct}%` }}
+          />
+        </div>
+      )}
 
       {/* Boss Raid Arena HUD */}
-      {gameplayMode === 'boss_raid' && (
+      {gameplayMode === 'boss_raid' && !isLocalPractice && (
         <BossRaidHud
           bossState={bossState}
           bossPresetId={bossPresetId}
@@ -635,7 +756,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
       )}
 
       {/* Voyage Sea Roadmap */}
-      {gameplayMode === 'voyage' && voyageProgress && (
+      {gameplayMode === 'voyage' && voyageProgress && !isLocalPractice && (
         <VoyageRoadmap
           progress={voyageProgress}
           answeredCount={answeredCount}
@@ -648,7 +769,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
       )}
 
       {/* Bar Sorakan & Stiker Live */}
-      {onSendLiveReaction && (
+      {onSendLiveReaction && !isLocalPractice && (
         <LiveReactionBar
           reactions={liveReactions}
           onSendReaction={onSendLiveReaction}
@@ -673,7 +794,11 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                 <span>
                   {gameplayMode === 'voyage'
                     ? 'Bekal Kapal'
-                    : 'Arsenal Buff & Debuff'}
+                    : enabledPowerups.some(
+                          (id) => getPowerupDisplaySpec(id, gameplayMode).kind === 'debuff'
+                        )
+                      ? 'Arsenal Buff & Debuff'
+                      : 'Arsenal Buff Aktif'}
                 </span>
               </span>
 
@@ -974,32 +1099,94 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             {!feedback && !awaitingWagerPick && question.type !== 'TEXT' && question.type !== 'ORDER' && question.type !== 'MATCH' && (
               <span className="hidden sm:inline text-[11px] text-slate-400 dark:text-slate-500">
                 {question.type === 'MS'
-                  ? 'Pintasan keyboard: 1–4 / A–D pilih opsi, Enter kirim'
-                  : `Pintasan keyboard: tekan 1–${question.type === 'TF' ? '2 / A–B' : '4 / A–D'}`}
+                  ? 'Pintasan keyboard: 1–4 / A–D pilih opsi, Enter konfirmasi'
+                  : `Pintasan keyboard: tekan 1–${question.type === 'TF' ? '2 / A–B' : '4 / A–D'} pilih, Enter konfirmasi`}
               </span>
             )}
           </div>
 
-          {onUseHint && !feedback && !awaitingWagerPick && (
-            <button
-              type="button"
-              data-testid="use-hint-btn"
-              disabled={hintsRemaining <= 0 || Boolean(revealedHint) || isFrozen}
-              onClick={() => {
-                playPopClickFx();
-                onUseHint();
-              }}
-              className="min-h-[34px] px-3.5 py-1 rounded-full bg-amber-400/15 hover:bg-amber-400/25 text-xs font-bold text-amber-700 dark:text-amber-300 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <Lightbulb className="w-3.5 h-3.5" />
-              <span>
-                {revealedHint
-                  ? 'Petunjuk Dibuka'
-                  : `Petunjuk (${hintsRemaining})`}
-              </span>
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {isLocalPractice && (
+              <button
+                type="button"
+                data-testid="quiz-local-answer-key-toggle"
+                onClick={() => {
+                  playPopClickFx();
+                  setShowLocalAnswerKey((prev) => !prev);
+                }}
+                className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  showLocalAnswerKey
+                    ? 'bg-emerald-500 text-slate-950 font-extrabold'
+                    : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300'
+                }`}
+              >
+                {showLocalAnswerKey ? (
+                  <EyeOff className="w-3.5 h-3.5" />
+                ) : (
+                  <Eye className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {showLocalAnswerKey ? 'Tutup Kunci Jawaban' : 'Lihat Kunci Jawaban'}
+                </span>
+              </button>
+            )}
+
+            {onUseHint && !feedback && !awaitingWagerPick && (
+              <button
+                type="button"
+                data-testid="use-hint-btn"
+                disabled={hintsRemaining <= 0 || Boolean(revealedHint) || isFrozen}
+                onClick={() => {
+                  playPopClickFx();
+                  onUseHint();
+                }}
+                className="min-h-[34px] px-3.5 py-1 rounded-full bg-amber-400/15 hover:bg-amber-400/25 text-xs font-bold text-amber-700 dark:text-amber-300 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                <Lightbulb className="w-3.5 h-3.5" />
+                <span>
+                  {revealedHint
+                    ? 'Petunjuk Dibuka'
+                    : `Petunjuk (${hintsRemaining})`}
+                </span>
+              </button>
+            )}
+          </div>
         </div>
+
+        {/* Panel Kunci Jawaban Lokal (Saat Latihan Mandiri) */}
+        <AnimatePresence>
+          {isLocalPractice && showLocalAnswerKey && localAnswerKeyDetails && (
+            <motion.div
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.16 }}
+              data-testid="quiz-local-answer-key-panel"
+              className="mb-4 rounded-2xl bg-emerald-500/10 dark:bg-emerald-400/10 border border-emerald-500/30 dark:border-emerald-400/30 p-4 space-y-2"
+            >
+              <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-800 dark:text-emerald-300">
+                <KeyRound className="w-4 h-4 shrink-0" />
+                <span>Kunci Jawaban &amp; Pembahasan</span>
+              </div>
+              <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <span>{localAnswerKeyDetails.answerText}</span>
+              </div>
+              {localAnswerKeyDetails.detailItems.length > 1 && (
+                <ul className="text-xs text-slate-700 dark:text-slate-200 space-y-1 pl-6 list-disc">
+                  {localAnswerKeyDetails.detailItems.map((item, idx) => (
+                    <li key={idx}>{item}</li>
+                  ))}
+                </ul>
+              )}
+              {localAnswerKeyDetails.explanation && (
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed pt-1 border-t border-emerald-500/20">
+                  {localAnswerKeyDetails.explanation}
+                </p>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Pilihan Taruhan Poin */}
         {awaitingWagerPick && onSelectWager && (
@@ -1127,6 +1314,11 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                   } else if (isEliminated) {
                     btnClass =
                       'bg-slate-900/[0.02] dark:bg-white/[0.02] text-slate-400 opacity-25 line-through';
+                  } else if (isSelectedChoice) {
+                    btnClass =
+                      'backdrop-blur-md bg-emerald-500/14 dark:bg-emerald-400/15 border border-emerald-500 dark:border-emerald-400 ring-1 ring-emerald-500/35 dark:ring-emerald-400/40 text-slate-950 dark:text-white font-bold shadow-[0_12px_28px_-12px_rgba(16,185,129,0.32)]';
+                    badgeClass =
+                      'bg-emerald-500 text-slate-950 shadow-sm';
                   }
 
                   return (
@@ -1134,15 +1326,26 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                       key={`${questionIndex}-${origIdx}`}
                       type="button"
                       disabled={isLocked}
+                      aria-pressed={!feedback ? isSelectedChoice : undefined}
                       onClick={() => onSelectSingle(origIdx)}
-                      className={`w-full text-left px-4 py-4 rounded-2xl font-semibold text-sm sm:text-base flex items-center gap-3.5 min-h-[62px] cursor-pointer disabled:cursor-default ${btnClass}`}
+                      className={`w-full text-left px-4 py-3.5 sm:py-4 rounded-2xl font-semibold text-sm sm:text-base flex items-center justify-between gap-3.5 min-h-[56px] sm:min-h-[62px] cursor-pointer disabled:cursor-default transition-all ${btnClass}`}
                     >
-                      <span
-                        className={`w-9 h-9 rounded-full flex items-center justify-center font-mono-num font-extrabold text-xs shrink-0 ${badgeClass}`}
-                      >
-                        {letters[dispIdx]}
-                      </span>
-                      <span className="flex-1 leading-snug">{optText}</span>
+                      <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                        <span
+                          className={`w-9 h-9 rounded-full flex items-center justify-center font-mono-num font-extrabold text-xs shrink-0 transition-colors ${badgeClass}`}
+                        >
+                          {letters[dispIdx]}
+                        </span>
+                        <span className="flex-1 leading-snug">{optText}</span>
+                      </div>
+                      {!feedback && isSelectedChoice && (
+                        <span
+                          aria-hidden="true"
+                          className="w-6 h-6 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0"
+                        >
+                          <Check className="w-3.5 h-3.5 stroke-[3]" />
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -1396,35 +1599,165 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           </div>
         )}
 
-        {/* Tombol Kirim untuk Multiple Select, Isian Singkat, ORDER & MATCH */}
-        {!awaitingWagerPick &&
-          !feedback &&
-          (question.type === 'MS' ||
-            question.type === 'TEXT' ||
-            question.type === 'ORDER' ||
-            question.type === 'MATCH') && (
-            <div className="mt-5">
-              <button
-                type="button"
-                data-testid="submit-complex-btn"
-                disabled={
-                  isFrozen ||
-                  (question.type === 'MS'
-                    ? selectedMultipleIndices.length === 0
-                    : question.type === 'TEXT'
-                      ? textAnswer.trim().length === 0
-                      : question.type === 'ORDER'
-                        ? orderSelection.length === 0
-                        : matchSelection.length !== (question.matchPairs || []).length ||
-                          matchSelection.some((v) => v < 0))
+        {/* Bar Aksi Terpadu: Konfirmasi Jawaban & Lanjut Soal Berikutnya */}
+        {!awaitingWagerPick && (!feedback || !hostPaced || syncPhase === 'reveal') && (
+          <div
+            data-testid="quiz-action-bar"
+            className="mt-4 sm:mt-6 pt-3.5 sm:pt-4 border-t border-slate-200/70 dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            {!feedback ? (
+              (() => {
+                const canConfirm =
+                  !isFrozen &&
+                  (question.type === 'MC' || question.type === 'TF'
+                    ? selectedSingleIndex !== null
+                    : question.type === 'MS'
+                      ? selectedMultipleIndices.length > 0
+                      : question.type === 'TEXT'
+                        ? textAnswer.trim().length > 0
+                        : question.type === 'ORDER'
+                          ? orderSelection.length > 0
+                          : matchSelection.length === (question.matchPairs || []).length &&
+                            !matchSelection.some((v) => v < 0));
+
+                const selectedSingleDispIdx =
+                  selectedSingleIndex !== null
+                    ? optionOrder.indexOf(selectedSingleIndex)
+                    : -1;
+                const matchedPairsCount = matchSelection.filter((v) => v >= 0).length;
+                const totalPairsCount = (question.matchPairs || []).length;
+
+                let helperText = 'Pilih jawaban sebelum mengonfirmasi.';
+                if (question.type === 'MC' || question.type === 'TF') {
+                  helperText =
+                    selectedSingleDispIdx >= 0
+                      ? `Opsi ${letters[selectedSingleDispIdx]} dipilih · Klik konfirmasi atau tekan Enter`
+                      : 'Pilih salah satu opsi jawaban di atas';
+                } else if (question.type === 'MS') {
+                  helperText =
+                    selectedMultipleIndices.length > 0
+                      ? `${selectedMultipleIndices.length} opsi dipilih · Siap dikonfirmasi`
+                      : 'Pilih satu atau lebih opsi jawaban';
+                } else if (question.type === 'TEXT') {
+                  helperText =
+                    textAnswer.trim().length > 0
+                      ? 'Jawaban siap dikonfirmasi (Enter)'
+                      : 'Ketik jawaban singkat pada kolom di atas';
+                } else if (question.type === 'ORDER') {
+                  helperText = 'Sesuaikan urutan #1–terakhir lalu konfirmasi';
+                } else if (question.type === 'MATCH') {
+                  helperText =
+                    matchedPairsCount === totalPairsCount
+                      ? `Semua ${totalPairsCount} pasangan lengkap · Siap dikonfirmasi`
+                      : `${matchedPairsCount} dari ${totalPairsCount} pasangan dipilih`;
                 }
-                onClick={onSubmitComplex}
-                className="arcade-btn w-full bg-gradient-to-r from-lime-400 via-emerald-400 to-teal-400 hover:from-lime-300 hover:via-emerald-300 hover:to-teal-300 disabled:from-slate-200 disabled:to-slate-200 dark:disabled:from-white/10 dark:disabled:to-white/10 disabled:text-slate-400 dark:disabled:text-slate-500 text-slate-950 font-extrabold py-3.5 rounded-full cursor-pointer disabled:cursor-not-allowed"
-              >
-                Kirim Jawaban
-              </button>
-            </div>
-          )}
+
+                return (
+                  <>
+                    <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 min-w-0">
+                      <span
+                        aria-hidden="true"
+                        className={`w-2 h-2 rounded-full shrink-0 transition-colors ${
+                          canConfirm
+                            ? 'bg-emerald-500 dark:bg-emerald-400'
+                            : 'bg-slate-300 dark:bg-slate-600'
+                        }`}
+                      />
+                      <span className="truncate font-medium">{helperText}</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      data-testid="confirm-answer-btn"
+                      disabled={!canConfirm}
+                      onClick={() => {
+                        playPopClickFx();
+                        onSubmitComplex();
+                      }}
+                      className="arcade-btn w-full sm:w-auto sm:min-w-[230px] bg-gradient-to-r from-lime-400 via-emerald-400 to-teal-400 hover:from-lime-300 hover:via-emerald-300 hover:to-teal-300 disabled:from-slate-200 disabled:via-slate-200 disabled:to-slate-200 dark:disabled:from-white/10 dark:disabled:via-white/10 dark:disabled:to-white/10 disabled:text-slate-500 dark:disabled:text-slate-400 disabled:shadow-none text-slate-950 font-extrabold text-sm px-6 py-3 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed transition-all shrink-0"
+                    >
+                      <Check className="w-4 h-4 stroke-[2.5]" />
+                      <span>Konfirmasi Jawaban</span>
+                    </button>
+                  </>
+                );
+              })()
+            ) : (
+              <>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                      feedback.isCorrect
+                        ? 'bg-emerald-500 text-slate-950'
+                        : 'bg-rose-600 text-white'
+                    }`}
+                  >
+                    {feedback.isCorrect ? (
+                      <Check className="w-4 h-4 stroke-[3]" />
+                    ) : (
+                      <X className="w-4 h-4 stroke-[3]" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate">
+                      {feedback.isCorrect
+                        ? `Benar! +${feedback.pointsEarned} poin`
+                        : feedback.isTimeout
+                          ? `Waktu Habis · Jawaban: ${feedback.correctAnswer}`
+                          : `Kurang Tepat · Jawaban: ${feedback.correctAnswer}`}
+                    </div>
+                    {feedback.explanation && (
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        {feedback.explanation}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {hostPaced ? (
+                  <span className="text-xs font-bold text-sky-700 dark:text-sky-300 shrink-0">
+                    Menunggu Host melanjutkan...
+                  </span>
+                ) : (
+                  <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                    {!suppressFeedbackPopup && feedbackPopupMinimized && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playPopClickFx();
+                          setFeedbackPopupMinimized(false);
+                        }}
+                        className="px-4 py-3 rounded-full border border-slate-200/80 dark:border-white/[0.14] hover:border-emerald-400/60 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer whitespace-nowrap"
+                      >
+                        Pembahasan
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      data-testid="quiz-next-question-btn"
+                      onClick={() => {
+                        playPopClickFx();
+                        onNextQuestion();
+                      }}
+                      className="arcade-btn flex-1 sm:flex-none sm:min-w-[230px] bg-gradient-to-r from-lime-400 via-emerald-400 to-teal-400 hover:from-lime-300 hover:via-emerald-300 hover:to-teal-300 text-slate-950 font-extrabold text-sm px-6 py-3 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                    >
+                      <span>
+                        {willDockAfterThis && voyageProgress?.dockedIsland
+                          ? `Berlabuh di ${voyageProgress.dockedIsland.name}`
+                          : questionIndex + 1 < totalQuestions
+                            ? 'Lanjut ke Soal Berikutnya'
+                            : isLocalPractice
+                              ? 'Lihat Hasil & Kunci Jawaban'
+                              : 'Lihat Hasil & Leaderboard'}
+                      </span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
 
         {/* Status Terkunci saat Mode Serentak (Host-Paced) */}
         {hostPaced && feedback && syncPhase === 'question' && (
@@ -1449,6 +1782,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
       <AnimatePresence>
         {feedback &&
           !suppressFeedbackPopup &&
+          !feedbackPopupMinimized &&
           (!hostPaced || syncPhase === 'reveal') && (
             <motion.div
               initial={{ opacity: 0 }}
@@ -1575,23 +1909,39 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                       Menunggu Host melanjutkan ke soal berikutnya...
                     </div>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playPopClickFx();
-                        onNextQuestion();
-                      }}
-                      className="arcade-btn mt-5 w-full bg-gradient-to-r from-lime-400 via-emerald-400 to-teal-400 hover:from-lime-300 hover:via-emerald-300 hover:to-teal-300 text-slate-950 font-extrabold text-sm sm:text-base py-3.5 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <span>
-                        {willDockAfterThis && voyageProgress?.dockedIsland
-                          ? `Berlabuh di ${voyageProgress.dockedIsland.name}`
-                          : questionIndex + 1 < totalQuestions
-                            ? 'Lanjut Soal Berikutnya'
-                            : 'Lihat Hasil & Leaderboard'}
-                      </span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
+                    <div className="mt-5 flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5">
+                      <button
+                        type="button"
+                        data-testid="popup-review-question-btn"
+                        onClick={() => {
+                          playPopClickFx();
+                          setFeedbackPopupMinimized(true);
+                        }}
+                        className="px-4 py-3 rounded-full border border-slate-200/80 dark:border-white/[0.14] hover:border-emerald-400/60 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 cursor-pointer whitespace-nowrap"
+                      >
+                        Tinjau Soal
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="popup-next-question-btn"
+                        onClick={() => {
+                          playPopClickFx();
+                          onNextQuestion();
+                        }}
+                        className="arcade-btn flex-1 bg-gradient-to-r from-lime-400 via-emerald-400 to-teal-400 hover:from-lime-300 hover:via-emerald-300 hover:to-teal-300 text-slate-950 font-extrabold text-sm sm:text-base py-3.5 px-5 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <span>
+                          {willDockAfterThis && voyageProgress?.dockedIsland
+                            ? `Berlabuh di ${voyageProgress.dockedIsland.name}`
+                            : questionIndex + 1 < totalQuestions
+                              ? 'Lanjut ke Soal Berikutnya'
+                              : isLocalPractice
+                                ? 'Lihat Hasil & Kunci Jawaban'
+                                : 'Lihat Hasil & Leaderboard'}
+                        </span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    </div>
                   )}
                 </div>
               </motion.div>

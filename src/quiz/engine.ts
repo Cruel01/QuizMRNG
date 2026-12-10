@@ -21,6 +21,7 @@ import type {
   Question,
   QuestionHistoryItem,
   QuestionPack,
+  QuestionType,
   QuizSettings,
   RecentRoomEntry,
   RoomLifecycleStatus,
@@ -1248,49 +1249,84 @@ export function getEffectiveParticipationMode(
   return settings?.participationMode || 'either';
 }
 
+export const DEBUFF_POWERUP_IDS: PowerupId[] = [
+  'FREEZE_LEADER',
+  'GLITCH_SHUFFLE',
+  'TORNADO',
+];
+
+export function isDebuffPowerup(id: PowerupId): boolean {
+  return POWERUP_CATALOG[id]?.kind === 'debuff';
+}
+
+export function areDebuffsAllowedInSession(
+  sessionMode?: SessionMode,
+  isLocalPractice: boolean = false
+): boolean {
+  if (isLocalPractice) return false;
+  if (sessionMode === 'free' || sessionMode === 'free_waiting') {
+    return false;
+  }
+  return true;
+}
+
 export function getEnabledPowerups(
-  settings?: Partial<QuizSettings> | null
+  settings?: Partial<QuizSettings> | null,
+  sessionMode?: SessionMode,
+  isLocalPractice: boolean = false
 ): PowerupId[] {
   if (!isGamificationActive(settings)) return [];
+  const debuffsAllowed = areDebuffsAllowedInSession(sessionMode, isLocalPractice);
+  let baseList: PowerupId[];
   if (!settings || settings.enabledPowerups === undefined) {
-    return [...ALL_POWERUP_IDS];
-  }
-  if (!Array.isArray(settings.enabledPowerups)) {
-    return [...ALL_POWERUP_IDS];
-  }
-  const seen = new Set<PowerupId>();
-  const valid: PowerupId[] = [];
-  for (const id of settings.enabledPowerups) {
-    if (id in POWERUP_CATALOG && !seen.has(id)) {
-      seen.add(id);
-      valid.push(id);
+    baseList = [...ALL_POWERUP_IDS];
+  } else if (!Array.isArray(settings.enabledPowerups)) {
+    baseList = [...ALL_POWERUP_IDS];
+  } else {
+    const seen = new Set<PowerupId>();
+    const valid: PowerupId[] = [];
+    for (const id of settings.enabledPowerups) {
+      if (id in POWERUP_CATALOG && !seen.has(id)) {
+        seen.add(id);
+        valid.push(id);
+      }
     }
+    baseList = valid;
   }
-  return valid;
+  return debuffsAllowed
+    ? baseList
+    : baseList.filter((id) => !isDebuffPowerup(id));
 }
 
 export function isPowerupEnabled(
   settings: Partial<QuizSettings> | null | undefined,
-  id: PowerupId
+  id: PowerupId,
+  sessionMode?: SessionMode,
+  isLocalPractice: boolean = false
 ): boolean {
-  return getEnabledPowerups(settings).includes(id);
+  return getEnabledPowerups(settings, sessionMode, isLocalPractice).includes(id);
 }
 
 export function isStreakRewardActive(
-  settings?: Partial<QuizSettings> | null
+  settings?: Partial<QuizSettings> | null,
+  sessionMode?: SessionMode,
+  isLocalPractice: boolean = false
 ): boolean {
   if (!isGamificationActive(settings)) return false;
   if (settings?.streakEnabled === false) return false;
-  return getEnabledPowerups(settings).length > 0;
+  return getEnabledPowerups(settings, sessionMode, isLocalPractice).length > 0;
 }
 
 export function isMilestoneDropActive(
-  settings?: Partial<QuizSettings> | null
+  settings?: Partial<QuizSettings> | null,
+  sessionMode?: SessionMode,
+  isLocalPractice: boolean = false
 ): boolean {
   if (!isGamificationActive(settings)) return false;
   if (settings?.milestoneDropsEnabled === false) return false;
-  return getEnabledPowerups(settings).some(
-    (id) => POWERUP_CATALOG[id]?.kind === 'debuff'
+  if (!areDebuffsAllowedInSession(sessionMode, isLocalPractice)) return false;
+  return getEnabledPowerups(settings, sessionMode, isLocalPractice).some((id) =>
+    isDebuffPowerup(id)
   );
 }
 
@@ -1811,6 +1847,54 @@ export function cloneSharedPackToPersonalPack(
   };
 }
 
+export function isClassDeactivated(
+  sessionState?: Pick<SessionState, 'classDisabled'> | null
+): boolean {
+  return Boolean(sessionState?.classDisabled);
+}
+
+export function createToggledClassDisabledSession(params: {
+  roomCode?: string | null;
+  prevSession?: Partial<SessionState> | null;
+  disable: boolean;
+  hostUid?: string;
+  now?: number;
+}): SessionState {
+  const now = params.now ?? Date.now();
+  const clean = normalizeRecentRoomCode(params.roomCode);
+  const hostUid = params.prevSession?.hostUid || params.hostUid;
+
+  if (params.disable) {
+    return {
+      mode: 'ended',
+      runId: params.prevSession?.runId || 'default',
+      ...(hostUid ? { hostUid } : {}),
+      updatedAt: now,
+      endedAt: now,
+      classDisabled: true,
+    };
+  }
+
+  if (!clean) {
+    return {
+      mode: 'free',
+      runId: `FREE-${now}`,
+      ...(hostUid ? { hostUid } : {}),
+      startedAt: now,
+      updatedAt: now,
+      classDisabled: false,
+    };
+  }
+
+  return {
+    mode: 'unconfigured',
+    runId: `reset-${now}`,
+    ...(hostUid ? { hostUid } : {}),
+    updatedAt: now,
+    classDisabled: false,
+  };
+}
+
 export function resolveRoomLifecycleStatus(params: {
   room: Pick<OwnedRoom, 'roomCode'>;
   sessionState?: Partial<SessionState> | null;
@@ -1821,6 +1905,10 @@ export function resolveRoomLifecycleStatus(params: {
   const cleanCode = sanitizeRoomCode(params.room.roomCode);
   const sess = params.sessionState;
   const now = params.now ?? Date.now();
+
+  if (sess && sess.classDisabled) {
+    return 'ended';
+  }
 
   if (sess && sess.mode) {
     if (sess.mode === 'ended') {
@@ -2615,5 +2703,254 @@ export function getRecentRoomsForLobby(
   return Array.from(byCode.values())
     .sort((a, b) => (b.accessedAt || 0) - (a.accessedAt || 0))
     .slice(0, Math.max(1, maxItems));
+}
+
+export function buildCustomPracticeDeck(
+  questions: Question[],
+  selectedIndices: number[],
+  shouldShuffle: boolean = false,
+  rng: () => number = Math.random
+): Question[] {
+  if (!Array.isArray(questions) || questions.length === 0) return [];
+  const seen = new Set<number>();
+  const picked: Question[] = [];
+  for (const rawIdx of selectedIndices) {
+    const idx = Math.floor(Number(rawIdx));
+    if (
+      Number.isFinite(idx) &&
+      idx >= 0 &&
+      idx < questions.length &&
+      !seen.has(idx)
+    ) {
+      seen.add(idx);
+      picked.push({ ...questions[idx] });
+    }
+  }
+  if (shouldShuffle && picked.length > 1) {
+    for (let i = picked.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [picked[i], picked[j]] = [picked[j], picked[i]];
+    }
+  }
+  return picked;
+}
+
+export interface QuestionAnswerKeyDetails {
+  answerText: string;
+  detailItems: string[];
+  explanation: string;
+}
+
+export function getQuestionAnswerKeyDetails(
+  question: Question
+): QuestionAnswerKeyDetails {
+  const answerText = getCorrectAnswerDisplay(question);
+  const explanation = (question.explanation || '').trim();
+  const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+  if (question.type === 'MC' || question.type === 'TF') {
+    const idx = typeof question.answer === 'number' ? question.answer : 0;
+    const opt = (question.options || [])[idx] || answerText;
+    const prefix = letters[idx] ? `${letters[idx]}. ` : '';
+    return {
+      answerText,
+      detailItems: opt ? [`${prefix}${opt}`] : [],
+      explanation,
+    };
+  }
+
+  if (question.type === 'MS') {
+    const arr = Array.isArray(question.answer) ? question.answer : [];
+    const opts = question.options || [];
+    const detailItems = arr
+      .filter((i) => typeof i === 'number' && opts[i] !== undefined)
+      .map((i) => `${letters[i] ? `${letters[i]}. ` : ''}${opts[i]}`);
+    return {
+      answerText,
+      detailItems,
+      explanation,
+    };
+  }
+
+  if (question.type === 'ORDER') {
+    const items = question.orderItems || [];
+    return {
+      answerText,
+      detailItems: items.map((item, idx) => `${idx + 1}. ${item}`),
+      explanation,
+    };
+  }
+
+  if (question.type === 'MATCH') {
+    const pairs = question.matchPairs || [];
+    return {
+      answerText,
+      detailItems: pairs.map((p) => `${p.left} -> ${p.right}`),
+      explanation,
+    };
+  }
+
+  const accepted = (question.acceptedAnswers || []).filter(Boolean);
+  return {
+    answerText,
+    detailItems: accepted,
+    explanation,
+  };
+}
+
+export interface QuestionBankBreakdown {
+  total: number;
+  byType: Record<QuestionType, number>;
+  avgTimeSec: number;
+  categoryCount: number;
+  withImageCount: number;
+  withHintCount: number;
+}
+
+export function computeQuestionBankBreakdown(
+  questions: Question[]
+): QuestionBankBreakdown {
+  const byType: Record<QuestionType, number> = {
+    MC: 0,
+    TF: 0,
+    MS: 0,
+    TEXT: 0,
+    ORDER: 0,
+    MATCH: 0,
+  };
+  const categories = new Set<string>();
+  let totalTime = 0;
+  let withImageCount = 0;
+  let withHintCount = 0;
+
+  for (const q of questions) {
+    if (!q) continue;
+    if (q.type in byType) {
+      byType[q.type] += 1;
+    }
+    if (q.category && q.category.trim()) {
+      categories.add(q.category.trim());
+    }
+    totalTime += Math.max(5, Number(q.time) || 25);
+    if (q.imageUrl && q.imageUrl.trim()) withImageCount += 1;
+    if (q.hint && q.hint.trim()) withHintCount += 1;
+  }
+
+  const total = questions.length;
+  return {
+    total,
+    byType,
+    avgTimeSec: total > 0 ? Math.round(totalTime / total) : 0,
+    categoryCount: categories.size,
+    withImageCount,
+    withHintCount,
+  };
+}
+
+export interface AdminQuickActionState {
+  canEndSession: boolean;
+  sessionStatusLabel: string;
+  hasQuestionsToSync: boolean;
+  questionCount: number;
+  leaderboardCount: number;
+  activePlayerCount: number;
+  canResetLeaderboards: boolean;
+}
+
+export function getAdminQuickActionState(params: {
+  sessionMode: SessionMode;
+  questionCount: number;
+  leaderboardCount: number;
+  activePlayerCount?: number;
+}): AdminQuickActionState {
+  const questionCount = Math.max(0, Math.floor(Number(params.questionCount) || 0));
+  const leaderboardCount = Math.max(
+    0,
+    Math.floor(Number(params.leaderboardCount) || 0)
+  );
+  const activePlayerCount = Math.max(
+    0,
+    Math.floor(Number(params.activePlayerCount) || 0)
+  );
+
+  let sessionStatusLabel = 'Menunggu Konfigurasi';
+  if (params.sessionMode === 'ended') {
+    sessionStatusLabel = 'Sesi Selesai';
+  } else if (
+    params.sessionMode === 'free' ||
+    params.sessionMode === 'live_started'
+  ) {
+    sessionStatusLabel = 'Kuis Berjalan';
+  } else if (
+    params.sessionMode === 'free_waiting' ||
+    params.sessionMode === 'live_waiting'
+  ) {
+    sessionStatusLabel = 'Siap Mulai';
+  }
+
+  return {
+    canEndSession: params.sessionMode !== 'ended',
+    sessionStatusLabel,
+    hasQuestionsToSync: questionCount > 0,
+    questionCount,
+    leaderboardCount,
+    activePlayerCount,
+    canResetLeaderboards: true,
+  };
+}
+
+export type AdminQuickActionId =
+  | 'end_session'
+  | 'reset_mode'
+  | 'reset_leaderboards'
+  | 'sync_questions';
+
+export interface AdminQuickActionItemDescriptor {
+  id: AdminQuickActionId;
+  label: string;
+  description: string;
+  disabled: boolean;
+}
+
+export function buildAdminQuickActionDescriptors(
+  state: AdminQuickActionState,
+  isSyncingQuestions: boolean = false
+): AdminQuickActionItemDescriptor[] {
+  return [
+    {
+      id: 'end_session',
+      label: 'End Session Immediately',
+      description: state.canEndSession
+        ? 'Mengakhiri sesi berjalan seketika & mengarsipkan hasil ke Galeri.'
+        : 'Sesi sudah berakhir. Gunakan Reset Mode Sesi untuk membuka ulang.',
+      disabled: !state.canEndSession,
+    },
+    {
+      id: 'reset_mode',
+      label: 'Reset Mode Sesi',
+      description:
+        'Membuka kunci Mode Bebas / Live dan mengatur ulang sesi dari awal.',
+      disabled: false,
+    },
+    {
+      id: 'reset_leaderboards',
+      label: 'Reset All Leaderboards',
+      description:
+        state.leaderboardCount > 0
+          ? `Menghapus ${state.leaderboardCount} skor peserta & kunci perangkat.`
+          : 'Membersihkan seluruh papan skor & kunci perangkat untuk sesi baru.',
+      disabled: !state.canResetLeaderboards,
+    },
+    {
+      id: 'sync_questions',
+      label: 'Sync Question Bank to Cloud',
+      description: isSyncingQuestions
+        ? `Menyinkronkan ${state.questionCount} soal ke Cloud Firestore...`
+        : state.hasQuestionsToSync
+          ? `Simpan & sinkronkan ${state.questionCount} soal aktif ke Cloud.`
+          : 'Tambahkan minimal 1 soal sebelum menyinkronkan ke Cloud.',
+      disabled: isSyncingQuestions || !state.hasQuestionsToSync,
+    },
+  ];
 }
 

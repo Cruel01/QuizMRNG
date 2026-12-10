@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Anchor,
   ArrowRight,
+  BookOpen,
   Brain,
   Check,
   Clock,
@@ -15,6 +16,7 @@ import {
   Lock,
   PawPrint,
   Play,
+  PowerOff,
   Radio,
   RotateCcw,
   Scissors,
@@ -37,6 +39,8 @@ import {
   getEnabledPowerups,
   getGameplayModeLabel,
   getPowerupDisplaySpec,
+  isClassDeactivated,
+  isFreeSessionMode,
   isGamificationActive,
   isSessionTimeExpired,
   isTeamParticipationAvailable,
@@ -105,6 +109,7 @@ interface LobbyScreenProps {
   completedClasses: CompletedClassSummary[];
   recentRooms?: RecentRoomEntry[];
   onOpenGallery: () => void;
+  onOpenLocalPractice?: () => void;
   onSelectRecentRoom?: (roomCode: string) => void;
   onSelectCompletedClassRoom: (roomCode: string) => void;
   onNotify?: (msg: string, tone?: 'default' | 'success') => void;
@@ -174,6 +179,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   completedClasses,
   recentRooms = [],
   onOpenGallery,
+  onOpenLocalPractice,
   onSelectRecentRoom,
   onSelectCompletedClassRoom,
   onNotify,
@@ -276,9 +282,10 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
 
   const gamificationActive = isGamificationActive(settings);
   const enabledPowerups = useMemo(
-    () => getEnabledPowerups(settings),
-    [settings]
+    () => getEnabledPowerups(settings, sessionMode),
+    [settings, sessionMode]
   );
+  const isFreeMode = isFreeSessionMode(sessionMode);
   const showPowerupGuideTab = gamificationActive && enabledPowerups.length > 0;
   const voyageMode = isTeamParticipationAvailable(settings);
   const effectivePartMode = getEffectiveParticipationMode(settings);
@@ -304,11 +311,17 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
     return hasDebuff ? 'Buff & Debuff real-time' : 'Buff real-time aktif';
   }, [enabledPowerups, gamificationActive, settings.gameplayMode]);
 
+  const classDisabled = isClassDeactivated(sessionState);
   const sessionExpired = isSessionTimeExpired(sessionState, settings);
   const sessionEnded = sessionMode === 'ended' || sessionExpired;
-  const currentModeInfo = sessionExpired
-    ? { label: 'Waktu Sesi Kuis Habis', colorClass: 'text-rose-600 dark:text-rose-400' }
-    : modeMeta[sessionMode];
+  const currentModeInfo = classDisabled
+    ? {
+        label: 'Ruang Kelas Dinonaktifkan Admin',
+        colorClass: 'text-rose-600 dark:text-rose-400',
+      }
+    : sessionExpired
+      ? { label: 'Waktu Sesi Kuis Habis', colorClass: 'text-rose-600 dark:text-rose-400' }
+      : modeMeta[sessionMode];
   const selectedCategoryInfo = dynamicCategories.find(
     (c) => c.key === selectedCategory
   );
@@ -560,6 +573,21 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
             <span>Daftar Kelas</span>
           </button>
 
+          {onOpenLocalPractice && (
+            <button
+              type="button"
+              data-testid="lobby-local-practice-btn"
+              onClick={() => {
+                playPopClickFx();
+                onOpenLocalPractice();
+              }}
+              className="flex-1 sm:flex-none px-4 py-2.5 rounded-full bg-emerald-500/12 hover:bg-emerald-500/20 dark:bg-emerald-400/12 dark:hover:bg-emerald-400/20 border border-emerald-500/35 dark:border-emerald-400/35 text-emerald-800 dark:text-emerald-200 text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap transition-colors"
+            >
+              <BookOpen className="w-4 h-4 text-emerald-600 dark:text-emerald-300 shrink-0" />
+              <span>Latihan Mandiri (Lokal)</span>
+            </button>
+          )}
+
           <button
             type="button"
             data-testid="lobby-manage-class-btn"
@@ -650,8 +678,14 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                           {item.displayRoom}
                         </span>
                         {isCurrent && (
-                          <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                            Aktif
+                          <span
+                            className={`text-[10px] font-extrabold uppercase tracking-wider ${
+                              classDisabled
+                                ? 'text-rose-600 dark:text-rose-400'
+                                : 'text-emerald-700 dark:text-emerald-300'
+                            }`}
+                          >
+                            {classDisabled ? 'Nonaktif' : 'Aktif'}
                           </span>
                         )}
                       </div>
@@ -811,7 +845,25 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
         >
           {/* LEFT COLUMN (7 cols): Open Primary Stage + Form + CTA */}
           <div className="lg:col-span-7 space-y-6">
-            {effectiveLocked ? (
+            {classDisabled ? (
+              <div
+                data-testid="class-disabled-banner"
+                className="py-10 sm:py-12 text-center space-y-3 border-b border-slate-200/60 dark:border-white/[0.08]"
+              >
+                <div className="w-14 h-14 rounded-full bg-gradient-to-br from-rose-100 to-pink-100 dark:from-rose-500/20 dark:to-rose-500/10 text-rose-600 dark:text-rose-300 flex items-center justify-center mx-auto">
+                  <PowerOff className="w-6 h-6" />
+                </div>
+                <h2 className="font-display font-extrabold text-xl sm:text-2xl text-rose-700 dark:text-rose-300">
+                  Ruang Kelas Dinonaktifkan Admin
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto leading-relaxed">
+                  Ruang kelas ini sedang dinonaktifkan sementara oleh Admin
+                  sehingga peserta belum dapat memulai kuis atau masuk ruang
+                  tunggu. Silakan pilih ruang lain atau tunggu hingga Admin
+                  mengaktifkannya kembali.
+                </p>
+              </div>
+            ) : effectiveLocked ? (
               <div className="py-10 sm:py-12 text-center space-y-3 border-b border-slate-200/60 dark:border-white/[0.08]">
                 <div className="w-14 h-14 rounded-full bg-gradient-to-br from-amber-100 to-orange-100 dark:from-amber-400/20 dark:to-amber-500/10 text-amber-600 dark:text-amber-300 flex items-center justify-center mx-auto">
                   <Lock className="w-6 h-6" />
@@ -1131,7 +1183,30 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
 
             {/* Aksi Utama (Open Futuristic CTAs) */}
             <div className="flex flex-wrap items-center gap-4 pt-1">
-              {effectiveLocked ? (
+              {classDisabled ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    disabled
+                    data-testid="lobby-class-disabled-cta"
+                    className="bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-300/80 border border-rose-300/60 dark:border-rose-400/25 font-bold text-sm sm:text-base py-3.5 px-7 rounded-full cursor-not-allowed inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                  >
+                    <PowerOff className="w-4 h-4 shrink-0" />
+                    <span>Kelas Dinonaktifkan</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playPopClickFx();
+                      onNavigateToClasses();
+                    }}
+                    className="bg-white/80 hover:bg-slate-50 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-200 dark:border-white/[0.12] text-slate-800 dark:text-slate-100 font-bold text-sm py-3.5 px-6 rounded-full cursor-pointer inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors"
+                  >
+                    <DoorOpen className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span>Pilih Ruang Lain</span>
+                  </button>
+                </div>
+              ) : effectiveLocked ? (
                 <button
                   type="button"
                   disabled
@@ -1253,7 +1328,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           {/* RIGHT COLUMN (5 cols): Open Editorial Info Strip (Zero Boxed Cards) */}
           <div className="lg:col-span-5 space-y-7 lg:pl-8 lg:border-l lg:border-slate-200/70 lg:dark:border-white/[0.08]">
             {/* Banner Pemulihan Sesi */}
-            {recoverableProgress && !effectiveLocked && !sessionEnded && (
+            {recoverableProgress && !effectiveLocked && !sessionEnded && !classDisabled && (
               <div className="pb-5 border-b border-sky-200 dark:border-sky-400/25 space-y-3">
                 <div>
                   <h2 className="font-display text-sm font-bold text-sky-700 dark:text-sky-300">
@@ -1371,7 +1446,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                         : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    Buff &amp; Debuff ({enabledPowerups.length})
+                    {isFreeMode ? `Buff Aktif (${enabledPowerups.length})` : `Buff & Debuff (${enabledPowerups.length})`}
                     {activeLobbyTab === 'powerups' && (
                       <span
                         aria-hidden="true"

@@ -136,6 +136,7 @@ export interface SessionState {
   syncPhase?: HostSyncPhase;
   syncQuestionStartedAt?: number;
   syncQuestionEndsAt?: number;
+  classDisabled?: boolean;
 }
 
 export interface BossRaidState {
@@ -446,5 +447,6 @@ export type ScreenName =
   | 'profile'
   | 'waiting'
   | 'quiz'
+  | 'local_practice'
   | 'leaderboard'
   | 'admin';

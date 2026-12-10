@@ -163,6 +163,35 @@ async function resolveAdminRole(user: User): Promise<boolean> {
   }
 }
 
+export async function syncRoomQuestionCountCloud(
+  roomCode: string,
+  questionCount: number
+): Promise<boolean> {
+  const uid = getAuthenticatedUid();
+  const cleanCode = sanitizeRoomCode(roomCode);
+  if (!uid || !cleanCode || cleanCode === 'UMUM' || cleanCode === 'DEFAULT') {
+    return false;
+  }
+  const safeCount = Math.max(1, Math.min(250, Math.floor(Number(questionCount) || 1)));
+  try {
+    const roomRef = doc(db, 'rooms', cleanCode);
+    const roomSnap = await getDoc(roomRef);
+    if (!roomSnap.exists()) return false;
+    const existing = roomSnap.data() as OwnedRoom;
+    await setDoc(
+      roomRef,
+      stripUndefined({
+        ...existing,
+        questionCount: safeCount,
+        updatedAt: Date.now(),
+      })
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function toAuthProfile(
   user: User,
   isAdmin: boolean,
@@ -1188,6 +1217,72 @@ export async function fetchRoomMetaOnce(roomCode: string): Promise<OwnedRoom | n
   }
 }
 
+export interface RoomPracticeBundle {
+  roomCode: string;
+  displayRoom: string;
+  title: string;
+  themeColor?: string;
+  gameplayMode: GameplayMode;
+  questions: Question[];
+  source: 'cloud' | 'default';
+}
+
+export async function fetchRoomPracticeDataOnce(
+  rawRoomCode: string
+): Promise<RoomPracticeBundle> {
+  const cleanRaw = sanitizeRoomCode(rawRoomCode || '');
+  const isPublic = !cleanRaw || cleanRaw === 'UMUM' || cleanRaw === 'DEFAULT';
+  const normalizedCode = isPublic ? '' : cleanRaw;
+  const appId = isPublic
+    ? DEFAULT_FIREBASE_APP_ID
+    : getRoomFirebaseAppId(normalizedCode);
+
+  const fallbackResult: RoomPracticeBundle = {
+    roomCode: normalizedCode,
+    displayRoom: normalizedCode ? `#${normalizedCode}` : '#UMUM',
+    title: normalizedCode ? `Kelas #${normalizedCode}` : 'Ruang Publik Nusantara',
+    gameplayMode: 'classic',
+    questions: DEFAULT_QUESTIONS,
+    source: 'default',
+  };
+
+  const uid = getCloudParticipantUid();
+  if (!uid) {
+    return fallbackResult;
+  }
+
+  try {
+    const [roomSnap, qSnap] = await Promise.all([
+      isPublic ? Promise.resolve(null) : getDoc(doc(db, 'rooms', normalizedCode)),
+      getDoc(
+        doc(db, 'artifacts', appId, 'public', 'data', 'config', 'questions_v2')
+      ),
+    ]);
+
+    const roomMeta =
+      roomSnap && roomSnap.exists() ? (roomSnap.data() as OwnedRoom) : null;
+    const rawQData = qSnap.exists() ? (qSnap.data() as { items?: Question[] }) : null;
+    const cloudItems =
+      rawQData && Array.isArray(rawQData.items) && rawQData.items.length > 0
+        ? rawQData.items
+        : null;
+
+    return {
+      roomCode: normalizedCode,
+      displayRoom: normalizedCode ? `#${normalizedCode}` : '#UMUM',
+      title:
+        roomMeta?.title ||
+        (normalizedCode ? `Kelas #${normalizedCode}` : 'Ruang Publik Nusantara'),
+      themeColor: roomMeta?.themeColor,
+      gameplayMode: normalizeGameplayMode(roomMeta?.gameplayMode),
+      questions: cloudItems || DEFAULT_QUESTIONS,
+      source: cloudItems || roomMeta ? 'cloud' : 'default',
+    };
+  } catch {
+    return fallbackResult;
+  }
+}
+
 export async function fetchRoomsSessionStatesOnce(
   roomCodes: string[]
 ): Promise<Record<string, SessionState>> {
@@ -1225,6 +1320,60 @@ export async function fetchRoomsSessionStatesOnce(
     }
   }
   return map;
+}
+
+export async function fetchPublicUmumSessionOnce(): Promise<SessionState | null> {
+  const uid = getCloudParticipantUid();
+  if (!uid) return null;
+  try {
+    const snap = await getDoc(
+      doc(
+        db,
+        'artifacts',
+        DEFAULT_FIREBASE_APP_ID,
+        'public',
+        'data',
+        'config',
+        'session'
+      )
+    );
+    return snap.exists() ? (snap.data() as SessionState) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveSessionStateForRoomCloud(
+  targetRoomCode: string,
+  payload: SessionState
+): Promise<boolean> {
+  const uid = getAuthenticatedUid();
+  if (!uid) return false;
+  const clean = sanitizeRoomCode(targetRoomCode);
+  const appId =
+    !clean || clean === 'UMUM' || clean === 'DEFAULT'
+      ? DEFAULT_FIREBASE_APP_ID
+      : getRoomFirebaseAppId(clean);
+  const path = `artifacts/${appId}/public/data/config/session`;
+  const hostUid = payload.hostUid || uid;
+  try {
+    await setDoc(
+      doc(db, 'artifacts', appId, 'public', 'data', 'config', 'session'),
+      stripUndefined({
+        ...payload,
+        runId: (payload.runId || 'default').slice(0, 64),
+        hostUid: hostUid.slice(0, 128),
+      })
+    );
+    return true;
+  } catch (error) {
+    try {
+      handleFirestoreError(error, OperationType.WRITE, path);
+    } catch {
+      // ignore non-critical error
+    }
+    return false;
+  }
 }
 
 export async function checkRoomAvailabilityCloud(rawRoomCode: string): Promise<{

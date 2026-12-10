@@ -1,12 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { buildLeaderboardPdfReportData, sanitizePdfText } from './pdfExport';
 import {
   aggregateTeamLeaderboard,
   applyBossDamageToState,
   applySurvivalOutcome,
   applyWagerOutcome,
+  areDebuffsAllowedInSession,
+  buildAdminQuickActionDescriptors,
   buildCompletedClassSummary,
   buildCsvContent,
+  buildCustomPracticeDeck,
   buildRoomThemeCssVars,
   buildUserQuizHistoryEntry,
   buildVoyageCheckpoints,
@@ -19,10 +23,14 @@ import {
   computeAdminStats,
   computeBossDamage,
   computePlayerPerformanceStats,
+  computeQuestionBankBreakdown,
   computeUserProfileStats,
   computeWagerOptions,
   createInitialBossState,
   createStartedSessionState,
+  createToggledClassDisabledSession,
+  DEBUFF_POWERUP_IDS,
+  isClassDeactivated,
   duplicateQuestionPack,
   evaluateAnswer,
   evaluateEarnedBadges,
@@ -37,6 +45,7 @@ import {
   generateQuestionPackShareCode,
   generateSafeDocId,
   generateSmartHint,
+  getAdminQuickActionState,
   getAnswerSpeedBadge,
   getDebuffMilestones,
   getEffectiveParticipationMode,
@@ -45,6 +54,7 @@ import {
   getFeverMultiplier,
   getGameplayModeLabel,
   getPowerupDisplaySpec,
+  getQuestionAnswerKeyDetails,
   getRecentRoomsForLobby,
   getRoomLifecycleStatusLabel,
   getSessionLockFlags,
@@ -57,6 +67,7 @@ import {
   grantPowerupToSlots,
   isBlitzQuestion,
   isCloudParticipantUser,
+  isDebuffPowerup,
   isFreeSessionMode,
   isFreshWaitingReaction,
   isGamificationActive,
@@ -108,6 +119,7 @@ import type {
   OwnedRoom,
   PlayerRecord,
   QuestionPack,
+  QuizSettings,
   RecentRoomEntry,
   SharedQuestionPack,
   UserQuizHistoryEntry,
@@ -1682,3 +1694,330 @@ test('resolveRoomLifecycleStatus and filterOwnedRooms classify and filter Aktif,
   // Backwards compatibility when called with 2 args
   assert.equal(filterOwnedRooms(rooms, 'biologi').length, 1);
 });
+
+test('Mode Bebas and Local Practice exclude debuffs while keeping self-buffs active', () => {
+  assert.equal(areDebuffsAllowedInSession('live_started', false), true);
+  assert.equal(areDebuffsAllowedInSession('live_waiting', false), true);
+  assert.equal(areDebuffsAllowedInSession('free', false), false);
+  assert.equal(areDebuffsAllowedInSession('free_waiting', false), false);
+  assert.equal(areDebuffsAllowedInSession('live_started', true), false);
+
+  const allOn: Partial<QuizSettings> = {
+    gamificationEnabled: true,
+    enabledPowerups: [...ALL_POWERUP_IDS],
+    streakEnabled: true,
+    milestoneDropsEnabled: true,
+  };
+
+  assert.deepEqual(
+    getEnabledPowerups(allOn, 'live_started', false),
+    ALL_POWERUP_IDS
+  );
+  assert.deepEqual(getEnabledPowerups(allOn, 'free', false), [
+    'DOUBLE_SCORE',
+    'FIFTY_FIFTY',
+    'SHIELD',
+  ]);
+  assert.deepEqual(getEnabledPowerups(allOn, 'free_waiting', false), [
+    'DOUBLE_SCORE',
+    'FIFTY_FIFTY',
+    'SHIELD',
+  ]);
+  assert.deepEqual(getEnabledPowerups(allOn, 'live_started', true), [
+    'DOUBLE_SCORE',
+    'FIFTY_FIFTY',
+    'SHIELD',
+  ]);
+
+  assert.equal(isMilestoneDropActive(allOn, 'live_started', false), true);
+  assert.equal(isMilestoneDropActive(allOn, 'free', false), false);
+  assert.equal(isMilestoneDropActive(allOn, 'free_waiting', false), false);
+  assert.equal(isMilestoneDropActive(allOn, 'live_started', true), false);
+
+  assert.equal(isStreakRewardActive(allOn, 'free', false), true);
+  const onlyDebuffs: Partial<QuizSettings> = {
+    gamificationEnabled: true,
+    enabledPowerups: [...DEBUFF_POWERUP_IDS],
+    streakEnabled: true,
+  };
+  assert.equal(isStreakRewardActive(onlyDebuffs, 'live_started', false), true);
+  assert.equal(isStreakRewardActive(onlyDebuffs, 'free', false), false);
+  assert.equal(isDebuffPowerup('TORNADO'), true);
+  assert.equal(isDebuffPowerup('SHIELD'), false);
+});
+
+test('buildCustomPracticeDeck, getQuestionAnswerKeyDetails, and computeQuestionBankBreakdown work accurately', () => {
+  const sample = [...DEFAULT_QUESTIONS.slice(0, 3), ...BONUS_INTERACTIVE_QUESTIONS];
+  const subset = buildCustomPracticeDeck(sample, [2, 0, 2, 99, -1], false);
+  assert.equal(subset.length, 2);
+  assert.equal(subset[0].question, sample[2].question);
+  assert.equal(subset[1].question, sample[0].question);
+
+  const mcKey = getQuestionAnswerKeyDetails(DEFAULT_QUESTIONS[0]);
+  assert.ok(mcKey.answerText.length > 0);
+  assert.equal(mcKey.detailItems.length, 1);
+
+  const orderKey = getQuestionAnswerKeyDetails(BONUS_INTERACTIVE_QUESTIONS[0]);
+  assert.equal(orderKey.detailItems.length, 4);
+  assert.ok(orderKey.detailItems[0].startsWith('1. '));
+
+  const matchKey = getQuestionAnswerKeyDetails(BONUS_INTERACTIVE_QUESTIONS[2]);
+  assert.equal(matchKey.detailItems.length, 4);
+  assert.ok(matchKey.detailItems[0].includes('->'));
+
+  const breakdown = computeQuestionBankBreakdown(sample);
+  assert.equal(breakdown.total, sample.length);
+  assert.equal(breakdown.byType.ORDER, 2);
+  assert.equal(breakdown.byType.MATCH, 2);
+  assert.ok(breakdown.avgTimeSec >= 10);
+  assert.ok(breakdown.categoryCount >= 1);
+});
+
+test('getAdminQuickActionState derives session status, end-session eligibility, and counts cleanly', () => {
+  const unconfigured = getAdminQuickActionState({
+    sessionMode: 'unconfigured',
+    questionCount: 30,
+    leaderboardCount: 0,
+    activePlayerCount: 0,
+  });
+  assert.equal(unconfigured.canEndSession, true);
+  assert.equal(unconfigured.sessionStatusLabel, 'Menunggu Konfigurasi');
+  assert.equal(unconfigured.hasQuestionsToSync, true);
+  assert.equal(unconfigured.canResetLeaderboards, true);
+
+  const liveWaiting = getAdminQuickActionState({
+    sessionMode: 'live_waiting',
+    questionCount: 15,
+    leaderboardCount: 2,
+    activePlayerCount: 4,
+  });
+  assert.equal(liveWaiting.canEndSession, true);
+  assert.equal(liveWaiting.sessionStatusLabel, 'Siap Mulai');
+  assert.equal(liveWaiting.activePlayerCount, 4);
+
+  const running = getAdminQuickActionState({
+    sessionMode: 'free',
+    questionCount: 20,
+    leaderboardCount: 5,
+    activePlayerCount: 3,
+  });
+  assert.equal(running.canEndSession, true);
+  assert.equal(running.sessionStatusLabel, 'Kuis Berjalan');
+
+  const ended = getAdminQuickActionState({
+    sessionMode: 'ended',
+    questionCount: 0,
+    leaderboardCount: 12,
+    activePlayerCount: -2,
+  });
+  assert.equal(ended.canEndSession, false);
+  assert.equal(ended.sessionStatusLabel, 'Sesi Selesai');
+  assert.equal(ended.hasQuestionsToSync, false);
+  assert.equal(ended.activePlayerCount, 0);
+
+  const runningItems = buildAdminQuickActionDescriptors(running, false);
+  assert.equal(runningItems.length, 4);
+  assert.equal(runningItems[0].id, 'end_session');
+  assert.equal(runningItems[0].disabled, false);
+  assert.ok(runningItems[0].description.includes('Mengakhiri sesi'));
+  assert.equal(runningItems[1].id, 'reset_mode');
+  assert.equal(runningItems[1].disabled, false);
+  assert.equal(runningItems[2].id, 'reset_leaderboards');
+  assert.ok(runningItems[2].description.includes('5 skor'));
+  assert.equal(runningItems[3].id, 'sync_questions');
+  assert.equal(runningItems[3].disabled, false);
+  assert.ok(runningItems[3].description.includes('20 soal'));
+
+  const syncingItems = buildAdminQuickActionDescriptors(ended, true);
+  assert.equal(syncingItems[0].disabled, true);
+  assert.ok(syncingItems[0].description.includes('Sesi sudah berakhir'));
+  assert.equal(syncingItems[1].disabled, false);
+  assert.equal(syncingItems[3].disabled, true);
+  assert.ok(syncingItems[3].description.includes('Menyinkronkan'));
+});
+
+test('isClassDeactivated, resolveRoomLifecycleStatus, and createToggledClassDisabledSession handle #UMUM and custom rooms cleanly', () => {
+  const now = 1_750_000_900_000;
+  assert.equal(isClassDeactivated(null), false);
+  assert.equal(isClassDeactivated({ classDisabled: false }), false);
+  assert.equal(isClassDeactivated({ classDisabled: true }), true);
+
+  // Even if sessionState had an active mode label, classDisabled marks lifecycle as ended
+  const disabledStatus = resolveRoomLifecycleStatus({
+    room: { roomCode: 'KELAS8A' },
+    sessionState: { mode: 'free', classDisabled: true, updatedAt: now },
+    now,
+  });
+  assert.equal(disabledStatus, 'ended');
+
+  // Deactivating #UMUM
+  const disabledUmum = createToggledClassDisabledSession({
+    roomCode: 'UMUM',
+    prevSession: { mode: 'free', runId: 'FREE-1', hostUid: 'admin1', updatedAt: now - 5000 },
+    disable: true,
+    now,
+  });
+  assert.equal(disabledUmum.mode, 'ended');
+  assert.equal(disabledUmum.classDisabled, true);
+  assert.equal(disabledUmum.hostUid, 'admin1');
+  assert.equal(disabledUmum.endedAt, now);
+
+  // Reactivating #UMUM opens public free mode immediately
+  const enabledUmum = createToggledClassDisabledSession({
+    roomCode: '',
+    prevSession: disabledUmum,
+    disable: false,
+    now: now + 1000,
+  });
+  assert.equal(enabledUmum.mode, 'free');
+  assert.equal(enabledUmum.classDisabled, false);
+  assert.ok(enabledUmum.runId.startsWith('FREE-'));
+
+  // Reactivating a custom room restores clean unconfigured draft state
+  const enabledCustom = createToggledClassDisabledSession({
+    roomCode: 'BIO10',
+    prevSession: { mode: 'ended', runId: 'old', hostUid: 'host2', classDisabled: true },
+    disable: false,
+    now: now + 2000,
+  });
+  assert.equal(enabledCustom.mode, 'unconfigured');
+  assert.equal(enabledCustom.classDisabled, false);
+  assert.equal(enabledCustom.hostUid, 'host2');
+  assert.ok(enabledCustom.runId.startsWith('reset-'));
+});
+
+test('buildLeaderboardPdfReportData & sanitizePdfText format KPIs, standings, teams, badges, and review safely', () => {
+  assert.equal(
+    sanitizePdfText('Juara #1 — Nusantara 🏆 “Hebat”'),
+    'Juara #1 - Nusantara "Hebat"'
+  );
+
+  const exportedAt = new Date(2026, 11, 8, 10, 30).getTime();
+  const report = buildLeaderboardPdfReportData({
+    deviceId: 'dev-me',
+    totalQuestions: 2,
+    roomCode: 'KELAS 8A!',
+    gameplayMode: 'voyage',
+    exportedAt,
+    leaderboard: [
+      {
+        id: 'rec-2',
+        deviceId: 'dev-other',
+        name: 'Rina',
+        teamName: 'Garuda',
+        score: 900,
+        correct: 1,
+        totalQuestions: 2,
+        history: [],
+        completedAt: new Date(exportedAt - 30000).toISOString(),
+      },
+      {
+        id: 'rec-1',
+        deviceId: 'dev-me',
+        name: 'Budi',
+        teamName: 'Garuda',
+        score: 1850,
+        correct: 2,
+        totalQuestions: 2,
+        badgesUnlocked: ['first_voyage', 'perfect_accuracy'],
+        history: [
+          {
+            questionIndex: 0,
+            question: 'Ibu kota Nusantara?',
+            category: 'Wawasan Nusantara',
+            userAnswer: 'Jakarta',
+            correctAnswer: 'Jakarta',
+            isCorrect: true,
+            timeTaken: 3.2,
+            maxTime: 20,
+            pointsEarned: 950,
+            explanation: 'Benar!',
+          },
+          {
+            questionIndex: 1,
+            question: '2 + 2 = ?',
+            category: 'Logika & Hitungan',
+            userAnswer: '5',
+            correctAnswer: '4',
+            isCorrect: false,
+            timeTaken: 6.8,
+            maxTime: 20,
+            pointsEarned: 0,
+            explanation: '2 ditambah 2 sama dengan 4.',
+          },
+        ],
+        completedAt: new Date(exportedAt - 10000).toISOString(),
+      },
+    ],
+    playerResult: {
+      id: 'rec-1',
+      deviceId: 'dev-me',
+      name: 'Budi',
+      teamName: 'Garuda',
+      score: 1850,
+      correct: 2,
+      totalQuestions: 2,
+      badgesUnlocked: ['first_voyage', 'perfect_accuracy'],
+      history: [
+        {
+          questionIndex: 0,
+          question: 'Ibu kota Nusantara?',
+          category: 'Wawasan Nusantara',
+          userAnswer: 'Jakarta',
+          correctAnswer: 'Jakarta',
+          isCorrect: true,
+          timeTaken: 3.2,
+          maxTime: 20,
+          pointsEarned: 950,
+          explanation: 'Benar!',
+        },
+        {
+          questionIndex: 1,
+          question: '2 + 2 = ?',
+          category: 'Logika & Hitungan',
+          userAnswer: '5',
+          correctAnswer: '4',
+          isCorrect: false,
+          timeTaken: 6.8,
+          maxTime: 20,
+          pointsEarned: 0,
+          explanation: '2 ditambah 2 sama dengan 4.',
+        },
+      ],
+      completedAt: new Date(exportedAt - 10000).toISOString(),
+    },
+  });
+
+  assert.equal(report.filename, 'laporan-leaderboard-kelas-8a-20261208.pdf');
+  assert.equal(report.roomLabel, '#KELAS 8A!');
+  assert.equal(report.kpis.totalParticipants, 2);
+  assert.equal(report.kpis.highestScore, 1850);
+  assert.equal(report.kpis.averageScore, 1375);
+  assert.equal(report.kpis.averageAccuracyPct, 75);
+  assert.equal(report.individualRows[0].name, 'Budi');
+  assert.equal(report.individualRows[0].isMe, true);
+  assert.equal(report.teamRows.length, 1);
+  assert.equal(report.teamRows[0].teamName, 'Garuda');
+  assert.equal(report.teamRows[0].totalScore, 2750);
+  assert.deepEqual(report.playerSummary?.unlockedBadgeNames, [
+    'Langkah Pertama Nusantara',
+    'Cendekia Sempurna',
+  ]);
+  assert.equal(report.answerReview.length, 2);
+  assert.equal(report.answerReview[1].correctAnswer, '4');
+
+  const localReport = buildLeaderboardPdfReportData({
+    deviceId: 'dev-me',
+    totalQuestions: 1,
+    leaderboard: [],
+    playerResult: null,
+    isLocalPractice: true,
+    localPracticeRoomLabel: '#LATIHAN',
+    exportedAt,
+  });
+  assert.equal(localReport.filename, 'ringkasan-latihan-umum-20261208.pdf');
+  assert.equal(localReport.individualRows.length, 0);
+  assert.equal(localReport.kpis.totalParticipants, 0);
+});
+
+

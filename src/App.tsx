@@ -7,6 +7,7 @@ import { IslandMinigameModal, type IslandMinigameReward } from './components/Isl
 import { LeaderboardScreen } from './components/LeaderboardScreen';
 import { LiveLeaderboardModal } from './components/LiveLeaderboardModal';
 import { LobbyScreen } from './components/LobbyScreen';
+import { LocalPracticeScreen } from './components/LocalPracticeScreen';
 import { LoginScreen } from './components/LoginScreen';
 import { MyClassesScreen } from './components/MyClassesScreen';
 import { ProfileScreen } from './components/ProfileScreen';
@@ -24,6 +25,7 @@ import {
   applyBossDamageToState,
   applySurvivalOutcome,
   applyWagerOutcome,
+  areDebuffsAllowedInSession,
   buildCompletedClassSummary,
   buildRoomThemeCssVars,
   buildUserQuizHistoryEntry,
@@ -34,6 +36,7 @@ import {
   computeWagerOptions,
   createInitialBossState,
   createStartedSessionState,
+  createToggledClassDisabledSession,
   evaluateAnswer,
   evaluateEarnedBadges,
   generateSmartHint,
@@ -56,6 +59,7 @@ import {
   getVoyageProgressState,
   grantPowerupToSlots,
   isBlitzQuestion,
+  isClassDeactivated,
   isCloudParticipantUser,
   isGamificationActive,
   isGlobalQuizTimerActive,
@@ -92,6 +96,7 @@ import {
   deleteSingleParticipantFromCloud,
   deleteUserQuizHistoryCloud,
   fetchCloudLeaderboardOnce,
+  fetchPublicUmumSessionOnce,
   fetchRoomMetaOnce,
   fetchRoomsSessionStatesOnce,
   fetchSharedPackByCodeCloud,
@@ -106,6 +111,7 @@ import {
   saveQuestionsToCloud,
   saveQuizSettingsToCloud,
   saveScoreToCloud,
+  saveSessionStateForRoomCloud,
   saveSessionStateToCloud,
   saveUserProgressionToCloud,
   saveUserQuizHistoryCloud,
@@ -119,6 +125,7 @@ import {
   subscribeOwnedRoomsCloud,
   subscribeQuestionPacksCloud,
   subscribeUserQuizHistoryCloud,
+  syncRoomQuestionCountCloud,
   toggleShareQuestionPackCloud,
   unregisterActivePlayerCloud,
   updateOwnedRoomCloud,
@@ -184,12 +191,32 @@ import type {
 
 const CUSTOM_QUESTIONS_STORAGE_KEY_PREFIX = 'quiz_custom_questions_v2_';
 const SETTINGS_STORAGE_KEY_PREFIX = 'quiz_settings_v1_';
+const SESSION_STORAGE_KEY_PREFIX = 'quiz_session_state_v1_';
 const IN_PROGRESS_KEY_PREFIX = 'quiz_in_progress_v1_';
 const ROOM_CODE_STORAGE_KEY = 'quiz_active_room_code_v1';
 const RECENT_ROOMS_STORAGE_KEY = 'quiz_recent_rooms_v1';
 const CLASS_GALLERY_STORAGE_KEY = 'quiz_completed_classes_gallery_v1';
 const PLAYER_AVATAR_STORAGE_KEY = 'quiz_player_avatar_v1';
 const LOCAL_PROGRESSION_STORAGE_KEY = 'quiz_local_progression_v1';
+
+function loadLocalSessionState(scope: string): SessionState {
+  const raw = safeGetStorage(SESSION_STORAGE_KEY_PREFIX + scope);
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw) as SessionState;
+      if (parsed && typeof parsed.mode === 'string') {
+        return parsed;
+      }
+    } catch {
+      // ignore invalid storage
+    }
+  }
+  return { mode: 'unconfigured', runId: 'default', updatedAt: 0 };
+}
+
+function saveLocalSessionState(scope: string, state: SessionState) {
+  safeSetStorage(SESSION_STORAGE_KEY_PREFIX + scope, JSON.stringify(state));
+}
 
 interface LocalProgressionState {
   badges: UserBadgeRecord[];
@@ -292,11 +319,15 @@ export default function App() {
   // Cloud & Session state
   const [cloudStatus, setCloudStatus] = useState<CloudStatus>('connecting');
   const [cloudLabel, setCloudLabel] = useState('Menghubungkan Cloud...');
-  const [sessionState, setSessionState] = useState<SessionState>({
-    mode: 'unconfigured',
-    runId: 'default',
-    updatedAt: 0,
-  });
+  const [sessionState, setSessionState] = useState<SessionState>(() =>
+    loadLocalSessionState(storageScope)
+  );
+  const [umumSessionState, setUmumSessionState] = useState<SessionState>(() =>
+    loadLocalSessionState('default')
+  );
+  const [pinUnlockedRooms, setPinUnlockedRooms] = useState<
+    Record<string, boolean>
+  >({});
   const sessionMode = sessionState.mode;
   const liveRunId = sessionState.runId;
   const [sessionRemainingSeconds, setSessionRemainingSeconds] = useState<
@@ -426,6 +457,12 @@ export default function App() {
   useEffect(() => {
     applyThemeMode(themeMode);
   }, [themeMode]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [screen]);
 
   const handleToggleTheme = useCallback(() => {
     setThemeMode((prev) => (prev === 'light' ? 'dark' : 'light'));
@@ -557,10 +594,23 @@ export default function App() {
   const [matchRightOrder, setMatchRightOrder] = useState<number[]>([]);
   const [feedback, setFeedback] = useState<QuestionFeedbackState | null>(null);
 
+  // Local Self-Study ("Latihan Mandiri Lokal") state (isolated from cloud & leaderboards)
+  const [isLocalPractice, setIsLocalPractice] = useState(false);
+  const [localPracticeUntimed, setLocalPracticeUntimed] = useState(false);
+  const [localPracticeRoomLabel, setLocalPracticeRoomLabel] = useState('#UMUM');
+  const [localPracticeCustomDeck, setLocalPracticeCustomDeck] = useState<
+    Question[] | null
+  >(null);
+  const [localPracticeTargetRoom, setLocalPracticeTargetRoom] = useState<
+    string | null
+  >(null);
+
   const screenRef = useRef(screen);
   screenRef.current = screen;
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+  const isLocalPracticeRef = useRef(isLocalPractice);
+  isLocalPracticeRef.current = isLocalPractice;
   const immuneRef = useRef(immuneQuestionsRemaining);
   immuneRef.current = immuneQuestionsRemaining;
   const feedbackRef = useRef(feedback);
@@ -580,8 +630,8 @@ export default function App() {
 
   const gamificationActive = isGamificationActive(settings);
   const enabledPowerups = useMemo(
-    () => getEnabledPowerups(settings),
-    [settings]
+    () => getEnabledPowerups(settings, sessionMode, isLocalPractice),
+    [settings, sessionMode, isLocalPractice]
   );
   const streakEnabled = settings.streakEnabled !== false;
   const milestoneDropsEnabled = settings.milestoneDropsEnabled !== false;
@@ -592,8 +642,11 @@ export default function App() {
   );
 
   const isGlobalTimer = useMemo(
-    () => isGlobalQuizTimerActive(sessionMode, settings, sessionState),
-    [sessionMode, settings, sessionState]
+    () =>
+      isLocalPractice
+        ? false
+        : isGlobalQuizTimerActive(sessionMode, settings, sessionState),
+    [isLocalPractice, sessionMode, settings, sessionState]
   );
 
   const effectivePartMode = useMemo(
@@ -650,12 +703,18 @@ export default function App() {
       currentScoreVal: number,
       currentMilestones: number[],
       currentImmune: number,
-      settingsOverride?: QuizSettings
+      settingsOverride?: QuizSettings,
+      localPracticeOverride?: boolean
     ) => {
       const q = qList[idx];
       if (!q) return;
       const effectiveSettings = settingsOverride || settings;
       const effectiveGamification = isGamificationActive(effectiveSettings);
+      const localPracticeNow =
+        localPracticeOverride !== undefined
+          ? localPracticeOverride
+          : isLocalPracticeRef.current;
+      const modeNow = sessionStateRef.current.mode;
 
       setSelectedSingleIndex(null);
       setSelectedMultipleIndices([]);
@@ -706,14 +765,16 @@ export default function App() {
         setGlitchShuffleForNext(false);
       }
 
-      if (!isMilestoneDropActive(effectiveSettings)) return;
+      if (!isMilestoneDropActive(effectiveSettings, modeNow, localPracticeNow)) {
+        return;
+      }
 
       const qNum = idx + 1;
       const milestones = getDebuffMilestones(qList.length);
       if (milestones.includes(qNum) && !currentMilestones.includes(qNum)) {
         const rolled = rollAllowedPowerup(
           'debuff',
-          getEnabledPowerups(effectiveSettings)
+          getEnabledPowerups(effectiveSettings, modeNow, localPracticeNow)
         );
         if (!rolled) return;
         const updatedMilestones = [...currentMilestones, qNum];
@@ -746,6 +807,10 @@ export default function App() {
       teamOverride?: string
     ) => {
       autoFinishTriggeredRef.current = false;
+      isLocalPracticeRef.current = false;
+      setIsLocalPractice(false);
+      setLocalPracticeUntimed(false);
+      setLocalPracticeCustomDeck(null);
       const activeSettings = settingsOverride || settings;
       const currentSession = sessionStateRef.current;
       const effectiveTeam =
@@ -909,6 +974,81 @@ export default function App() {
     ]
   );
 
+  const startLocalPracticeRun = useCallback(
+    (params: {
+      roomCode: string;
+      roomLabel: string;
+      questions: Question[];
+      untimed: boolean;
+    }) => {
+      const deck =
+        params.questions.length > 0 ? params.questions : DEFAULT_QUESTIONS;
+      autoFinishTriggeredRef.current = false;
+      isLocalPracticeRef.current = true;
+      setIsLocalPractice(true);
+      setLocalPracticeUntimed(params.untimed);
+      setLocalPracticeRoomLabel(params.roomLabel || '#UMUM');
+      setLocalPracticeCustomDeck(deck);
+      setLocalPracticeTargetRoom(params.roomCode || null);
+
+      const practiceSettings: QuizSettings = {
+        ...settings,
+        gameplayMode: 'classic',
+        shuffleQuestions: false,
+        questionLimit: deck.length,
+      };
+
+      setPlayDeck(deck);
+      setTotalGlobalSeconds(0);
+      setGlobalTimeLeft(0);
+      setCurrentQuestionIndex(0);
+      setScore(0);
+      setCorrectCount(0);
+      setPlayerHistory([]);
+      setPowerupInventory([null, null]);
+      setCurrentStreak(0);
+      setFeverConsecutiveStreak(0);
+      setBestStreakThisRun(0);
+      setMaxWagerWon(0);
+      setWagerByQuestion({});
+      setLivesLeft(Math.max(1, Math.min(5, settings.startingLives ?? 3)));
+      setEliminated(false);
+      setHintsRemaining(Math.max(0, Math.min(5, settings.hintsPerGame ?? 2)));
+      setRevealedHint(null);
+      setDamageDealt(0);
+      setAwardedDebuffMilestones([]);
+      setImmuneQuestionsRemaining(0);
+      setGlitchShuffleForNext(false);
+      setIsFrozen(false);
+      setFreezeCountdown(0);
+      setTornadoCountdown(0);
+      setTornadoAttackerName('');
+      setDockedIslandModal(null);
+      setVisitedIslands([]);
+      setRecoverableProgress(null);
+      setShowConfetti(false);
+      setPreCountdown(null);
+
+      setScreen('quiz');
+      prepareQuestionView(
+        0,
+        deck,
+        false,
+        [null, null],
+        0,
+        [],
+        0,
+        practiceSettings,
+        true
+      );
+      notify(
+        `Memulai Latihan Mandiri (${deck.length} soal) dari ${params.roomLabel}.`,
+        'success'
+      );
+    },
+    [notify, prepareQuestionView, settings]
+  );
+
   // Support ?autostart=1 for automated testing & quick local preview launch
   useEffect(() => {
     try {
@@ -982,7 +1122,9 @@ export default function App() {
         );
         const powerupsParam = params.get('powerups');
         if (powerupsParam) {
-          const validSet = new Set(ALL_POWERUP_IDS);
+          const validSet = new Set(
+            getEnabledPowerups(demoSettings, demoSession.mode, false)
+          );
           const seeded = powerupsParam
             .split(',')
             .map((s) => s.trim())
@@ -1054,6 +1196,12 @@ export default function App() {
       ),
     [authUser, ownedRooms, roomCode, sessionState.hostUid]
   );
+  const canManageActiveRoom =
+    canDirectAdmin || Boolean(pinUnlockedRooms[storageScope]);
+  const canManageUmum =
+    Boolean(authUser?.isAdmin) ||
+    Boolean(pinUnlockedRooms['default']) ||
+    (!roomCode && canDirectAdmin);
 
   // Initialize / Re-initialize Firebase Cloud sync when roomCode or auth changes
   useEffect(() => {
@@ -1096,6 +1244,10 @@ export default function App() {
       onSessionUpdate: (s) => {
         if (isAutostartDemoRef.current) return;
         setSessionState(s);
+        saveLocalSessionState(storageScope, s);
+        if (!roomCode) {
+          setUmumSessionState(s);
+        }
         if (
           s.mode === 'unconfigured' ||
           s.mode === 'free_waiting' ||
@@ -1134,7 +1286,18 @@ export default function App() {
       onIncomingSabotage: (ev: SabotageEvent) => {
         if (ev.targetDeviceId !== deviceId) return;
         if (screenRef.current !== 'quiz') return;
-        if (!isPowerupEnabled(settingsRef.current, ev.type)) return;
+        if (isLocalPracticeRef.current) return;
+        if (!areDebuffsAllowedInSession(sessionStateRef.current.mode, false)) return;
+        if (
+          !isPowerupEnabled(
+            settingsRef.current,
+            ev.type,
+            sessionStateRef.current.mode,
+            false
+          )
+        ) {
+          return;
+        }
 
         if (immuneRef.current > 0) {
           const shieldName = getPowerupDisplaySpec(
@@ -1210,15 +1373,31 @@ export default function App() {
   }, [authReady, authUser?.uid, isCloudAccountVerified]);
 
   useEffect(() => {
-    if (
-      screen !== 'my_classes' ||
-      !authReady ||
-      !isCloudAccountVerified ||
-      ownedRooms.length === 0
-    ) {
+    if (screen !== 'my_classes' || !authReady) return;
+    let cancelled = false;
+
+    if (!isCloudParticipant) {
+      setUmumSessionState(loadLocalSessionState('default'));
       return;
     }
-    let cancelled = false;
+
+    if (!roomCode) {
+      setUmumSessionState(sessionState);
+    } else {
+      void fetchPublicUmumSessionOnce().then((sess) => {
+        if (!cancelled && sess) {
+          setUmumSessionState(sess);
+          saveLocalSessionState('default', sess);
+        }
+      });
+    }
+
+    if (!isCloudAccountVerified || ownedRooms.length === 0) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
     void fetchRoomsSessionStatesOnce(ownedRooms.map((r) => r.roomCode)).then(
       (nextMap) => {
         if (!cancelled) {
@@ -1229,7 +1408,15 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [authReady, isCloudAccountVerified, ownedRooms, screen]);
+  }, [
+    authReady,
+    isCloudAccountVerified,
+    isCloudParticipant,
+    ownedRooms,
+    roomCode,
+    screen,
+    sessionState,
+  ]);
 
   const mergedRoomSessionStates = useMemo(() => {
     const cleanActive = sanitizeRoomCode(roomCode);
@@ -1356,15 +1543,18 @@ export default function App() {
 
       const sessionEndedOrExpired =
         sessionMode === 'ended' ||
+        isClassDeactivated(sessionState) ||
         isSessionTimeExpired(sessionState, settings);
 
       if (sessionEndedOrExpired && screenRef.current === 'waiting') {
         leaveWaitingRoomCloud(deviceId);
         setScreen('lobby');
         notify(
-          sessionMode === 'ended'
-            ? 'Sesi kuis telah diakhiri oleh Admin.'
-            : 'Waktu sesi kuis telah habis.'
+          isClassDeactivated(sessionState)
+            ? 'Ruang kelas dinonaktifkan sementara oleh Admin.'
+            : sessionMode === 'ended'
+              ? 'Sesi kuis telah diakhiri oleh Admin.'
+              : 'Waktu sesi kuis telah habis.'
         );
       }
 
@@ -1491,7 +1681,7 @@ export default function App() {
             playFeverIgniteFx();
           }
         }
-        if (isStreakRewardActive(settings)) {
+        if (isStreakRewardActive(settings, sessionMode, isLocalPractice)) {
           nextStreak += 1;
           if (nextStreak >= 2) {
             playStreakComboFx(nextStreak);
@@ -1531,7 +1721,7 @@ export default function App() {
       let lostLife = false;
       let healedLife = false;
       let shieldedLife = false;
-      if (settings.gameplayMode === 'survival') {
+      if (!isLocalPractice && settings.gameplayMode === 'survival') {
         const surv = applySurvivalOutcome(
           livesLeft,
           maxLivesSetting,
@@ -1553,7 +1743,7 @@ export default function App() {
       let bossDmg = 0;
       let bossCrit = false;
       let nextDamageDealt = damageDealt;
-      if (settings.gameplayMode === 'boss_raid' && isCorrect) {
+      if (!isLocalPractice && settings.gameplayMode === 'boss_raid' && isCorrect) {
         const hit = computeBossDamage(earned, nextConsecutive, isBlitzNow);
         bossDmg = hit.damage;
         bossCrit = hit.isCrit;
@@ -1640,7 +1830,7 @@ export default function App() {
         shieldedLife,
       });
 
-      if (!isAutostartDemoRef.current) {
+      if (!isAutostartDemoRef.current && !isLocalPractice) {
         upsertActivePlayerCloud({
           deviceId,
           name: playerName,
@@ -1716,6 +1906,7 @@ export default function App() {
       inProgressKey,
       isCloudParticipant,
       isGlobalTimer,
+      isLocalPractice,
       liveRunId,
       livesLeft,
       maxLivesSetting,
@@ -1753,13 +1944,14 @@ export default function App() {
   useEffect(() => {
     if (
       isGlobalTimer ||
+      (isLocalPractice && localPracticeUntimed) ||
       screen !== 'quiz' ||
       feedback ||
       isFrozen ||
       dockedIslandModal ||
       preCountdown !== null ||
       (isCurrentWagerRound && currentWagerLocked === null) ||
-      (settings.gameplayMode === 'survival' && eliminated)
+      (!isLocalPractice && settings.gameplayMode === 'survival' && eliminated)
     ) {
       return;
     }
@@ -1788,6 +1980,8 @@ export default function App() {
     return () => window.clearInterval(interval);
   }, [
     isGlobalTimer,
+    isLocalPractice,
+    localPracticeUntimed,
     screen,
     feedback,
     isFrozen,
@@ -1804,16 +1998,8 @@ export default function App() {
 
   const handleSelectSingle = (origIdx: number) => {
     if (feedback || isFrozen || preCountdown !== null) return;
-    const q = playDeck[currentQuestionIndex];
-    if (!q) return;
+    playPopClickFx();
     setSelectedSingleIndex(origIdx);
-    const res = evaluateAnswer(q, origIdx);
-    finalizeQuestion(
-      res.isCorrect,
-      res.userAnswerText,
-      res.correctAnswerText,
-      false
-    );
   };
 
   const handleToggleMultiple = (origIdx: number) => {
@@ -1899,7 +2085,16 @@ export default function App() {
     if (feedback || isFrozen || preCountdown !== null) return;
     const q = playDeck[currentQuestionIndex];
     if (!q) return;
-    if (q.type === 'MS') {
+    if (q.type === 'MC' || q.type === 'TF') {
+      if (selectedSingleIndex === null) return;
+      const res = evaluateAnswer(q, selectedSingleIndex);
+      finalizeQuestion(
+        res.isCorrect,
+        res.userAnswerText,
+        res.correctAnswerText,
+        false
+      );
+    } else if (q.type === 'MS') {
       if (selectedMultipleIndices.length === 0) return;
       const res = evaluateAnswer(q, selectedMultipleIndices);
       finalizeQuestion(
@@ -1946,14 +2141,33 @@ export default function App() {
       playFinishFx();
       setShowConfetti(true);
       setDockedIslandModal(null);
+
+      const finalScore =
+        typeof overrideFinalScore === 'number' ? overrideFinalScore : score;
+
+      if (isLocalPracticeRef.current) {
+        const localRecord: PlayerRecord = {
+          id: `${deviceId}-local`,
+          deviceId,
+          name: playerName.trim() || 'Peserta Lokal',
+          avatarId,
+          score: finalScore,
+          correct: correctCount,
+          totalQuestions: playDeck.length,
+          bestStreak: bestStreakThisRun,
+          history: playerHistory,
+          completedAt: new Date().toISOString(),
+        };
+        setSavedRecord(localRecord);
+        setScreen('leaderboard');
+        return;
+      }
+
       if (!isAutostartDemoRef.current) {
         unregisterActivePlayerCloud(deviceId);
       }
       safeRemoveStorage(inProgressKey);
       setRecoverableProgress(null);
-
-      const finalScore =
-        typeof overrideFinalScore === 'number' ? overrideFinalScore : score;
 
       const baseRecord: PlayerRecord = {
         id: deviceId,
@@ -2288,6 +2502,7 @@ export default function App() {
 
   const handleNextQuestion = () => {
     if (
+      !isLocalPractice &&
       settings.gameplayMode === 'voyage' &&
       voyageProgress?.dockedIsland &&
       !visitedIslands.includes(voyageProgress.dockedIsland.islandNumber)
@@ -2368,6 +2583,16 @@ export default function App() {
 
     const itemSpec = getPowerupDisplaySpec(itemId, settings.gameplayMode);
 
+    if (
+      (itemId === 'FREEZE_LEADER' ||
+        itemId === 'GLITCH_SHUFFLE' ||
+        itemId === 'TORNADO') &&
+      !areDebuffsAllowedInSession(sessionMode, isLocalPractice)
+    ) {
+      notify('Debuff tidak aktif pada Mode Bebas maupun Latihan Mandiri.');
+      return;
+    }
+
     if (itemId === 'FIFTY_FIFTY' && q.type !== 'MC' && q.type !== 'MS') {
       notify(`${itemSpec.name} hanya bisa dipakai pada soal pilihan ganda!`);
       return;
@@ -2435,8 +2660,13 @@ export default function App() {
   // Lobby actions
   const handleLobbyStart = () => {
     const effectiveLocked = hasPlayedThisDevice && !settings.allowReplay;
+    const classDisabled = isClassDeactivated(sessionState);
     const sessionEnded =
       sessionMode === 'ended' || isSessionTimeExpired(sessionState, settings);
+    if (classDisabled) {
+      notify('Ruang kelas ini sedang dinonaktifkan sementara oleh Admin.');
+      return;
+    }
     if (effectiveLocked || sessionMode === 'unconfigured' || sessionEnded) {
       if (sessionEnded) {
         notify('Sesi kuis telah berakhir. Lihat Leaderboard atau tunggu Admin membuka sesi baru.');
@@ -2491,10 +2721,18 @@ export default function App() {
 
   const handleResumeProgress = () => {
     if (!recoverableProgress) return;
-    if (sessionMode === 'ended' || isSessionTimeExpired(sessionState, settings)) {
+    if (
+      isClassDeactivated(sessionState) ||
+      sessionMode === 'ended' ||
+      isSessionTimeExpired(sessionState, settings)
+    ) {
       safeRemoveStorage(inProgressKey);
       setRecoverableProgress(null);
-      notify('Sesi kuis telah diakhiri Admin atau waktunya sudah habis.');
+      notify(
+        isClassDeactivated(sessionState)
+          ? 'Ruang kelas ini sedang dinonaktifkan oleh Admin.'
+          : 'Sesi kuis telah diakhiri Admin atau waktunya sudah habis.'
+      );
       return;
     }
     autoFinishTriggeredRef.current = false;
@@ -2594,9 +2832,9 @@ export default function App() {
     setWaitingPlayers([]);
     setActivePlayers([]);
     autoFinishTriggeredRef.current = false;
-    setSessionState({ mode: 'unconfigured', runId: 'default', updatedAt: 0 });
-    setSessionRemainingSeconds(null);
     const nextScope = clean || 'default';
+    setSessionState(loadLocalSessionState(nextScope));
+    setSessionRemainingSeconds(null);
     const compactParam = readInitialCompactParam();
     const localSettingsRaw = safeGetStorage(SETTINGS_STORAGE_KEY_PREFIX + nextScope);
     if (localSettingsRaw) {
@@ -2682,6 +2920,8 @@ export default function App() {
         delete updatedSession.endsAt;
       }
       setSessionState(updatedSession);
+      saveLocalSessionState(storageScope, updatedSession);
+      if (!roomCode) setUmumSessionState(updatedSession);
       saveSessionStateToCloud(updatedSession);
     }
   };
@@ -2702,10 +2942,13 @@ export default function App() {
       updatedAt: now,
     };
     setSessionState(endedState);
+    saveLocalSessionState(storageScope, endedState);
+    if (!roomCode) setUmumSessionState(endedState);
     saveSessionStateToCloud(endedState);
     archiveCurrentClassToGallery(endedState, leaderboard);
     notify(
-      'Sesi kuis diakhiri Admin! Hasil peserta dikumpulkan ke leaderboard & Galeri Kelas.'
+      'Sesi kuis diakhiri Admin! Hasil peserta dikumpulkan ke leaderboard & Galeri Kelas.',
+      'success'
     );
   };
 
@@ -2785,6 +3028,8 @@ export default function App() {
     }
 
     setSessionState(nextState);
+    saveLocalSessionState(storageScope, nextState);
+    if (!roomCode) setUmumSessionState(nextState);
     saveSessionStateToCloud(nextState);
     const msgs: Record<SessionMode, string> = {
       unconfigured: 'Mode dikembalikan ke Menunggu Admin.',
@@ -2855,6 +3100,8 @@ export default function App() {
     };
     autoFinishTriggeredRef.current = false;
     setSessionState(resetState);
+    saveLocalSessionState(storageScope, resetState);
+    if (!roomCode) setUmumSessionState(resetState);
     setSessionRemainingSeconds(null);
     setBossState(null);
     setLiveReactions([]);
@@ -2873,6 +3120,60 @@ export default function App() {
     }
   };
 
+  const handleToggleRoomDisabled = async (
+    targetRoomCode: string,
+    disable: boolean
+  ) => {
+    const clean = normalizeRecentRoomCode(targetRoomCode);
+    const targetScope = clean || 'default';
+    const currentClean = normalizeRecentRoomCode(roomCode);
+    const isTargetActive = clean === currentClean;
+
+    const prevSess = isTargetActive
+      ? sessionState
+      : clean
+        ? mergedRoomSessionStates[clean]
+        : umumSessionState;
+
+    if (disable && leaderboard.length > 0 && isTargetActive) {
+      archiveCurrentClassToGallery(sessionState, leaderboard);
+    }
+
+    const nextSess = createToggledClassDisabledSession({
+      roomCode: clean,
+      prevSession: prevSess,
+      disable,
+      hostUid: authUser?.uid,
+    });
+
+    saveLocalSessionState(targetScope, nextSess);
+    if (isTargetActive) {
+      autoFinishTriggeredRef.current = false;
+      setSessionState(nextSess);
+      setSessionRemainingSeconds(null);
+      if (disable && isCloudParticipant) {
+        void clearActiveSessionPlayersCloud();
+      }
+    }
+    if (!clean) {
+      setUmumSessionState(nextSess);
+    } else {
+      setRoomSessionStates((prev) => ({ ...prev, [clean]: nextSess }));
+    }
+
+    if (isVerifiedAccountUser(authUser)) {
+      await saveSessionStateForRoomCloud(clean, nextSess);
+    }
+
+    const label = clean ? `#${clean}` : '#UMUM';
+    notify(
+      disable
+        ? `Ruang ${label} dinonaktifkan. Peserta tidak dapat memulai kuis hingga diaktifkan kembali.`
+        : `Ruang ${label} kembali diaktifkan!`,
+      'success'
+    );
+  };
+
   const syncQuestions = (nextList: Question[]) => {
     setQuestions(nextList);
     safeSetStorage(
@@ -2880,6 +3181,35 @@ export default function App() {
       JSON.stringify(nextList)
     );
     saveQuestionsToCloud(nextList);
+  };
+
+  const handleSyncQuestionsToCloud = async (): Promise<boolean> => {
+    const snapshot = questions.slice(0, 250);
+    safeSetStorage(
+      CUSTOM_QUESTIONS_STORAGE_KEY_PREFIX + storageScope,
+      JSON.stringify(snapshot)
+    );
+    if (!isVerifiedAccountUser(authUser)) {
+      notify(
+        `${snapshot.length} soal tersimpan di perangkat ini. Masuk akun Gmail Admin untuk menyinkronkan ke Cloud Firestore.`
+      );
+      return false;
+    }
+    const ok = await saveQuestionsToCloud(snapshot);
+    if (!ok) {
+      notify(
+        'Gagal menyinkronkan bank soal ke Cloud Firestore. Periksa koneksi atau izin ruangan.'
+      );
+      return false;
+    }
+    if (roomCode) {
+      void syncRoomQuestionCountCloud(roomCode, snapshot.length);
+    }
+    notify(
+      `${snapshot.length} soal berhasil disinkronkan ke Cloud Firestore!`,
+      'success'
+    );
+    return true;
   };
 
   const handleSaveQuestion = (editIndex: number, q: Question) => {
@@ -2965,6 +3295,7 @@ export default function App() {
     const validPin = settings.adminPin || DEFAULT_QUIZ_SETTINGS.adminPin;
     if (adminPinInput.trim() === validPin) {
       playPopClickFx();
+      setPinUnlockedRooms((prev) => ({ ...prev, [storageScope]: true }));
       setAdminModalOpen(false);
       setAdminPinError(false);
       setScreen('admin');
@@ -3168,7 +3499,11 @@ export default function App() {
   const showTopNav =
     screen !== 'login' && screen !== 'quiz' && screen !== 'waiting';
   const showContextualRoomBar =
-    showTopNav && screen !== 'lobby' && screen !== 'admin';
+    showTopNav &&
+    screen !== 'lobby' &&
+    screen !== 'admin' &&
+    screen !== 'local_practice' &&
+    !(screen === 'leaderboard' && isLocalPractice);
   const normalizedActiveThemeColor = normalizeRoomThemeColor(
     activeRoomMeta?.themeColor
   );
@@ -3185,6 +3520,7 @@ export default function App() {
     screen === 'login' ||
     screen === 'lobby' ||
     screen === 'my_classes' ||
+    screen === 'local_practice' ||
     screen === 'question_banks' ||
     screen === 'gallery' ||
     screen === 'profile' ||
@@ -3352,6 +3688,11 @@ export default function App() {
                 setRoomModalOpen(true);
               }}
               onOpenAdmin={handleOpenAdminAccess}
+              onOpenLocalPractice={() => {
+                setShowConfetti(false);
+                setLocalPracticeTargetRoom(roomCode || '');
+                setScreen('local_practice');
+              }}
               onNavigateToClasses={() => {
                 setShowConfetti(false);
                 setScreen('my_classes');
@@ -3413,9 +3754,12 @@ export default function App() {
               activeRoomCode={roomCode}
               activeRoomMeta={activeRoomMeta}
               activeSessionState={sessionState}
+              umumSessionState={umumSessionState}
               activeSettings={settings}
               activeQuestionCount={questions.length}
               canDirectAdmin={canDirectAdmin}
+              canManageActiveRoom={canManageActiveRoom}
+              canManageUmum={canManageUmum}
               onOpenLogin={() => {
                 setAuthError('');
                 setScreen('login');
@@ -3434,11 +3778,33 @@ export default function App() {
                 setScreen('admin');
                 notify(`Membuka Dashboard Admin untuk #${targetRoom}`);
               }}
+              onPracticeRoom={(targetRoom) => {
+                setShowConfetti(false);
+                setLocalPracticeTargetRoom(targetRoom);
+                setScreen('local_practice');
+              }}
               onOpenAdminForActiveRoom={handleOpenAdminAccess}
+              onToggleRoomDisabled={handleToggleRoomDisabled}
               onCreateRoom={handleCreateOwnedRoom}
               onUpdateRoom={handleUpdateOwnedRoom}
               onDeleteRoom={handleDeleteOwnedRoom}
               onCheckRoomAvailability={checkRoomAvailabilityCloud}
+              onNotify={notify}
+            />
+          )}
+
+          {screen === 'local_practice' && (
+            <LocalPracticeScreen
+              activeRoomCode={roomCode}
+              activeRoomTitle={activeRoomMeta?.title}
+              activeRoomThemeColor={activeRoomMeta?.themeColor}
+              activeRoomQuestions={questions}
+              ownedRooms={ownedRooms}
+              recentRooms={lobbyRecentRooms}
+              completedClasses={completedClasses}
+              initialTargetRoomCode={localPracticeTargetRoom}
+              onStartLocalPractice={startLocalPracticeRun}
+              onBack={() => setScreen('lobby')}
               onNotify={notify}
             />
           )}
@@ -3473,6 +3839,7 @@ export default function App() {
               localRoomCode={roomCode}
               localBadges={localProgression.badges}
               localLifetimeStats={localProgression.lifetimeStats}
+              newlyUnlockedBadgeIds={savedRecord?.badgesUnlocked}
               onSaveProfile={handleSaveUserProfile}
               onDeleteHistoryEntry={handleDeleteUserHistoryEntry}
               onOpenLogin={() => {
@@ -3561,7 +3928,11 @@ export default function App() {
                 questionIndex={currentQuestionIndex}
                 totalQuestions={playDeck.length}
                 answeredCount={playerHistory.length}
-                playerName={playerName || 'Peserta'}
+                playerName={
+                  isLocalPractice
+                    ? playerName.trim() || 'Peserta Lokal'
+                    : playerName || 'Peserta'
+                }
                 score={score}
                 correctCount={correctCount}
                 timeLeft={timeLeft}
@@ -3572,62 +3943,73 @@ export default function App() {
                 isGlobalTimer={isGlobalTimer}
                 globalTimeLeft={globalTimeLeft}
                 totalGlobalSeconds={totalGlobalSeconds}
-                gameplayMode={settings.gameplayMode}
-                voyageProgress={voyageProgress}
-                bossState={bossState}
+                gameplayMode={isLocalPractice ? 'classic' : settings.gameplayMode}
+                voyageProgress={isLocalPractice ? null : voyageProgress}
+                bossState={isLocalPractice ? null : bossState}
                 bossPresetId={settings.bossPresetId || 'naga_basuki'}
                 damageDealt={damageDealt}
                 livesLeft={livesLeft}
                 maxLives={maxLivesSetting}
-                eliminated={eliminated}
+                eliminated={isLocalPractice ? false : eliminated}
                 feverState={feverState}
                 hintsRemaining={hintsRemaining}
                 revealedHint={revealedHint}
                 onUseHint={handleUseHint}
-                isBlitz={isBlitzQuestion(
-                  currentQuestionIndex,
-                  playDeck.length,
-                  activeQuestion,
-                  settings
-                )}
-                isWagerRound={isCurrentWagerRound}
+                isBlitz={
+                  isLocalPractice
+                    ? false
+                    : isBlitzQuestion(
+                        currentQuestionIndex,
+                        playDeck.length,
+                        activeQuestion,
+                        settings
+                      )
+                }
+                isWagerRound={isLocalPractice ? false : isCurrentWagerRound}
                 wagerLockedAmount={currentWagerLocked}
                 wagerOptions={computeWagerOptions(score)}
                 onSelectWager={handleSelectWager}
                 hostPaced={Boolean(
-                  settings.hostPaced &&
+                  !isLocalPractice &&
+                    settings.hostPaced &&
                     sessionState.hostPaced &&
                     isLiveSessionMode(sessionMode)
                 )}
                 syncPhase={sessionState.syncPhase || 'question'}
-                liveReactions={liveReactions}
+                liveReactions={isLocalPractice ? [] : liveReactions}
                 onSendLiveReaction={handleSendLiveReaction}
                 onExitSpectatorToLeaderboard={() => finishQuiz()}
-                teamName={resolvedTeamName || undefined}
+                teamName={
+                  isLocalPractice ? undefined : resolvedTeamName || undefined
+                }
                 avatarId={avatarId}
-                sabotageTarget={pickSabotageTarget(
-                  activePlayers,
-                  leaderboard,
-                  deviceId
-                )}
-                activePlayers={activePlayers}
+                sabotageTarget={
+                  isLocalPractice
+                    ? null
+                    : pickSabotageTarget(activePlayers, leaderboard, deviceId)
+                }
+                activePlayers={isLocalPractice ? [] : activePlayers}
                 selfDeviceId={deviceId}
-                showLiveLeaderboardToPlayers={settings.showLiveLeaderboardToPlayers}
+                showLiveLeaderboardToPlayers={
+                  isLocalPractice ? false : settings.showLiveLeaderboardToPlayers
+                }
                 onOpenLiveLeaderboard={() => setLiveLbModalOpen(true)}
                 gamificationEnabled={gamificationActive}
                 enabledPowerups={enabledPowerups}
                 streakEnabled={streakEnabled}
-                milestoneDropsEnabled={milestoneDropsEnabled}
+                milestoneDropsEnabled={
+                  isLocalPractice ? false : milestoneDropsEnabled
+                }
                 currentStreak={currentStreak}
                 compactMode={settings.compactMode}
                 powerupInventory={powerupInventory}
                 powerupUsedThisQuestion={powerupUsedThisQuestion}
                 doubleScoreActive={doubleScoreActive}
                 immuneQuestionsRemaining={immuneQuestionsRemaining}
-                isFrozen={isFrozen}
+                isFrozen={isLocalPractice ? false : isFrozen}
                 freezeCountdown={freezeCountdown}
                 freezeAttackerName={freezeAttackerName}
-                tornadoCountdown={tornadoCountdown}
+                tornadoCountdown={isLocalPractice ? 0 : tornadoCountdown}
                 tornadoAttackerName={tornadoAttackerName}
                 optionOrder={optionOrder}
                 eliminatedIndices={eliminatedIndices}
@@ -3652,6 +4034,15 @@ export default function App() {
                 onSubmitComplex={handleSubmitComplex}
                 onNextQuestion={handleNextQuestion}
                 onActivatePowerup={handleActivatePowerup}
+                isLocalPractice={isLocalPractice}
+                localPracticeUntimed={localPracticeUntimed}
+                localPracticeRoomLabel={localPracticeRoomLabel}
+                onExitLocalPractice={() => {
+                  isLocalPracticeRef.current = false;
+                  setIsLocalPractice(false);
+                  setLocalPracticeUntimed(false);
+                  setScreen('local_practice');
+                }}
               />
 
               {dockedIslandModal && (
@@ -3674,12 +4065,13 @@ export default function App() {
               activePlayers={activePlayers}
               playerResult={savedRecord}
               roomCode={roomCode}
-              gameplayMode={settings.gameplayMode}
-              bossState={bossState}
+              gameplayMode={isLocalPractice ? 'classic' : settings.gameplayMode}
+              bossState={isLocalPractice ? null : bossState}
               allowReplay={
-                settings.allowReplay &&
-                (sessionMode === 'free' || sessionMode === 'live_started') &&
-                !isSessionTimeExpired(sessionState, settings)
+                isLocalPractice ||
+                (settings.allowReplay &&
+                  (sessionMode === 'free' || sessionMode === 'live_started') &&
+                  !isSessionTimeExpired(sessionState, settings))
               }
               showConfetti={showConfetti}
               isMuted={isMuted}
@@ -3690,6 +4082,15 @@ export default function App() {
               }}
               onReplay={() => {
                 setShowConfetti(false);
+                if (isLocalPractice && localPracticeCustomDeck) {
+                  startLocalPracticeRun({
+                    roomCode: localPracticeTargetRoom || '',
+                    roomLabel: localPracticeRoomLabel,
+                    questions: localPracticeCustomDeck,
+                    untimed: localPracticeUntimed,
+                  });
+                  return;
+                }
                 if (playerName.trim()) {
                   startGameplay(playerName.trim(), sessionMode, liveRunId);
                 } else {
@@ -3698,8 +4099,21 @@ export default function App() {
               }}
               onBackToLobby={() => {
                 setShowConfetti(false);
+                isLocalPracticeRef.current = false;
+                setIsLocalPractice(false);
+                setLocalPracticeUntimed(false);
                 setScreen('lobby');
               }}
+              isLocalPractice={isLocalPractice}
+              localPracticeRoomLabel={localPracticeRoomLabel}
+              onChooseMorePractice={() => {
+                setShowConfetti(false);
+                isLocalPracticeRef.current = false;
+                setIsLocalPractice(false);
+                setLocalPracticeUntimed(false);
+                setScreen('local_practice');
+              }}
+              onNotify={notify}
             />
           )}
 
@@ -3730,6 +4144,7 @@ export default function App() {
               onDeleteQuestion={handleDeleteQuestion}
               onDeleteParticipant={handleDeleteParticipant}
               onResetAllLeaderboard={handleResetAllLeaderboard}
+              onSyncQuestionsToCloud={handleSyncQuestionsToCloud}
               onClose={() => {
                 setRoomGateUnlocked(true);
                 setScreen('lobby');

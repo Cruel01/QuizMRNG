@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
+  BookOpen,
   Check,
   Compass,
   Copy,
@@ -12,6 +13,8 @@ import {
   Loader2,
   LogIn,
   Plus,
+  Power,
+  PowerOff,
   QrCode,
   RefreshCw,
   Search,
@@ -28,6 +31,7 @@ import {
   generateDefaultRoomCode,
   getGameplayModeLabel,
   getRoomLifecycleStatusLabel,
+  isClassDeactivated,
   normalizeRoomThemeColor,
   parseClassGateInput,
   resolveRoomLifecycleStatus,
@@ -60,13 +64,21 @@ interface MyClassesScreenProps {
   activeRoomCode: string;
   activeRoomMeta?: OwnedRoom | null;
   activeSessionState?: SessionState | null;
+  umumSessionState?: SessionState | null;
   activeSettings?: QuizSettings | null;
   activeQuestionCount?: number;
   canDirectAdmin?: boolean;
+  canManageActiveRoom?: boolean;
+  canManageUmum?: boolean;
   onOpenLogin: () => void;
   onJoinRoom: (roomCode: string) => void;
+  onPracticeRoom?: (roomCode: string) => void;
   onManageRoomAdmin: (roomCode: string) => void;
   onOpenAdminForActiveRoom: () => void;
+  onToggleRoomDisabled?: (
+    roomCode: string,
+    disable: boolean
+  ) => Promise<void> | void;
   onCreateRoom: (
     params: CreateOwnedRoomParams
   ) => Promise<{ ok: boolean; room?: OwnedRoom; error?: string }>;
@@ -109,6 +121,12 @@ const STATUS_BADGE_STYLES: Record<
   },
 };
 
+const DISABLED_BADGE_STYLE = {
+  dotClass: 'bg-rose-500 dark:bg-rose-400',
+  badgeClass:
+    'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/30',
+};
+
 export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
   authUser,
   ownedRooms,
@@ -119,13 +137,18 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
   activeRoomCode,
   activeRoomMeta,
   activeSessionState,
+  umumSessionState,
   activeSettings,
   activeQuestionCount = 30,
   canDirectAdmin = false,
+  canManageActiveRoom = false,
+  canManageUmum = false,
   onOpenLogin,
   onJoinRoom,
+  onPracticeRoom,
   onManageRoomAdmin,
   onOpenAdminForActiveRoom,
+  onToggleRoomDisabled,
   onCreateRoom,
   onUpdateRoom,
   onDeleteRoom,
@@ -209,6 +232,21 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
       }),
     [activeSessionState, activeSettings, completedClasses, normalizedActiveRoom]
   );
+
+  const activeClassDisabled = isClassDeactivated(activeSessionState);
+  const umumResolvedSession =
+    normalizedActiveRoom === '' ? activeSessionState : umumSessionState;
+  const umumRoomStatus = useMemo(
+    () =>
+      resolveRoomLifecycleStatus({
+        room: { roomCode: 'UMUM' },
+        sessionState: umumResolvedSession,
+        settings: normalizedActiveRoom === '' ? activeSettings : undefined,
+        completedClasses,
+      }),
+    [activeSettings, completedClasses, normalizedActiveRoom, umumResolvedSession]
+  );
+  const umumClassDisabled = isClassDeactivated(umumResolvedSession);
 
   const filteredRooms = useMemo(
     () => filterOwnedRooms(ownedRooms, searchQuery, statusFilter, roomStatusByCode),
@@ -440,13 +478,25 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                       <span className="text-slate-400 dark:text-slate-600">·</span>
                       <span
                         data-testid="my-classes-active-room-status"
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-sans font-bold ${STATUS_BADGE_STYLES[activeRoomStatus].badgeClass}`}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-sans font-bold ${
+                          activeClassDisabled
+                            ? DISABLED_BADGE_STYLE.badgeClass
+                            : STATUS_BADGE_STYLES[activeRoomStatus].badgeClass
+                        }`}
                       >
                         <span
                           aria-hidden="true"
-                          className={`w-1.5 h-1.5 rounded-full ${STATUS_BADGE_STYLES[activeRoomStatus].dotClass}`}
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            activeClassDisabled
+                              ? DISABLED_BADGE_STYLE.dotClass
+                              : STATUS_BADGE_STYLES[activeRoomStatus].dotClass
+                          }`}
                         />
-                        <span>{getRoomLifecycleStatusLabel(activeRoomStatus)}</span>
+                        <span>
+                          {activeClassDisabled
+                            ? 'Nonaktif'
+                            : getRoomLifecycleStatusLabel(activeRoomStatus)}
+                        </span>
                       </span>
                     </div>
                   </div>
@@ -461,7 +511,7 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                     playPopClickFx();
                     onOpenAdminForActiveRoom();
                   }}
-                  className={`flex-1 sm:flex-none font-extrabold text-xs sm:text-sm px-6 py-3 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+                  className={`flex-1 sm:flex-none font-extrabold text-xs sm:text-sm px-6 py-3 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 ${
                     hasActiveRoomCustomTheme
                       ? 'room-accent-btn'
                       : 'arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950'
@@ -480,13 +530,112 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                     playPopClickFx();
                     onJoinRoom(normalizedActiveRoom);
                   }}
-                  className="flex-1 sm:flex-none bg-white/80 hover:bg-slate-50 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-200 dark:border-white/[0.12] text-slate-800 dark:text-slate-100 font-bold text-xs sm:text-sm px-5 py-3 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap transition-colors"
+                  className="flex-1 sm:flex-none bg-white/80 hover:bg-slate-50 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-200 dark:border-white/[0.12] text-slate-800 dark:text-slate-100 font-bold text-xs sm:text-sm px-5 py-3 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
                 >
                   <DoorOpen className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span>Buka Lobby Ruang</span>
                 </button>
+                {onToggleRoomDisabled &&
+                  (canManageActiveRoom || canDirectAdmin) &&
+                  (normalizedActiveRoom === '' ||
+                    activeRoomStatus === 'active' ||
+                    activeClassDisabled) && (
+                    <button
+                      type="button"
+                      data-testid="toggle-active-room-disabled-btn"
+                      onClick={() => {
+                        playPopClickFx();
+                        void onToggleRoomDisabled(
+                          normalizedActiveRoom,
+                          !activeClassDisabled
+                        );
+                      }}
+                      className={`flex-1 sm:flex-none font-bold text-xs sm:text-sm px-5 py-3 rounded-full border inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                        activeClassDisabled
+                          ? 'bg-emerald-500/12 hover:bg-emerald-500/22 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/35 text-rose-700 dark:text-rose-300'
+                      }`}
+                    >
+                      {activeClassDisabled ? (
+                        <>
+                          <Power className="w-4 h-4 shrink-0" />
+                          <span>Aktifkan Kelas</span>
+                        </>
+                      ) : (
+                        <>
+                          <PowerOff className="w-4 h-4 shrink-0" />
+                          <span>Nonaktifkan Kelas</span>
+                        </>
+                      )}
+                    </button>
+                  )}
               </div>
             </div>
+
+            {onToggleRoomDisabled &&
+              canManageUmum &&
+              normalizedActiveRoom !== '' && (
+                <div
+                  data-testid="my-classes-umum-control-bar"
+                  className="glass-tile rounded-2xl px-4 py-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3"
+                >
+                  <div className="min-w-0 flex flex-wrap items-center gap-2">
+                    <span className="font-mono-num text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+                      #UMUM
+                    </span>
+                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                      Ruang Publik Nusantara
+                    </span>
+                    <span
+                      data-testid="my-classes-umum-status"
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${
+                        umumClassDisabled
+                          ? DISABLED_BADGE_STYLE.badgeClass
+                          : STATUS_BADGE_STYLES[umumRoomStatus].badgeClass
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          umumClassDisabled
+                            ? DISABLED_BADGE_STYLE.dotClass
+                            : STATUS_BADGE_STYLES[umumRoomStatus].dotClass
+                        }`}
+                      />
+                      <span>
+                        {umumClassDisabled
+                          ? 'Nonaktif'
+                          : getRoomLifecycleStatusLabel(umumRoomStatus)}
+                      </span>
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="toggle-umum-disabled-btn"
+                    onClick={() => {
+                      playPopClickFx();
+                      void onToggleRoomDisabled('', !umumClassDisabled);
+                    }}
+                    className={`px-4 py-2 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                      umumClassDisabled
+                        ? 'bg-emerald-500/12 hover:bg-emerald-500/22 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/35 text-rose-700 dark:text-rose-300'
+                    }`}
+                  >
+                    {umumClassDisabled ? (
+                      <>
+                        <Power className="w-3.5 h-3.5 shrink-0" />
+                        <span>Aktifkan #UMUM</span>
+                      </>
+                    ) : (
+                      <>
+                        <PowerOff className="w-3.5 h-3.5 shrink-0" />
+                        <span>Nonaktifkan #UMUM</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
 
             {/* Pindah / Gabung Ruang Kelas Lain */}
             <div className="border-t border-slate-200/70 dark:border-white/[0.08] pt-6 space-y-3">
@@ -632,13 +781,26 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                 Ruang Aktif Sekarang
               </span>
               <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${STATUS_BADGE_STYLES[activeRoomStatus].badgeClass}`}
+                data-testid="my-classes-active-room-status"
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${
+                  activeClassDisabled
+                    ? DISABLED_BADGE_STYLE.badgeClass
+                    : STATUS_BADGE_STYLES[activeRoomStatus].badgeClass
+                }`}
               >
                 <span
                   aria-hidden="true"
-                  className={`w-1.5 h-1.5 rounded-full ${STATUS_BADGE_STYLES[activeRoomStatus].dotClass}`}
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    activeClassDisabled
+                      ? DISABLED_BADGE_STYLE.dotClass
+                      : STATUS_BADGE_STYLES[activeRoomStatus].dotClass
+                  }`}
                 />
-                <span>{getRoomLifecycleStatusLabel(activeRoomStatus)}</span>
+                <span>
+                  {activeClassDisabled
+                    ? 'Nonaktif'
+                    : getRoomLifecycleStatusLabel(activeRoomStatus)}
+                </span>
               </span>
             </div>
             <div className="font-display font-extrabold text-sm sm:text-base text-slate-900 dark:text-white truncate mt-0.5">
@@ -659,7 +821,7 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
               playPopClickFx();
               onOpenAdminForActiveRoom();
             }}
-            className={`font-extrabold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            className={`font-extrabold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
               hasActiveRoomCustomTheme
                 ? 'room-accent-btn'
                 : 'arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950'
@@ -678,13 +840,112 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
               playPopClickFx();
               onJoinRoom(normalizedActiveRoom);
             }}
-            className="px-4 py-2 rounded-full border border-slate-200/80 dark:border-white/[0.14] hover:border-emerald-400/60 text-xs font-bold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="px-4 py-2 rounded-full border border-slate-200/80 dark:border-white/[0.14] hover:border-emerald-400/60 text-xs font-bold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
           >
             <DoorOpen className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>Buka Lobby</span>
           </button>
+          {onToggleRoomDisabled &&
+            (canManageActiveRoom || canDirectAdmin || Boolean(authUser?.isAdmin)) &&
+            (normalizedActiveRoom === '' ||
+              activeRoomStatus === 'active' ||
+              activeClassDisabled) && (
+              <button
+                type="button"
+                data-testid="toggle-active-room-disabled-btn"
+                onClick={() => {
+                  playPopClickFx();
+                  void onToggleRoomDisabled(
+                    normalizedActiveRoom,
+                    !activeClassDisabled
+                  );
+                }}
+                className={`px-4 py-2 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                  activeClassDisabled
+                    ? 'bg-emerald-500/12 hover:bg-emerald-500/22 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/35 text-rose-700 dark:text-rose-300'
+                }`}
+              >
+                {activeClassDisabled ? (
+                  <>
+                    <Power className="w-3.5 h-3.5 shrink-0" />
+                    <span>Aktifkan Kelas</span>
+                  </>
+                ) : (
+                  <>
+                    <PowerOff className="w-3.5 h-3.5 shrink-0" />
+                    <span>Nonaktifkan Kelas</span>
+                  </>
+                )}
+              </button>
+            )}
         </div>
       </div>
+
+      {onToggleRoomDisabled &&
+        canManageUmum &&
+        normalizedActiveRoom !== '' && (
+          <div
+            data-testid="my-classes-umum-control-bar"
+            className="glass-tile rounded-2xl px-4 py-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="min-w-0 flex flex-wrap items-center gap-2">
+              <span className="font-mono-num text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+                #UMUM
+              </span>
+              <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                Ruang Publik Nusantara
+              </span>
+              <span
+                data-testid="my-classes-umum-status"
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${
+                  umumClassDisabled
+                    ? DISABLED_BADGE_STYLE.badgeClass
+                    : STATUS_BADGE_STYLES[umumRoomStatus].badgeClass
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    umumClassDisabled
+                      ? DISABLED_BADGE_STYLE.dotClass
+                      : STATUS_BADGE_STYLES[umumRoomStatus].dotClass
+                  }`}
+                />
+                <span>
+                  {umumClassDisabled
+                    ? 'Nonaktif'
+                    : getRoomLifecycleStatusLabel(umumRoomStatus)}
+                </span>
+              </span>
+            </div>
+            <button
+              type="button"
+              data-testid="toggle-umum-disabled-btn"
+              onClick={() => {
+                playPopClickFx();
+                void onToggleRoomDisabled('', !umumClassDisabled);
+              }}
+              className={`px-4 py-2 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                umumClassDisabled
+                  ? 'bg-emerald-500/12 hover:bg-emerald-500/22 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/35 text-rose-700 dark:text-rose-300'
+              }`}
+            >
+              {umumClassDisabled ? (
+                <>
+                  <Power className="w-3.5 h-3.5 shrink-0" />
+                  <span>Aktifkan #UMUM</span>
+                </>
+              ) : (
+                <>
+                  <PowerOff className="w-3.5 h-3.5 shrink-0" />
+                  <span>Nonaktifkan #UMUM</span>
+                </>
+              )}
+            </button>
+          </div>
+        )}
 
       {/* Gabung Kelas Lain & Pencarian (Underline Controls) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">
@@ -819,9 +1080,17 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
           {filteredRooms.map((room) => {
             const cleanCode = sanitizeRoomCode(room.roomCode);
             const isCurrent = cleanCode === normalizedActiveRoom;
+            const roomSession = isCurrent
+              ? activeSessionState
+              : roomSessionStates[cleanCode];
+            const roomDeactivated = isClassDeactivated(roomSession);
             const roomStatus = roomStatusByCode[cleanCode] || 'draft';
-            const roomStatusLabel = getRoomLifecycleStatusLabel(roomStatus);
-            const statusStyle = STATUS_BADGE_STYLES[roomStatus];
+            const roomStatusLabel = roomDeactivated
+              ? 'Nonaktif'
+              : getRoomLifecycleStatusLabel(roomStatus);
+            const statusStyle = roomDeactivated
+              ? DISABLED_BADGE_STYLE
+              : STATUS_BADGE_STYLES[roomStatus];
             const roomThemeHex = normalizeRoomThemeColor(room.themeColor);
             const cardVars = isCurrent
               ? (buildRoomThemeCssVars(roomThemeHex) as React.CSSProperties)
@@ -830,7 +1099,7 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
               <article
                 key={room.roomCode}
                 data-testid={`owned-room-card-${room.roomCode}`}
-                data-room-status={roomStatus}
+                data-room-status={roomDeactivated ? 'disabled' : roomStatus}
                 style={cardVars}
                 className={`glass-tile rounded-2xl p-5 flex flex-col justify-between gap-4 ${
                   isCurrent ? 'room-themed-tile' : ''
@@ -954,7 +1223,7 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-2 pt-1">
                   <button
                     type="button"
                     data-testid={`manage-room-admin-${room.roomCode}`}
@@ -971,17 +1240,62 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                     <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                     <span>Kelola (Admin)</span>
                   </button>
+                  {onPracticeRoom && (
+                    <button
+                      type="button"
+                      data-testid={`practice-room-${room.roomCode}`}
+                      onClick={() => {
+                        playPopClickFx();
+                        onPracticeRoom(room.roomCode);
+                      }}
+                      className="border border-emerald-500/35 dark:border-emerald-400/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 font-bold text-xs py-2.5 px-3.5 rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    >
+                      <BookOpen className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-300 shrink-0" />
+                      <span>Latihan</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
                       playPopClickFx();
                       onJoinRoom(room.roomCode);
                     }}
-                    className="border border-slate-200/80 dark:border-white/[0.12] hover:border-emerald-400/60 text-slate-800 dark:text-slate-100 font-bold text-xs py-2.5 px-4 rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    className="border border-slate-200/80 dark:border-white/[0.12] hover:border-emerald-400/60 text-slate-800 dark:text-slate-100 font-bold text-xs py-2.5 px-4 rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <DoorOpen className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
                     <span>Buka Lobby</span>
                   </button>
+                  {onToggleRoomDisabled &&
+                    (roomStatus === 'active' || roomDeactivated) && (
+                      <button
+                        type="button"
+                        data-testid={`toggle-disable-room-${room.roomCode}`}
+                        onClick={() => {
+                          playPopClickFx();
+                          void onToggleRoomDisabled(
+                            room.roomCode,
+                            !roomDeactivated
+                          );
+                        }}
+                        className={`border font-bold text-xs py-2.5 px-3.5 rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                          roomDeactivated
+                            ? 'bg-emerald-500/12 hover:bg-emerald-500/22 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/35 text-rose-700 dark:text-rose-300'
+                        }`}
+                      >
+                        {roomDeactivated ? (
+                          <>
+                            <Power className="w-3.5 h-3.5 shrink-0" />
+                            <span>Aktifkan</span>
+                          </>
+                        ) : (
+                          <>
+                            <PowerOff className="w-3.5 h-3.5 shrink-0" />
+                            <span>Nonaktifkan</span>
+                          </>
+                        )}
+                      </button>
+                    )}
                 </div>
               </article>
             );

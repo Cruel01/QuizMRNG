@@ -159,7 +159,8 @@ service cloud.firestore {
         data.keys().hasOnly([
           'mode', 'runId', 'hostUid', 'updatedAt', 'startedAt',
           'durationMinutes', 'endsAt', 'endedAt',
-          'hostPaced', 'syncQuestionIndex', 'syncPhase', 'syncQuestionStartedAt', 'syncQuestionEndsAt'
+          'hostPaced', 'syncQuestionIndex', 'syncPhase', 'syncQuestionStartedAt', 'syncQuestionEndsAt',
+          'classDisabled'
         ]) &&
         data.mode in ['unconfigured', 'free_waiting', 'free', 'live_waiting', 'live_started', 'ended'] &&
         data.runId is string && data.runId.size() >= 1 && data.runId.size() <= 64 &&
@@ -173,7 +174,8 @@ service cloud.firestore {
         (!('syncQuestionIndex' in data) || data.syncQuestionIndex is number) &&
         (!('syncPhase' in data) || data.syncPhase in ['question', 'reveal']) &&
         (!('syncQuestionStartedAt' in data) || data.syncQuestionStartedAt is number) &&
-        (!('syncQuestionEndsAt' in data) || data.syncQuestionEndsAt is number);
+        (!('syncQuestionEndsAt' in data) || data.syncQuestionEndsAt is number) &&
+        (!('classDisabled' in data) || data.classDisabled is bool);
     }
 
     function isValidRoomSettings(data) {
@@ -456,7 +458,8 @@ service cloud.firestore {
           isValidRoomSession(incoming()) &&
           incoming().diff(existing()).affectedKeys().hasOnly([
             'mode', 'runId', 'hostUid', 'updatedAt', 'startedAt', 'durationMinutes', 'endsAt', 'endedAt',
-            'hostPaced', 'syncQuestionIndex', 'syncPhase', 'syncQuestionStartedAt', 'syncQuestionEndsAt'
+            'hostPaced', 'syncQuestionIndex', 'syncPhase', 'syncQuestionStartedAt', 'syncQuestionEndsAt',
+            'classDisabled'
           ]) &&
           (isAdmin() || ('hostUid' in existing() && existing().hostUid == request.auth.uid)) &&
           (!('hostUid' in existing()) || incoming().hostUid == existing().hostUid || isAdmin());

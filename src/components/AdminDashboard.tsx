@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Activity,
@@ -6,6 +6,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  CloudUpload,
   Code2,
   Coins,
   Compass,
@@ -20,6 +21,7 @@ import {
   Hourglass,
   KeyRound,
   Lightbulb,
+  Loader2,
   Lock,
   Maximize2,
   Pencil,
@@ -50,6 +52,7 @@ import {
 } from 'lucide-react';
 import {
   aggregateTeamLeaderboard,
+  buildAdminQuickActionDescriptors,
   buildCsvContent,
   buildVoyageCheckpoints,
   computeAdminQuestionInsights,
@@ -58,6 +61,7 @@ import {
   filterQuestionsForAdmin,
   formatRemainingTimePhrase,
   generateDefaultRoomCode,
+  getAdminQuickActionState,
   getCorrectAnswerDisplay,
   getDebuffMilestones,
   getDynamicCategoryStats,
@@ -67,6 +71,7 @@ import {
   getSessionLockFlags,
   getStreakRewardTarget,
   isFreshWaitingReaction,
+  isFreeSessionMode,
   isGamificationActive,
   isSessionTimeExpired,
   mergeLiveAndFinishedLeaderboard,
@@ -74,6 +79,7 @@ import {
   sanitizeRoomCode,
   togglePowerupInList,
 } from '../quiz/engine';
+import { AdminQuestionManager } from './AdminQuestionManager';
 import { BossRaidHud } from './BossRaidHud';
 import { PlayerAvatarBadge } from './PlayerAvatarBadge';
 import { QrCodeSvg } from './QrCodeSvg';
@@ -140,6 +146,7 @@ interface AdminDashboardProps {
   onDeleteQuestion: (index: number) => void;
   onDeleteParticipant: (player: PlayerRecord) => void;
   onResetAllLeaderboard: () => void;
+  onSyncQuestionsToCloud?: () => Promise<boolean>;
   onClose: () => void;
   onNotify: (msg: string) => void;
 }
@@ -170,6 +177,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onDeleteQuestion,
   onDeleteParticipant,
   onResetAllLeaderboard,
+  onSyncQuestionsToCloud,
   onClose,
   onNotify,
 }) => {
@@ -197,6 +205,37 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     'individual'
   );
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isSyncingQuestions, setIsSyncingQuestions] = useState(false);
+  const [lastCloudSyncAt, setLastCloudSyncAt] = useState<number | null>(null);
+  const [qaPinned, setQaPinned] = useState(false);
+  const [qaHoverOpen, setQaHoverOpen] = useState(false);
+  const qaContainerRef = useRef<HTMLDivElement | null>(null);
+  const qaOpen = qaPinned || qaHoverOpen;
+
+  useEffect(() => {
+    if (!qaOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (
+        qaContainerRef.current &&
+        !qaContainerRef.current.contains(e.target as Node)
+      ) {
+        setQaPinned(false);
+        setQaHoverOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setQaPinned(false);
+        setQaHoverOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [qaOpen]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -348,6 +387,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     [sessionMode, waitingPlayers, activePlayers, sortedLeaderboard]
   );
 
+  const quickActionState = useMemo(
+    () =>
+      getAdminQuickActionState({
+        sessionMode,
+        questionCount: questions.length,
+        leaderboardCount: sortedLeaderboard.length,
+        activePlayerCount: freshActivePlayers.length,
+      }),
+    [sessionMode, questions.length, sortedLeaderboard.length, freshActivePlayers.length]
+  );
+
+  const quickActionItems = useMemo(
+    () => buildAdminQuickActionDescriptors(quickActionState, isSyncingQuestions),
+    [quickActionState, isSyncingQuestions]
+  );
+
   const mergedAdminLeaderboard = useMemo(
     () =>
       mergeLiveAndFinishedLeaderboard(
@@ -381,15 +436,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         : ALL_POWERUP_IDS,
     [settings.enabledPowerups]
   );
+  const freeModePausedDebuffs = isFreeSessionMode(sessionMode);
   const activePowerups = useMemo(
-    () => getEnabledPowerups(settings),
-    [settings]
+    () => getEnabledPowerups(settings, sessionMode),
+    [settings, sessionMode]
   );
   const streakEnabledSetting = settings.streakEnabled !== false;
   const milestoneDropsEnabledSetting = settings.milestoneDropsEnabled !== false;
-  const hasEnabledDebuffs = configuredPowerups.some(
-    (id) => POWERUP_CATALOG[id]?.kind === 'debuff'
-  );
+  const hasEnabledDebuffs =
+    !freeModePausedDebuffs &&
+    configuredPowerups.some((id) => POWERUP_CATALOG[id]?.kind === 'debuff');
   const streakTargetPreview = useMemo(
     () => getStreakRewardTarget(effectiveDeckSize),
     [effectiveDeckSize]
@@ -582,6 +638,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           ? 'Pilih Mode Bebas atau Mode Live di Langkah 2 terlebih dahulu.'
           : 'Konfirmasi ruangan & pilih Mode Bebas / Mode Live di Langkah 2 terlebih dahulu.'
       );
+    }
+  };
+
+  const handleQuickActionSyncQuestions = async () => {
+    if (isSyncingQuestions) return;
+    setIsSyncingQuestions(true);
+    try {
+      if (onSyncQuestionsToCloud) {
+        const synced = await onSyncQuestionsToCloud();
+        if (synced) {
+          setLastCloudSyncAt(Date.now());
+        }
+      } else {
+        onNotify(`${questions.length} soal tersimpan secara lokal.`);
+      }
+    } finally {
+      setIsSyncingQuestions(false);
     }
   };
 
@@ -1038,9 +1111,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               Pilih mode di bawah (bisa bebas gonta-ganti antara Mode Bebas &amp; Mode
-              Live selama kuis belum dimulai). Tekan{' '}
-              <strong className="text-emerald-700 dark:text-emerald-300">Mulai Kuis Sekarang</strong>{' '}
-              saat konfigurasi siap agar peserta bisa mulai mengerjakan.
+              Live selama kuis belum dimulai). Gunakan bar melayang di bawah layar
+              untuk menekan <strong className="text-emerald-700 dark:text-emerald-300">Mulai Kuis</strong> atau
+              tombol <strong className="text-amber-700 dark:text-amber-300">Quick Actions</strong> untuk mengakhiri &amp; mereset sesi.
             </p>
 
             {!roomConfirmed && (
@@ -1140,7 +1213,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2.5">
+            <div
+              data-testid="session-mode-selector"
+              className="flex flex-wrap gap-2.5"
+            >
               <button
                 type="button"
                 disabled={
@@ -1217,78 +1293,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </>
                 )}
               </button>
-
-              <button
-                type="button"
-                disabled={
-                  !roomConfirmed ||
-                  (sessionMode !== 'free_waiting' &&
-                    sessionMode !== 'live_waiting')
-                }
-                onClick={() => {
-                  playPopClickFx();
-                  if (sessionMode === 'free_waiting') {
-                    onSetSessionMode('free');
-                  } else if (sessionMode === 'live_waiting') {
-                    onSetSessionMode('live_started');
-                  }
-                }}
-                className={`px-5 py-2.5 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 transition whitespace-nowrap ${
-                  !roomConfirmed ||
-                  (sessionMode !== 'free_waiting' &&
-                    sessionMode !== 'live_waiting')
-                    ? 'bg-slate-100/60 text-slate-400 border border-slate-200 dark:bg-white/[0.03] dark:text-slate-600 dark:border-white/[0.06] cursor-not-allowed'
-                    : 'bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-slate-950 cursor-pointer'
-                }`}
-              >
-                <Play className="w-3.5 h-3.5 fill-current" />
-                {sessionMode === 'free_waiting'
-                  ? 'Mulai Mode Bebas'
-                  : sessionMode === 'live_waiting'
-                    ? 'Mulai Live Sekarang'
-                    : sessionMode === 'free' || sessionMode === 'live_started'
-                      ? 'Kuis Sedang Berjalan'
-                      : sessionMode === 'ended'
-                        ? 'Sesi Sudah Berakhir'
-                        : 'Mulai Kuis Sekarang'}
-              </button>
-
-              <button
-                type="button"
-                disabled={
-                  !roomConfirmed ||
-                  (sessionMode !== 'free' && sessionMode !== 'live_started')
-                }
-                onClick={() => {
-                  playPopClickFx();
-                  onEndSession();
-                }}
-                className={`px-4 py-2.5 rounded-full text-xs font-extrabold border inline-flex items-center gap-1.5 whitespace-nowrap ${
-                  !roomConfirmed ||
-                  (sessionMode !== 'free' && sessionMode !== 'live_started')
-                    ? 'bg-slate-100/60 text-slate-400 border-slate-200 dark:bg-white/[0.03] dark:text-slate-600 dark:border-white/[0.06] cursor-not-allowed'
-                    : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 border-amber-400/40 dark:text-amber-200 cursor-pointer'
-                }`}
-              >
-                <Square className="w-3.5 h-3.5 fill-current" /> Akhiri Sesi Kuis
-              </button>
-
-              <button
-                type="button"
-                disabled={!roomConfirmed}
-                onClick={() => {
-                  playPopClickFx();
-                  setResetModeAlsoClearLb(true);
-                  setConfirmResetModeOpen(true);
-                }}
-                className={`px-4 py-2.5 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 whitespace-nowrap ${
-                  !roomConfirmed
-                    ? 'bg-slate-100/60 text-slate-400 border-slate-200 dark:bg-white/[0.03] dark:text-slate-600 dark:border-white/[0.06] cursor-not-allowed'
-                    : 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 border-rose-400/35 dark:text-rose-300 cursor-pointer'
-                }`}
-              >
-                <Unlock className="w-3.5 h-3.5" /> Reset Mode
-              </button>
             </div>
 
             <div className="pt-2 text-xs text-slate-700 dark:text-slate-300">
@@ -1307,7 +1311,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </strong>{' '}
                   — {waitingPlayers.length} peserta standby. Kamu masih bebas
                   mengubah pengaturan atau ganti ke Mode Live sebelum menekan{' '}
-                  <strong>Mulai Mode Bebas</strong>.
+                  <strong>Mulai Kuis</strong> di bar melayang bawah.
                 </span>
               )}
               {sessionMode === 'free' && (
@@ -1330,7 +1334,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </strong>{' '}
                   — {waitingPlayers.length} peserta standby. Kamu masih bisa
                   beralih ke Mode Bebas sebelum menekan{' '}
-                  <strong>Mulai Live Sekarang</strong>.
+                  <strong>Mulai Kuis</strong> di bar melayang bawah.
                 </span>
               )}
               {sessionMode === 'live_started' && (
@@ -1351,7 +1355,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     Sesi Diakhiri Admin
                   </strong>{' '}
                   — Hasil peserta telah dikumpulkan dan leaderboard tetap tersimpan.
-                  Klik <strong>Reset Mode</strong> untuk membuka sesi baru.
+                  Buka tombol <strong>Quick Actions</strong> (ikon petir) lalu pilih{' '}
+                  <strong>Reset Mode Sesi</strong> untuk membuka sesi baru.
                 </span>
               )}
             </div>
@@ -2041,8 +2046,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="flex items-center gap-2">
                 <Flame className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Pilih Fitur Buff &amp; Debuff ({configuredPowerups.length}/
-                  {ALL_POWERUP_IDS.length} Aktif)
+                  Pilih Fitur Buff &amp; Debuff ({activePowerups.length}/
+                  {ALL_POWERUP_IDS.length} Aktif
+                  {freeModePausedDebuffs ? ' · Mode Bebas' : ''})
                 </h3>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono-num">
@@ -2051,14 +2057,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full glass-tile text-sky-700 dark:text-sky-300 font-semibold">
                   Drop Debuff:{' '}
-                  {milestoneDropsEnabledSetting &&
-                  hasEnabledDebuffs &&
-                  debuffMilestonesPreview.length > 0
-                    ? `#${debuffMilestonesPreview.join(', #')}`
-                    : 'Nonaktif'}
+                  {freeModePausedDebuffs
+                    ? 'Dijeda (Mode Bebas)'
+                    : milestoneDropsEnabledSetting &&
+                        hasEnabledDebuffs &&
+                        debuffMilestonesPreview.length > 0
+                      ? `#${debuffMilestonesPreview.join(', #')}`
+                      : 'Nonaktif'}
                 </span>
               </div>
             </div>
+
+            {freeModePausedDebuffs && gamificationActive && (
+              <div
+                data-testid="admin-free-mode-debuff-notice"
+                className="rounded-2xl bg-sky-500/10 border border-sky-400/35 px-4 py-3 text-xs text-sky-900 dark:text-sky-200 flex items-start gap-2.5"
+              >
+                <AlertCircle className="w-4 h-4 text-sky-600 dark:text-sky-300 shrink-0 mt-0.5" />
+                <div className="leading-relaxed">
+                  <strong>Debuff Otomatis Dijeda di Mode Bebas:</strong> Peserta mengerjakan kapan saja secara asinkron, sehingga serangan antar-pemain (<em>Bekukan Pemimpin, Acak Jawaban, Badai Nusantara</em>) &amp; drop milestone debuff tidak dijalankan. Item <strong>Buff diri sendiri</strong> (<em>Skor 2x, 50:50, Perisai</em>) tetap aktif penuh!
+                </div>
+              </div>
+            )}
 
             {/* Kontrol Mekanik Sumber Item */}
             <div
@@ -2139,19 +2159,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     Drop Debuff Milestone Soal
                   </div>
                   <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
-                    {hasEnabledDebuffs
-                      ? 'Beri Debuff acak di tengah kuis agar persaingan seru.'
-                      : 'Aktifkan minimal 1 item Debuff di bawah agar drop berjalan.'}
+                    {freeModePausedDebuffs
+                      ? 'Dijeda saat Mode Bebas aktif (aktif kembali di Mode Live).'
+                      : hasEnabledDebuffs
+                        ? 'Beri Debuff acak di tengah kuis agar persaingan seru.'
+                        : 'Aktifkan minimal 1 item Debuff di bawah agar drop berjalan.'}
                   </div>
                 </div>
                 <span
                   className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-extrabold shrink-0 ${
-                    milestoneDropsEnabledSetting && hasEnabledDebuffs
-                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-slate-200/70 text-slate-600 dark:bg-white/[0.06] dark:text-slate-400'
+                    freeModePausedDebuffs
+                      ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                      : milestoneDropsEnabledSetting && hasEnabledDebuffs
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-slate-200/70 text-slate-600 dark:bg-white/[0.06] dark:text-slate-400'
                   }`}
                 >
-                  {milestoneDropsEnabledSetting ? 'ON' : 'OFF'}
+                  {freeModePausedDebuffs
+                    ? 'JEDA'
+                    : milestoneDropsEnabledSetting
+                      ? 'ON'
+                      : 'OFF'}
                 </span>
               </button>
             </div>
@@ -2299,12 +2327,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-mono-num font-extrabold shrink-0 ${
-                        isItemOn
-                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                          : 'bg-slate-200/70 text-slate-600 dark:bg-white/[0.06] dark:text-slate-400'
+                        freeModePausedDebuffs && item.kind === 'debuff'
+                          ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                          : isItemOn
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-slate-200/70 text-slate-600 dark:bg-white/[0.06] dark:text-slate-400'
                       }`}
                     >
-                      {isItemOn ? 'ON' : 'OFF'}
+                      {freeModePausedDebuffs && item.kind === 'debuff'
+                        ? 'JEDA (BEBAS)'
+                        : isItemOn
+                          ? 'ON'
+                          : 'OFF'}
                     </span>
                   </button>
                 );
@@ -2883,185 +2917,48 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
       )}
 
-      {/* TAB 5: BANK SOAL CRUD */}
+      {/* TAB 5: STUDIO BANK SOAL CRUD */}
       {activeTab === 'questions' && (
-        <div className="space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div>
-              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-                Kelola Bank Soal ({questions.length} Soal)
-              </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                Target streak &amp; milestone debuff otomatis menyesuaikan jumlah
-                soal.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  playPopClickFx();
-                  setImportOpen(true);
-                }}
-                className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm py-2 px-4 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs"
-              >
-                <Upload className="w-4 h-4" /> Impor CSV / Excel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  playPopClickFx();
-                  handleExportQuestionsCsv();
-                }}
-                className="bg-white/75 hover:bg-white dark:bg-white/[0.05] dark:hover:bg-white/[0.1] text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-white/[0.1] font-bold text-xs sm:text-sm py-2 px-4 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <Download className="w-4 h-4 text-sky-600 dark:text-sky-400" /> Ekspor Soal CSV
-              </button>
-              <button
-                type="button"
-                data-testid="add-bonus-interactive-btn"
-                onClick={() => {
-                  playPopClickFx();
-                  const existingIds = new Set(questions.map((x) => x.id));
-                  const fresh = BONUS_INTERACTIVE_QUESTIONS.filter(
-                    (b) => !b.id || !existingIds.has(b.id)
-                  );
-                  if (fresh.length === 0) {
-                    onNotify('4 soal Urutan & Pasangan sudah ada di Bank Soal.');
-                    return;
-                  }
-                  onImportQuestions(fresh, 'append');
-                }}
-                className="bg-fuchsia-50/80 hover:bg-fuchsia-100 dark:bg-fuchsia-500/10 dark:hover:bg-fuchsia-500/20 text-fuchsia-700 dark:text-fuchsia-300 border border-fuchsia-300/80 dark:border-fuchsia-400/35 font-bold text-xs sm:text-sm py-2 px-4 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <Sparkles className="w-4 h-4" /> +4 Soal Urutan/Pasangan
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  playPopClickFx();
-                  openCrudModal(-1);
-                }}
-                className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm py-2 px-4 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs"
-              >
-                <Plus className="w-4 h-4" /> Tambah Soal
-              </button>
-            </div>
-          </div>
-
-          {/* Pencarian & Filter Bank Soal (Open Hairline Toolbar) */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pb-3 border-b border-slate-200/70 dark:border-white/[0.08] items-end">
-            <div className="sm:col-span-6 relative">
-              <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-0 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="search"
-                aria-label="Cari pertanyaan di bank soal"
-                value={qSearch}
-                onChange={(e) => setQSearch(e.target.value)}
-                placeholder="Cari teks soal atau kata kunci..."
-                className="w-full pl-6 pr-2 py-2 bg-transparent border-b-2 border-slate-300/80 dark:border-white/[0.15] focus:border-emerald-500 text-slate-900 dark:text-white text-xs sm:text-sm placeholder-slate-400 focus:outline-none transition-colors"
-              />
-            </div>
-            <div className="sm:col-span-3">
-              <select
-                aria-label="Filter kategori soal"
-                value={qCatFilter}
-                onChange={(e) => setQCatFilter(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-full bg-white/75 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.1] text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-emerald-500"
-              >
-                <option value="ALL">Semua Kategori ({questions.length})</option>
-                {dynamicCategories.map((c) => (
-                  <option key={c.key} value={c.key}>
-                    {c.label} ({c.count})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="sm:col-span-3">
-              <select
-                aria-label="Filter tipe soal"
-                value={qTypeFilter}
-                onChange={(e) => setQTypeFilter(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-full bg-white/75 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.1] text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-emerald-500"
-              >
-                <option value="ALL">Semua Tipe</option>
-                <option value="MC">Pilihan Ganda (MC)</option>
-                <option value="TF">Benar/Salah (TF)</option>
-                <option value="MS">Pilih Beberapa (MS)</option>
-                <option value="TEXT">Isian Singkat (TEXT)</option>
-                <option value="ORDER">Susun Urutan (ORDER)</option>
-                <option value="MATCH">Pasangkan Kartu (MATCH)</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="divide-y divide-slate-200/70 dark:divide-white/[0.07] max-h-[28rem] overflow-y-auto pr-1">
-            {filteredQuestions.length === 0 ? (
-              <div className="py-10 text-center text-xs text-slate-600 dark:text-slate-400">
-                Tidak ada soal yang cocok dengan pencarian/filter saat ini.
-              </div>
-            ) : (
-              filteredQuestions.map(({ question: q, index: idx }) => (
-                <div
-                  key={q.id || idx}
-                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400 mb-1">
-                      <span className="font-mono-num font-bold text-slate-900 dark:text-white">
-                        #{idx + 1}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="text-amber-700 dark:text-amber-300 font-semibold">
-                        {q.category}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-mono-num">
-                        {q.type} ({q.time}d)
-                      </span>
-                      {q.imageUrl && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-sky-600 dark:text-sky-400 font-semibold">
-                            Bergambar
-                          </span>
-                        </>
-                      )}
-                    </div>
-                    <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100">
-                      {q.question}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playPopClickFx();
-                        openCrudModal(idx);
-                      }}
-                      aria-label={`Edit soal ${idx + 1}`}
-                      className="bg-white/80 hover:bg-white dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-amber-700 dark:text-amber-300 border border-slate-200/80 dark:border-white/[0.1] text-xs font-bold px-3 py-1.5 rounded-full inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Pencil className="w-3 h-3" /> Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playPopClickFx();
-                        setPendingDeleteQuestionIdx(idx);
-                      }}
-                      aria-label={`Hapus soal ${idx + 1}`}
-                      className="bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-500/30 text-xs font-bold px-3 py-1.5 rounded-full inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Trash2 className="w-3 h-3" /> Hapus
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+        <AdminQuestionManager
+          questions={questions}
+          filteredQuestions={filteredQuestions}
+          dynamicCategories={dynamicCategories}
+          qSearch={qSearch}
+          qCatFilter={qCatFilter}
+          qTypeFilter={qTypeFilter}
+          onSearchChange={setQSearch}
+          onCatFilterChange={setQCatFilter}
+          onTypeFilterChange={setQTypeFilter}
+          onOpenCreateModal={() => openCrudModal(-1)}
+          onOpenEditModal={(idx) => openCrudModal(idx)}
+          onDuplicateQuestion={(idx) => {
+            const src = questions[idx];
+            if (!src) return;
+            const copy: Question = {
+              ...src,
+              id: `dup-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              question: `${src.question} (Salinan)`,
+              options: Array.isArray(src.options) ? [...src.options] : undefined,
+              answer: Array.isArray(src.answer) ? [...src.answer] : src.answer,
+              acceptedAnswers: Array.isArray(src.acceptedAnswers)
+                ? [...src.acceptedAnswers]
+                : undefined,
+              orderItems: Array.isArray(src.orderItems)
+                ? [...src.orderItems]
+                : undefined,
+              matchPairs: Array.isArray(src.matchPairs)
+                ? src.matchPairs.map((p) => ({ ...p }))
+                : undefined,
+            };
+            onSaveQuestion(-1, copy);
+            onNotify(`Soal #${idx + 1} berhasil diduplikat.`);
+          }}
+          onRequestDeleteQuestion={(idx) => setPendingDeleteQuestionIdx(idx)}
+          onOpenImportModal={() => setImportOpen(true)}
+          onExportQuestionsCsv={handleExportQuestionsCsv}
+          onImportQuestions={onImportQuestions}
+          onNotify={onNotify}
+        />
       )}
 
       {/* TAB 6: PUBLISH & EMBED */}
@@ -4318,10 +4215,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         initial={{ opacity: 0, y: 18, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-        className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-3xl pointer-events-none"
+        className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-2xl pointer-events-none"
       >
         <div
-          className={`pointer-events-auto glass-tile rounded-2xl sm:rounded-full px-3 py-2.5 sm:px-4 sm:py-2.5 border border-slate-200/90 dark:border-white/15 backdrop-blur-2xl flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5 transition-all duration-300 ease-out ${
+          className={`pointer-events-auto glass-tile rounded-2xl sm:rounded-full px-2.5 py-2 sm:px-3.5 sm:py-2 border border-slate-200/90 dark:border-white/15 backdrop-blur-2xl flex flex-wrap md:flex-nowrap items-center justify-between gap-2 transition-all duration-300 ease-out ${
             isScrolled
               ? 'shadow-2xl bg-white/95 dark:bg-[#0B122B]/95 ring-1 ring-emerald-500/20 dark:ring-emerald-400/20'
               : 'shadow-lg bg-white/85 dark:bg-[#0B122B]/85'
@@ -4363,7 +4260,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 playPopClickFx();
                 handleQuickSaveAll();
               }}
-              className="px-3.5 sm:px-4 py-2 rounded-full bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              className="px-3.5 py-2 rounded-full bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
             >
               <Save className="w-3.5 h-3.5 shrink-0" />
               <span>Simpan Semua</span>
@@ -4376,7 +4273,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 playPopClickFx();
                 setConfirmResetAll(true);
               }}
-              className="px-3.5 sm:px-4 py-2 rounded-full bg-rose-500/12 hover:bg-rose-500/22 border border-rose-400/40 text-rose-700 dark:text-rose-200 font-bold text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              className="px-3.5 py-2 rounded-full bg-rose-500/12 hover:bg-rose-500/22 border border-rose-400/40 text-rose-700 dark:text-rose-200 font-bold text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5 shrink-0" />
               <span>Reset Leaderboard</span>
@@ -4394,7 +4291,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 playPopClickFx();
                 handleQuickStartQuiz();
               }}
-              className={`px-4 sm:px-5 py-2 rounded-full font-extrabold text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+              className={`px-4 py-2 rounded-full font-extrabold text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
                 sessionMode === 'free' ||
                 sessionMode === 'live_started' ||
                 sessionMode === 'ended'
@@ -4414,6 +4311,161 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         </div>
       </motion.div>
+
+      {/* Compact Floating Speed-Dial Quick Actions */}
+      <div
+        data-testid="admin-quick-actions-fab-group"
+        className="fixed bottom-[8.5rem] right-3.5 sm:bottom-[5.25rem] sm:right-5 lg:bottom-4 lg:right-5 z-40 flex flex-col items-end pointer-events-none"
+      >
+        <div
+          ref={qaContainerRef}
+          onMouseEnter={() => setQaHoverOpen(true)}
+          onMouseLeave={() => setQaHoverOpen(false)}
+          className="pointer-events-auto flex flex-col items-end"
+        >
+          <AnimatePresence>
+            {qaOpen && (
+              <motion.div
+                data-testid="admin-qa-fab-menu"
+                role="menu"
+                aria-label="Menu Quick Actions Admin"
+                initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                className="mb-2 w-[calc(100vw-2rem)] max-w-[300px] rounded-2xl p-1.5 border border-slate-200/90 dark:border-white/15 bg-white/[0.97] dark:bg-[#0B122B]/[0.97] backdrop-blur-2xl shadow-2xl"
+              >
+                <div className="px-2.5 pt-1 pb-1.5 border-b border-slate-200/70 dark:border-white/[0.08] flex flex-col gap-0.5">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
+                    Quick Actions
+                  </span>
+                  <span className="text-[10px] font-mono-num text-slate-500 dark:text-slate-400">
+                    {quickActionState.sessionStatusLabel} · {quickActionState.questionCount} soal
+                  </span>
+                </div>
+
+                <div className="pt-1 space-y-0.5">
+                  {quickActionItems.map((item) => {
+                    const testId =
+                      item.id === 'end_session'
+                        ? 'admin-qa-end-session-btn'
+                        : item.id === 'reset_mode'
+                          ? 'admin-qa-reset-mode-btn'
+                          : item.id === 'reset_leaderboards'
+                            ? 'admin-qa-reset-lb-btn'
+                            : 'admin-qa-sync-cloud-btn';
+
+                    const iconNode =
+                      item.id === 'end_session' ? (
+                        <Square className="w-3.5 h-3.5 shrink-0" />
+                      ) : item.id === 'reset_mode' ? (
+                        <Unlock className="w-3.5 h-3.5 shrink-0" />
+                      ) : item.id === 'reset_leaderboards' ? (
+                        <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                      ) : isSyncingQuestions ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                      ) : (
+                        <CloudUpload className="w-3.5 h-3.5 shrink-0" />
+                      );
+
+                    const iconTone =
+                      item.id === 'end_session'
+                        ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
+                        : item.id === 'reset_mode'
+                          ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                          : item.id === 'reset_leaderboards'
+                            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                            : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="menuitem"
+                        data-testid={testId}
+                        disabled={item.disabled}
+                        onClick={() => {
+                          playPopClickFx();
+                          if (item.id === 'end_session') {
+                            onEndSession();
+                            setQaPinned(false);
+                            setQaHoverOpen(false);
+                          } else if (item.id === 'reset_mode') {
+                            setResetModeAlsoClearLb(true);
+                            setConfirmResetModeOpen(true);
+                            setQaPinned(false);
+                            setQaHoverOpen(false);
+                          } else if (item.id === 'reset_leaderboards') {
+                            setConfirmResetAll(true);
+                            setQaPinned(false);
+                            setQaHoverOpen(false);
+                          } else {
+                            void handleQuickActionSyncQuestions();
+                          }
+                        }}
+                        className={`w-full text-left flex items-start gap-2.5 px-2.5 py-2 rounded-xl transition-colors ${
+                          item.disabled
+                            ? 'opacity-55 cursor-not-allowed'
+                            : 'hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.06] cursor-pointer'
+                        }`}
+                      >
+                        <span
+                          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${iconTone}`}
+                          aria-hidden="true"
+                        >
+                          {iconNode}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-extrabold text-slate-900 dark:text-white leading-tight truncate">
+                              {item.label}
+                            </span>
+                            {item.id === 'sync_questions' && lastCloudSyncAt && (
+                              <span className="text-[10px] font-mono-num text-emerald-700 dark:text-emerald-300 shrink-0">
+                                {new Date(lastCloudSyncAt).toLocaleTimeString('id-ID', {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </span>
+                            )}
+                          </span>
+                          <span className="block text-[11px] text-slate-600 dark:text-slate-400 leading-snug mt-0.5">
+                            {item.description}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <button
+            type="button"
+            data-testid="admin-qa-fab-trigger"
+            aria-label="Quick Actions"
+            title="Quick Actions"
+            aria-expanded={qaOpen}
+            aria-haspopup="menu"
+            onClick={() => {
+              playPopClickFx();
+              setQaPinned((prev) => !prev);
+            }}
+            className={`w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 cursor-pointer shadow-xl transition-colors ${
+              qaOpen
+                ? 'bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950'
+                : 'arcade-btn bg-amber-400 hover:bg-amber-300 text-slate-950 ring-1 ring-amber-300/60 dark:ring-amber-300/40'
+            }`}
+          >
+            {qaOpen ? (
+              <X className="w-4 h-4 shrink-0" />
+            ) : (
+              <Zap className="w-4 h-4 shrink-0" />
+            )}
+          </button>
+        </div>
+      </div>
     </section>
   );
 };
