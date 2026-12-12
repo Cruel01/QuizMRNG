@@ -3501,6 +3501,7 @@ export default function App() {
   const showContextualRoomBar =
     showTopNav &&
     screen !== 'lobby' &&
+    screen !== 'my_classes' &&
     screen !== 'admin' &&
     screen !== 'local_practice' &&
     !(screen === 'leaderboard' && isLocalPractice);
@@ -3534,8 +3535,8 @@ export default function App() {
         style={activeRoomThemeVars as React.CSSProperties}
         className={`relative min-h-screen overflow-x-hidden bg-white dark:bg-[#060919] text-slate-900 dark:text-slate-100 flex flex-col items-center justify-start transition-colors duration-200 ${
           showTopNav
-            ? 'pb-6'
-            : 'px-4 pb-16 ' + (settings.compactMode ? 'pt-3 sm:p-5' : 'pt-5 sm:p-8')
+            ? 'pb-2'
+            : 'px-4 pb-10 ' + (settings.compactMode ? 'pt-2 sm:p-4' : 'pt-3 sm:p-5')
         }`}
       >
         {/* Organic Futuristic Canvas Backdrop (Artville-inspired asymmetric blobs + dot-matrix) */}
@@ -3617,7 +3618,7 @@ export default function App() {
             useWideWorkspace ? 'max-w-6xl' : 'max-w-4xl'
           } ${
             showTopNav
-              ? `px-4 pb-8 sm:pb-10 ${settings.compactMode ? 'pt-4 sm:px-8 sm:pt-5' : 'pt-6 sm:px-8 sm:pt-8'}`
+              ? `px-4 pb-5 sm:pb-6 ${settings.compactMode ? 'pt-2 sm:px-8 sm:pt-2.5' : 'pt-2.5 sm:px-8 sm:pt-3'}`
               : 'max-w-6xl'
           }`}
         >
@@ -4154,44 +4155,32 @@ export default function App() {
           )}
         </main>
 
-        {/* Static subtle sync status footer on TopNav screens (never overlaps mobile CTAs) */}
-        {showTopNav && (
-          <footer
-            className={`relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-8 pt-2 flex items-center justify-end ${
-              screen === 'admin' ? 'pb-28 sm:pb-24' : 'pb-4'
+        {/* Floating Cloud / Local Status Pill (Always visible without scrolling) */}
+        <div
+          data-testid="floating-cloud-status"
+          className={`fixed left-3 sm:left-4 z-30 pointer-events-none transition-all ${
+            screen === 'admin'
+              ? 'bottom-[5.25rem] lg:bottom-4 hidden sm:inline-flex'
+              : screen === 'quiz'
+                ? 'bottom-3 sm:bottom-4 hidden lg:inline-flex'
+                : 'bottom-3 sm:bottom-4 inline-flex'
+          } bg-white/85 dark:bg-[#0D132B]/85 text-slate-700 dark:text-slate-200 text-[11px] font-semibold px-3 py-1.5 rounded-full border border-slate-200/80 dark:border-white/[0.1] items-center gap-1.5 backdrop-blur-xl shadow-sm`}
+        >
+          <span
+            className={`w-2 h-2 rounded-full shrink-0 ${
+              cloudStatus === 'connected'
+                ? 'bg-emerald-500 dark:bg-emerald-400'
+                : cloudStatus === 'error'
+                  ? 'bg-rose-500'
+                  : 'bg-amber-500 dark:bg-amber-400'
             }`}
-          >
-            <div className="bg-white/75 dark:bg-[#0D132B]/75 text-slate-600 dark:text-slate-300 text-[11px] font-medium px-3 py-1 rounded-full border border-slate-200/70 dark:border-white/[0.08] inline-flex items-center gap-1.5 backdrop-blur-xl">
-              <span
-                className={`w-2 h-2 rounded-full shrink-0 ${
-                  cloudStatus === 'connected'
-                    ? 'bg-emerald-500 dark:bg-emerald-400'
-                    : cloudStatus === 'error'
-                      ? 'bg-rose-500'
-                      : 'bg-amber-500 dark:bg-amber-400'
-                }`}
-              />
-              <span className="truncate">{cloudLabel}</span>
-            </div>
-          </footer>
-        )}
+          />
+          <span className="truncate max-w-[200px] sm:max-w-xs">{cloudLabel}</span>
+        </div>
 
         {/* Quick Admin access when TopNavBar is hidden (e.g. Waiting Room) */}
         {!showTopNav && screen !== 'login' && screen !== 'quiz' && (
-          <div className="fixed bottom-3 right-3 sm:bottom-5 sm:right-6 flex items-center gap-2 z-40">
-            <div className="bg-white/80 dark:bg-[#0D132B]/80 text-slate-600 dark:text-slate-300 text-[11px] font-medium px-3 py-1.5 rounded-full border border-slate-200/70 dark:border-white/[0.08] flex items-center gap-1.5 backdrop-blur-xl shadow-sm">
-              <span
-                className={`w-2 h-2 rounded-full shrink-0 ${
-                  cloudStatus === 'connected'
-                    ? 'bg-emerald-500 dark:bg-emerald-400'
-                    : cloudStatus === 'error'
-                      ? 'bg-rose-500'
-                      : 'bg-amber-500 dark:bg-amber-400'
-                }`}
-              />
-              <span className="truncate">{cloudLabel}</span>
-            </div>
-
+          <div className="fixed bottom-3 right-3 sm:bottom-4 sm:right-5 flex items-center gap-2 z-40">
             <button
               type="button"
               data-testid="floating-admin-btn"

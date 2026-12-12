@@ -204,6 +204,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [adminLbTab, setAdminLbTab] = useState<'individual' | 'team'>(
     'individual'
   );
+  const [liveMonitorTab, setLiveMonitorTab] = useState<
+    'standby' | 'active' | 'leaderboard'
+  >('leaderboard');
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSyncingQuestions, setIsSyncingQuestions] = useState(false);
   const [lastCloudSyncAt, setLastCloudSyncAt] = useState<number | null>(null);
@@ -891,29 +894,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   return (
     <section
       aria-label="Dashboard Admin"
-      className="py-2 sm:py-4 pb-36 sm:pb-28 space-y-6"
+      className="py-1 sm:py-2 pb-24 sm:pb-16 space-y-3.5"
     >
       {/* Header Admin */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200/70 dark:border-white/[0.08] pb-5">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="text-xs font-bold uppercase tracking-widest text-amber-700 dark:text-amber-300">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-200/70 dark:border-white/[0.08] pb-2.5">
+        <div className="space-y-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-widest text-amber-700 dark:text-amber-300">
               Panel Penyelenggara
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-sky-500/10 dark:bg-sky-400/15 border border-sky-400/35 text-sky-700 dark:text-sky-300 text-xs font-mono-num font-bold">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/10 dark:bg-sky-400/15 border border-sky-400/35 text-sky-700 dark:text-sky-300 text-xs font-mono-num font-bold">
               <DoorOpen className="w-3.5 h-3.5" />
               Ruang Aktif: {roomCode ? `#${roomCode}` : 'Umum (Default)'}
             </span>
           </div>
-          <div className="flex items-center gap-3">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white font-display tracking-tight">
-              Kontrol Sesi &amp; Statistik Kuis
-            </h2>
-            <span className="h-[2px] w-10 bg-slate-900 dark:bg-emerald-400 hidden sm:inline-block" aria-hidden="true" />
-          </div>
+          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white font-display tracking-tight">
+            Kontrol Sesi &amp; Statistik Kuis
+          </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             data-testid="open-projector-btn"
@@ -921,9 +921,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               playPopClickFx();
               setProjectorOpen(true);
             }}
-            className="arcade-btn bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="border border-sky-300/80 dark:border-sky-400/30 bg-sky-500/[0.08] hover:bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold text-xs py-1.5 px-3 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
           >
-            <Maximize2 className="w-4 h-4" /> Mode Proyektor
+            <Maximize2 className="w-3.5 h-3.5" /> Mode Proyektor
           </button>
           <button
             type="button"
@@ -931,9 +931,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               playPopClickFx();
               handleExportCsv();
             }}
-            className="arcade-btn bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="border border-emerald-400/40 bg-emerald-500/[0.08] hover:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold text-xs py-1.5 px-3 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
           >
-            <FileSpreadsheet className="w-4 h-4" /> Unduh CSV
+            <FileSpreadsheet className="w-3.5 h-3.5" /> Unduh CSV
           </button>
           <button
             type="button"
@@ -941,9 +941,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               playPopClickFx();
               onClose();
             }}
-            className="glass-tile text-slate-800 dark:text-white font-semibold text-xs sm:text-sm py-2.5 px-4 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="border border-slate-200/80 dark:border-white/[0.1] hover:bg-slate-100 dark:hover:bg-white/[0.08] text-slate-700 dark:text-white font-semibold text-xs py-1.5 px-3 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
           >
-            <X className="w-4 h-4" /> Tutup
+            <X className="w-3.5 h-3.5" /> Tutup
           </button>
         </div>
       </div>
@@ -952,7 +952,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       <div
         role="tablist"
         aria-label="Menu Admin"
-        className="flex flex-nowrap overflow-x-auto gap-6 border-b border-slate-200/70 dark:border-white/[0.08]"
+        className="flex flex-nowrap overflow-x-auto gap-5 border-b border-slate-200/70 dark:border-white/[0.08]"
       >
         {(
           [
@@ -973,7 +973,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               playPopClickFx();
               setActiveTab(tab.id);
             }}
-            className={`pb-3 text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap border-b-2 transition-colors ${
+            className={`pb-2 text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap border-b-2 transition-colors ${
               activeTab === tab.id
                 ? 'border-emerald-500 dark:border-emerald-400 text-slate-900 dark:text-white'
                 : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
@@ -984,45 +984,75 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         ))}
       </div>
 
-      {/* TAB 1: KONTROL SESI */}
+      {/* TAB 1: KONTROL SESI (SPOTLIGHT #1 MODE & HOST KONTROL + TIER 2 MONITOR LIVE) */}
       {activeTab === 'session' && (
-        <div className="space-y-7">
-          {/* LANGKAH 1: KODE RUANGAN (PRIORITAS PERTAMA) */}
-          <div className="pb-6 border-b border-slate-200/70 dark:border-white/[0.08] space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <span className="px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 font-mono-num text-[11px] font-extrabold">
-                  LANGKAH 1
-                </span>
-                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
-                  Atur &amp; Konfirmasi Kode Ruangan
-                </h3>
-              </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Kolom Kiri: Langkah 1 (Tier 2 Compact Strip) + Langkah 2 (Spotlight #1 Mode & Pelaksanaan) */}
+          <div className="lg:col-span-7 space-y-4">
+            {/* LANGKAH 1: KODE RUANGAN (Tier 2 Calm Setup Strip) */}
+            <div className="rounded-2xl bg-slate-900/[0.03] dark:bg-white/[0.03] border border-slate-200/75 dark:border-white/[0.08] px-4 py-3 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 font-mono-num text-[10px] font-extrabold">
+                    LANGKAH 1
+                  </span>
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                    Kode Ruangan
+                  </h3>
+                  <strong className="font-mono-num text-sky-700 dark:text-sky-300 text-sm">
+                    {roomCode ? `#${roomCode}` : 'UMUM'}
+                  </strong>
+                  {sanitizeRoomCode(roomDraft) !== roomCode && (
+                    <span className="text-[11px] text-amber-700 dark:text-amber-300 font-semibold">
+                      (Draf: {sanitizeRoomCode(roomDraft) ? `#${sanitizeRoomCode(roomDraft)}` : 'UMUM'})
+                    </span>
+                  )}
+                </div>
 
-              {roomConfirmed ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Ruang Terkonfirmasi
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-800 dark:text-amber-300 text-xs font-bold">
-                  <AlertCircle className="w-3.5 h-3.5" /> Konfirmasi Ruang Dulu
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 py-2">
-              <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-300">
-                Kamu sedang berada di kode ruang:{' '}
-                <strong className="font-mono-num text-sky-700 dark:text-sky-300 text-sm sm:text-base">
-                  {roomCode ? `#${roomCode}` : 'UMUM (Default)'}
-                </strong>
-                {sanitizeRoomCode(roomDraft) !== roomCode && (
-                  <span className="ml-2 text-amber-700 dark:text-amber-300 font-semibold">
-                    (Draf baru: {sanitizeRoomCode(roomDraft) ? `#${sanitizeRoomCode(roomDraft)}` : 'UMUM'} — belum diterapkan)
+                {roomConfirmed ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
+                    <CheckCircle2 className="w-3 h-3" /> Terkonfirmasi
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-800 dark:text-amber-300 text-[11px] font-bold">
+                    <AlertCircle className="w-3 h-3" /> Perlu Konfirmasi
                   </span>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+
+              <div className="flex flex-wrap items-end gap-2">
+                <input
+                  type="text"
+                  aria-label="Kode Ruangan"
+                  value={roomDraft}
+                  onChange={(e) => setRoomDraft(e.target.value.toUpperCase())}
+                  placeholder="Kode ruang (kosong = Umum)"
+                  maxLength={20}
+                  className="flex-1 min-w-[170px] py-1.5 bg-transparent border-b-2 border-slate-300/80 dark:border-white/15 focus:border-sky-500 dark:focus:border-sky-400 text-slate-900 dark:text-white font-mono-num font-bold text-sm uppercase placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    playPopClickFx();
+                    handleGenerateRoomCode();
+                  }}
+                  className="border border-slate-200/80 dark:border-white/[0.1] hover:border-amber-400/50 text-amber-700 dark:text-amber-300 font-bold text-xs px-2.5 py-1.5 rounded-full inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
+                >
+                  <Sparkles className="w-3.5 h-3.5" /> Acak
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playPopClickFx();
+                    handleConfirmRoomStep();
+                  }}
+                  className="arcade-btn bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs px-3.5 py-1.5 rounded-full inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                >
+                  <Check className="w-3.5 h-3.5" />{' '}
+                  {sanitizeRoomCode(roomDraft) !== roomCode
+                    ? 'Buka Ruang'
+                    : 'Konfirmasi'}
+                </button>
                 <button
                   type="button"
                   data-testid="open-qr-btn"
@@ -1030,9 +1060,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     playPopClickFx();
                     setQrModalOpen(true);
                   }}
-                  className="bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-400/35 font-bold text-xs px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="border border-amber-400/35 bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold text-xs px-2.5 py-1.5 rounded-full inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
                 >
-                  <QrCode className="w-3.5 h-3.5" /> QR Code
+                  <QrCode className="w-3.5 h-3.5" /> QR
                 </button>
                 <button
                   type="button"
@@ -1040,111 +1070,128 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     playPopClickFx();
                     handleCopyRoomLink();
                   }}
-                  className="glass-tile text-slate-700 dark:text-slate-200 font-bold text-xs px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="border border-slate-200/80 dark:border-white/[0.1] hover:bg-slate-100 dark:hover:bg-white/[0.06] text-slate-700 dark:text-slate-200 font-semibold text-xs px-2.5 py-1.5 rounded-full inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
                 >
-                  <Copy className="w-3.5 h-3.5" /> Salin Link Ruang
+                  <Copy className="w-3.5 h-3.5" /> Salin Link
                 </button>
               </div>
             </div>
 
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              Disarankan membuat kode ruangan sendiri (mis.{' '}
-              <code className="text-amber-700 dark:text-amber-300 font-semibold">KELAS8A</code> atau{' '}
-              <code className="text-amber-700 dark:text-amber-300 font-semibold">IPA-PAGI</code>) agar bank soal
-              dan leaderboard terpisah, atau klik{' '}
-              <strong className="text-slate-900 dark:text-slate-200">Buat Kode Acak</strong> untuk
-              generate default. Kosongkan jika ingin tetap memakai Ruang Umum.
-            </p>
-
-            <div className="flex flex-wrap items-end gap-2.5">
-              <input
-                type="text"
-                aria-label="Kode Ruangan"
-                value={roomDraft}
-                onChange={(e) => setRoomDraft(e.target.value.toUpperCase())}
-                placeholder="Ketik kode buatan sendiri (Kosong = Umum)"
-                maxLength={20}
-                className="flex-1 min-w-[200px] py-2.5 bg-transparent border-b-2 border-slate-300/80 dark:border-white/15 focus:border-sky-500 dark:focus:border-sky-400 text-slate-900 dark:text-white font-mono-num font-bold text-sm uppercase placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  playPopClickFx();
-                  handleGenerateRoomCode();
-                }}
-                className="glass-tile text-amber-700 dark:text-amber-300 font-bold text-xs px-4 py-2.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <Sparkles className="w-3.5 h-3.5" /> Buat Kode Acak
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  playPopClickFx();
-                  handleConfirmRoomStep();
-                }}
-                className="arcade-btn bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs px-5 py-2.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <Check className="w-3.5 h-3.5" />{' '}
-                {sanitizeRoomCode(roomDraft) !== roomCode
-                  ? 'Buka & Konfirmasi Ruang'
-                  : 'Konfirmasi Ruang Ini'}
-              </button>
-            </div>
-          </div>
-
-          {/* LANGKAH 2: MODE PELAKSANAAN (TERKUNCI SEBELUM RUANG DIKONFIRMASI) */}
-          <div className="pb-6 border-b border-slate-200/70 dark:border-white/[0.08] space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 font-mono-num text-[11px] font-extrabold">
-                  LANGKAH 2
-                </span>
-                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
-                  Mode Pelaksanaan (Bebas vs Live Bareng)
-                </h3>
-              </div>
-              {!roomConfirmed && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300">
-                  <Lock className="w-3.5 h-3.5" /> Selesaikan Langkah 1 dulu
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              Pilih mode di bawah (bisa bebas gonta-ganti antara Mode Bebas &amp; Mode
-              Live selama kuis belum dimulai). Gunakan bar melayang di bawah layar
-              untuk menekan <strong className="text-emerald-700 dark:text-emerald-300">Mulai Kuis</strong> atau
-              tombol <strong className="text-amber-700 dark:text-amber-300">Quick Actions</strong> untuk mengakhiri &amp; mereset sesi.
-            </p>
-
-            {!roomConfirmed && (
-              <div className="py-2 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2">
-                <Lock className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0" />
-                <span>
-                  Atur atau konfirmasi kode ruangan di <strong>Langkah 1</strong>{' '}
-                  terlebih dahulu untuk membuka kontrol Mode Pelaksanaan.
-                </span>
-              </div>
-            )}
-
-            {/* Durasi Sesi Global Cepat sebelum/saat Mulai */}
-            <div className="py-3 border-y border-slate-200/70 dark:border-white/[0.08] space-y-2.5">
+            {/* SPOTLIGHT #1: LANGKAH 2 — MODE PELAKSANAAN & KONTROL KUIS */}
+            <div className="glass-tile rounded-3xl p-5 sm:p-6 border border-emerald-400/25 dark:border-emerald-400/20 shadow-xl space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-xs font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                  <span>Durasi Sesi Kuis (Dihitung dari tombol Mulai)</span>
+                <div className="flex items-center gap-2.5">
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 font-mono-num text-[11px] font-extrabold whitespace-nowrap shrink-0">
+                    LANGKAH 2
+                  </span>
+                  <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
+                    Mode &amp; Kontrol Kuis
+                  </h3>
                 </div>
                 {(sessionMode === 'free' || sessionMode === 'live_started') &&
-                  sessionRemainingSeconds !== null &&
-                  sessionRemainingSeconds !== undefined && (
-                    <span
-                      data-testid="admin-session-countdown-badge"
-                      className="px-3 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-800 dark:text-amber-200 font-mono-num text-[11px] font-bold"
-                    >
-                      Sisa: {formatRemainingTimePhrase(sessionRemainingSeconds)}
-                    </span>
-                  )}
+                sessionRemainingSeconds !== null &&
+                sessionRemainingSeconds !== undefined ? (
+                  <span
+                    data-testid="admin-session-countdown-badge"
+                    className="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-800 dark:text-amber-200 font-mono-num text-xs sm:text-sm font-extrabold"
+                  >
+                    Sisa: {formatRemainingTimePhrase(sessionRemainingSeconds)}
+                  </span>
+                ) : !roomConfirmed ? (
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-300">
+                    <Lock className="w-3.5 h-3.5" /> Konfirmasi Langkah 1 dulu
+                  </span>
+                ) : null}
               </div>
-              <div className="flex flex-wrap items-center gap-1.5">
+
+              <div
+                data-testid="session-mode-selector"
+                className="flex flex-wrap items-center gap-2.5"
+              >
+                <button
+                  type="button"
+                  disabled={
+                    !roomConfirmed ||
+                    sessionMode === 'ended' ||
+                    lockFlags.isFreeLockedOut
+                  }
+                  onClick={() => {
+                    playPopClickFx();
+                    onSetSessionMode(
+                      sessionMode === 'free' ? 'free' : 'free_waiting'
+                    );
+                  }}
+                  className={`min-h-[48px] px-5 rounded-full text-sm font-extrabold border inline-flex items-center gap-2 transition whitespace-nowrap ${
+                    !roomConfirmed ||
+                    sessionMode === 'ended' ||
+                    lockFlags.isFreeLockedOut
+                      ? 'bg-slate-100/60 text-slate-400 border-slate-200 dark:bg-white/[0.04] dark:text-slate-400/80 dark:border-white/[0.08] cursor-not-allowed'
+                      : sessionMode === 'free_waiting' || sessionMode === 'free'
+                        ? 'bg-emerald-600 text-white border-emerald-500 dark:bg-emerald-400 dark:text-slate-950 dark:border-emerald-300 shadow-lg shadow-emerald-500/20 cursor-pointer'
+                        : 'border-slate-300/80 dark:border-white/[0.15] hover:border-emerald-400/60 text-slate-800 dark:text-white cursor-pointer'
+                  }`}
+                >
+                  {!roomConfirmed ? (
+                    <>
+                      <Lock className="w-4 h-4" /> Mode Bebas
+                    </>
+                  ) : lockFlags.isFreeLockedOut ? (
+                    <>
+                      <Lock className="w-4 h-4" /> Mode Bebas (Terkunci)
+                    </>
+                  ) : (
+                    'Mode Bebas'
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={
+                    !roomConfirmed ||
+                    sessionMode === 'ended' ||
+                    lockFlags.isLiveLockedOut
+                  }
+                  onClick={() => {
+                    playPopClickFx();
+                    onSetSessionMode(
+                      sessionMode === 'live_started'
+                        ? 'live_started'
+                        : 'live_waiting'
+                    );
+                  }}
+                  className={`min-h-[48px] px-5 rounded-full text-sm font-extrabold border inline-flex items-center gap-2 transition whitespace-nowrap ${
+                    !roomConfirmed ||
+                    sessionMode === 'ended' ||
+                    lockFlags.isLiveLockedOut
+                      ? 'bg-slate-100/60 text-slate-400 border-slate-200 dark:bg-white/[0.04] dark:text-slate-400/80 dark:border-white/[0.08] cursor-not-allowed'
+                      : sessionMode === 'live_waiting' ||
+                          sessionMode === 'live_started'
+                        ? 'bg-amber-400 text-slate-950 border-amber-400 dark:border-amber-300 shadow-lg shadow-amber-400/20 cursor-pointer'
+                        : 'border-slate-300/80 dark:border-white/[0.15] hover:border-amber-400/60 text-slate-800 dark:text-white cursor-pointer'
+                  }`}
+                >
+                  {!roomConfirmed ? (
+                    <>
+                      <Lock className="w-4 h-4" /> Mode Live
+                    </>
+                  ) : lockFlags.isLiveLockedOut ? (
+                    <>
+                      <Lock className="w-4 h-4" /> Mode Live (Terkunci)
+                    </>
+                  ) : (
+                    <>
+                      <Hourglass className="w-4 h-4" /> Mode Live
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Durasi Sesi (Tier 3 Inline Sub-Strip) */}
+              <div className="flex flex-wrap items-center gap-1.5 py-2.5 border-y border-slate-200/70 dark:border-white/[0.08]">
+                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 inline-flex items-center gap-1 mr-1">
+                  <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                  Durasi:
+                </span>
                 {[0, 5, 10, 15, 30, 45, 60].map((preset) => (
                   <button
                     key={preset}
@@ -1163,12 +1210,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           : `Timer sesi kuis diatur ke ${preset} menit (mulai dihitung saat Admin tekan Mulai).`
                       );
                     }}
-                    className={`px-3 py-1 rounded-full text-[11px] font-mono-num font-bold border ${
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-mono-num font-bold border ${
                       !roomConfirmed
-                        ? 'bg-slate-100/60 text-slate-400 border-slate-200 dark:bg-white/[0.03] dark:text-slate-600 dark:border-white/[0.06] cursor-not-allowed'
+                        ? 'bg-slate-100/60 text-slate-400 border-slate-200 dark:bg-white/[0.04] dark:text-slate-400/80 dark:border-white/[0.08] cursor-not-allowed'
                         : Number(settings.quizDurationMinutes || 0) === preset
                           ? 'bg-amber-400 text-slate-950 border-amber-400 dark:border-amber-300 cursor-pointer'
-                          : 'glass-tile text-slate-700 dark:text-slate-300 cursor-pointer'
+                          : 'border-slate-200/80 dark:border-white/[0.1] text-slate-700 dark:text-slate-300 cursor-pointer'
                     }`}
                   >
                     {preset === 0 ? 'Per-Soal' : `${preset}m`}
@@ -1183,7 +1230,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     disabled={!roomConfirmed}
                     value={durationDraft}
                     onChange={(e) => setDurationDraft(e.target.value)}
-                    className="w-14 py-1 bg-transparent border-b-2 border-slate-300/80 dark:border-white/15 text-slate-900 dark:text-white text-xs font-mono-num font-bold text-center disabled:opacity-50 focus:outline-none"
+                    className="w-12 py-0.5 bg-transparent border-b-2 border-slate-300/80 dark:border-white/15 text-slate-900 dark:text-white text-xs font-mono-num font-bold text-center disabled:opacity-50 focus:outline-none"
                   />
                   <button
                     type="button"
@@ -1205,167 +1252,77 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           : `Timer sesi kuis diatur ke ${val} menit (mulai dihitung saat Admin tekan Mulai).`
                       );
                     }}
-                    className="bg-amber-400 hover:bg-amber-300 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-600 text-slate-950 font-extrabold text-[11px] px-3 py-1 rounded-full cursor-pointer disabled:cursor-not-allowed"
+                    className="bg-amber-400 hover:bg-amber-300 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-white/[0.06] dark:disabled:text-slate-400/80 text-slate-950 font-extrabold text-[11px] px-2.5 py-1 rounded-full cursor-pointer disabled:cursor-not-allowed"
                   >
                     Set
                   </button>
                 </div>
               </div>
-            </div>
 
-            <div
-              data-testid="session-mode-selector"
-              className="flex flex-wrap gap-2.5"
-            >
-              <button
-                type="button"
-                disabled={
-                  !roomConfirmed ||
-                  sessionMode === 'ended' ||
-                  lockFlags.isFreeLockedOut
-                }
-                onClick={() => {
-                  playPopClickFx();
-                  onSetSessionMode(
-                    sessionMode === 'free' ? 'free' : 'free_waiting'
-                  );
-                }}
-                className={`px-4 py-2.5 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 transition whitespace-nowrap ${
-                  !roomConfirmed ||
-                  sessionMode === 'ended' ||
-                  lockFlags.isFreeLockedOut
-                    ? 'bg-slate-100/60 text-slate-400 border-slate-200 dark:bg-white/[0.03] dark:text-slate-600 dark:border-white/[0.06] cursor-not-allowed'
-                    : sessionMode === 'free_waiting' || sessionMode === 'free'
-                      ? 'bg-emerald-600 text-white border-emerald-500 dark:bg-emerald-400 dark:text-slate-950 dark:border-emerald-300 cursor-pointer'
-                      : 'glass-tile text-slate-700 dark:text-slate-200 cursor-pointer'
-                }`}
-              >
-                {!roomConfirmed ? (
-                  <>
-                    <Lock className="w-3.5 h-3.5" /> Mode Bebas
-                  </>
-                ) : lockFlags.isFreeLockedOut ? (
-                  <>
-                    <Lock className="w-3.5 h-3.5" /> Mode Bebas (Terkunci)
-                  </>
-                ) : (
-                  'Mode Bebas'
+              <div className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                {sessionMode === 'unconfigured' && (
+                  <span>
+                    Status: <strong className="text-amber-700 dark:text-amber-300">Menunggu Admin</strong>{' '}
+                    — Pilih <strong>Mode Bebas</strong> atau <strong>Mode Live</strong> dulu.
+                  </span>
                 )}
-              </button>
-
-              <button
-                type="button"
-                disabled={
-                  !roomConfirmed ||
-                  sessionMode === 'ended' ||
-                  lockFlags.isLiveLockedOut
-                }
-                onClick={() => {
-                  playPopClickFx();
-                  onSetSessionMode(
-                    sessionMode === 'live_started'
-                      ? 'live_started'
-                      : 'live_waiting'
-                  );
-                }}
-                className={`px-4 py-2.5 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 transition whitespace-nowrap ${
-                  !roomConfirmed ||
-                  sessionMode === 'ended' ||
-                  lockFlags.isLiveLockedOut
-                    ? 'bg-slate-100/60 text-slate-400 border-slate-200 dark:bg-white/[0.03] dark:text-slate-600 dark:border-white/[0.06] cursor-not-allowed'
-                    : sessionMode === 'live_waiting' ||
-                        sessionMode === 'live_started'
-                      ? 'bg-amber-400 text-slate-950 border-amber-400 dark:border-amber-300 cursor-pointer'
-                      : 'glass-tile text-slate-700 dark:text-slate-200 cursor-pointer'
-                }`}
-              >
-                {!roomConfirmed ? (
-                  <>
-                    <Lock className="w-3.5 h-3.5" /> Mode Live
-                  </>
-                ) : lockFlags.isLiveLockedOut ? (
-                  <>
-                    <Lock className="w-3.5 h-3.5" /> Mode Live (Terkunci)
-                  </>
-                ) : (
-                  <>
-                    <Hourglass className="w-3.5 h-3.5" /> Mode Live
-                  </>
+                {sessionMode === 'free_waiting' && (
+                  <span>
+                    Status:{' '}
+                    <strong className="text-emerald-700 dark:text-emerald-300">
+                      Mode Bebas Siap
+                    </strong>{' '}
+                    — {waitingPlayers.length} standby. Tekan <strong>Mulai Kuis</strong> di bawah saat siap.
+                  </span>
                 )}
-              </button>
-            </div>
-
-            <div className="pt-2 text-xs text-slate-700 dark:text-slate-300">
-              {sessionMode === 'unconfigured' && (
-                <span>
-                  Status: <strong className="text-amber-700 dark:text-amber-300">Menunggu Admin</strong>{' '}
-                  — Pilih <strong>Mode Bebas</strong> atau <strong>Mode Live</strong>{' '}
-                  terlebih dahulu.
-                </span>
-              )}
-              {sessionMode === 'free_waiting' && (
-                <span>
-                  Status:{' '}
-                  <strong className="text-emerald-700 dark:text-emerald-300">
-                    Mode Bebas Siap (Menunggu Start)
-                  </strong>{' '}
-                  — {waitingPlayers.length} peserta standby. Kamu masih bebas
-                  mengubah pengaturan atau ganti ke Mode Live sebelum menekan{' '}
-                  <strong>Mulai Kuis</strong> di bar melayang bawah.
-                </span>
-              )}
-              {sessionMode === 'free' && (
-                <span>
-                  Status:{' '}
-                  <strong className="text-emerald-700 dark:text-emerald-400">
-                    {isSessionTimeExpired(sessionState, settings)
-                      ? 'Mode Bebas · Waktu Habis'
-                      : 'Mode Bebas Berlangsung'}
-                  </strong>{' '}
-                  — {lockFlags.freshActiveCount} peserta sedang bermain,{' '}
-                  {sortedLeaderboard.length} peserta selesai.
-                </span>
-              )}
-              {sessionMode === 'live_waiting' && (
-                <span>
-                  Status:{' '}
-                  <strong className="text-amber-700 dark:text-amber-300">
-                    Mode Live Siap (Ruang Tunggu Dibuka)
-                  </strong>{' '}
-                  — {waitingPlayers.length} peserta standby. Kamu masih bisa
-                  beralih ke Mode Bebas sebelum menekan{' '}
-                  <strong>Mulai Kuis</strong> di bar melayang bawah.
-                </span>
-              )}
-              {sessionMode === 'live_started' && (
-                <span>
-                  Status:{' '}
-                  <strong className="text-rose-700 dark:text-rose-400">
-                    {isSessionTimeExpired(sessionState, settings)
-                      ? 'Mode Live · Waktu Habis'
-                      : 'Live Berlangsung'}
-                  </strong>{' '}
-                  — {lockFlags.freshActiveCount} peserta aktif bermain.
-                </span>
-              )}
-              {sessionMode === 'ended' && (
-                <span>
-                  Status:{' '}
-                  <strong className="text-rose-700 dark:text-rose-300">
-                    Sesi Diakhiri Admin
-                  </strong>{' '}
-                  — Hasil peserta telah dikumpulkan dan leaderboard tetap tersimpan.
-                  Buka tombol <strong>Quick Actions</strong> (ikon petir) lalu pilih{' '}
-                  <strong>Reset Mode Sesi</strong> untuk membuka sesi baru.
-                </span>
-              )}
+                {sessionMode === 'free' && (
+                  <span>
+                    Status:{' '}
+                    <strong className="text-emerald-700 dark:text-emerald-400">
+                      {isSessionTimeExpired(sessionState, settings)
+                        ? 'Mode Bebas · Waktu Habis'
+                        : 'Mode Bebas Berlangsung'}
+                    </strong>{' '}
+                    — {lockFlags.freshActiveCount} aktif, {sortedLeaderboard.length} selesai.
+                  </span>
+                )}
+                {sessionMode === 'live_waiting' && (
+                  <span>
+                    Status:{' '}
+                    <strong className="text-amber-700 dark:text-amber-300">
+                      Mode Live Siap
+                    </strong>{' '}
+                    — {waitingPlayers.length} di ruang tunggu. Tekan <strong>Mulai Kuis</strong> di bawah untuk serentak.
+                  </span>
+                )}
+                {sessionMode === 'live_started' && (
+                  <span>
+                    Status:{' '}
+                    <strong className="text-rose-700 dark:text-rose-400">
+                      {isSessionTimeExpired(sessionState, settings)
+                        ? 'Mode Live · Waktu Habis'
+                        : 'Live Berlangsung'}
+                    </strong>{' '}
+                    — {lockFlags.freshActiveCount} peserta aktif bermain.
+                  </span>
+                )}
+                {sessionMode === 'ended' && (
+                  <span>
+                    Status:{' '}
+                    <strong className="text-rose-700 dark:text-rose-300">
+                      Sesi Diakhiri
+                    </strong>{' '}
+                    — Buka tombol <strong>Quick Actions</strong> (petir) → <strong>Reset Mode Sesi</strong> untuk sesi baru.
+                  </span>
+                )}
+              </div>
             </div>
 
             {/* Kontrol Host-Paced Live & Monitor Boss/Reaksi */}
             {settings.hostPaced && sessionMode === 'live_started' && (
               <div
                 data-testid="host-paced-control-panel"
-                className="glass-tile border-sky-400/40 rounded-2xl p-5 space-y-3"
+                className="glass-tile border-sky-400/40 rounded-2xl p-4 space-y-2.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-sky-800 dark:text-sky-200">
@@ -1388,7 +1345,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     /{freshActivePlayers.length}
                   </span>
                 </div>
-                <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed line-clamp-2">
                   {questions[sessionState?.syncQuestionIndex ?? 0]?.question}
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -1400,7 +1357,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       playPopClickFx();
                       onHostRevealAnswer?.();
                     }}
-                    className={`px-4 py-2 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 ${
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 ${
                       sessionState?.syncPhase === 'reveal'
                         ? 'bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-500 cursor-not-allowed'
                         : 'bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer'
@@ -1420,7 +1377,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       playPopClickFx();
                       onHostNextQuestion?.();
                     }}
-                    className="px-4 py-2 rounded-full text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-slate-950 inline-flex items-center gap-1.5 cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-slate-950 inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <StepForward className="w-3.5 h-3.5" />
                     <span>
@@ -1435,17 +1392,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             )}
 
             {settings.gameplayMode === 'boss_raid' && bossState && (
-              <div className="pt-2">
-                <BossRaidHud bossState={bossState} compact />
-              </div>
+              <BossRaidHud bossState={bossState} compact />
             )}
 
             {liveReactions.length > 0 && (
-              <div className="pt-2 flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 mr-1">
                   Sorakan Live:
                 </span>
-                {liveReactions.slice(0, 8).map((rx) => (
+                {liveReactions.slice(0, 6).map((rx) => (
                   <span
                     key={rx.id}
                     className="text-[11px] px-2.5 py-0.5 rounded-full glass-tile text-slate-700 dark:text-slate-200"
@@ -1458,223 +1413,253 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             )}
           </div>
 
-          {/* Ruang Tunggu Live & Monitor Live (2 Kolom Seimbang) */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div className="glass-tile rounded-2xl p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Users className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Peserta Standby di Ruang Tunggu ({waitingPlayers.length})
-                  </h3>
-                </div>
-                <span className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
-                  {sessionMode === 'free_waiting' || sessionMode === 'free'
-                    ? 'Mode Bebas'
-                    : 'Mode Live'}
-                </span>
+          {/* Kolom Kanan: Panel Monitor Live Bertab (Tier 2 Quiet Surface) */}
+          <div className="lg:col-span-5 rounded-2xl bg-slate-900/[0.03] dark:bg-white/[0.035] border border-slate-200/75 dark:border-white/[0.08] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 dark:border-white/[0.08] pb-2">
+              <div role="tablist" aria-label="Monitor Sesi" className="flex items-center gap-4">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={liveMonitorTab === 'leaderboard'}
+                  onClick={() => {
+                    playPopClickFx();
+                    setLiveMonitorTab('leaderboard');
+                  }}
+                  className={`pb-1 text-xs font-bold border-b-2 cursor-pointer inline-flex items-center gap-1 transition-colors ${
+                    liveMonitorTab === 'leaderboard'
+                      ? 'border-emerald-500 dark:border-emerald-400 text-slate-900 dark:text-white'
+                      : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
+                  }`}
+                >
+                  <Trophy className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                  <span>Klasemen ({mergedAdminLeaderboard.length})</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={liveMonitorTab === 'active'}
+                  onClick={() => {
+                    playPopClickFx();
+                    setLiveMonitorTab('active');
+                  }}
+                  className={`pb-1 text-xs font-bold border-b-2 cursor-pointer inline-flex items-center gap-1 transition-colors ${
+                    liveMonitorTab === 'active'
+                      ? 'border-emerald-500 dark:border-emerald-400 text-slate-900 dark:text-white'
+                      : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
+                  }`}
+                >
+                  <Activity className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span>Aktif ({freshActivePlayers.length})</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={liveMonitorTab === 'standby'}
+                  onClick={() => {
+                    playPopClickFx();
+                    setLiveMonitorTab('standby');
+                  }}
+                  className={`pb-1 text-xs font-bold border-b-2 cursor-pointer inline-flex items-center gap-1 transition-colors ${
+                    liveMonitorTab === 'standby'
+                      ? 'border-emerald-500 dark:border-emerald-400 text-slate-900 dark:text-white'
+                      : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
+                  }`}
+                >
+                  <Users className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                  <span>Standby ({waitingPlayers.length})</span>
+                </button>
               </div>
-              <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto pr-1">
-                {waitingPlayers.length === 0 ? (
-                  <p className="text-xs text-slate-500">
-                    Belum ada peserta menunggu di lobby live.
-                  </p>
-                ) : (
-                  waitingPlayers.map((p) => (
-                    <span
-                      key={p.deviceId}
-                      className="px-3 py-1 rounded-full bg-slate-900/[0.04] dark:bg-white/[0.06] text-xs text-slate-800 dark:text-slate-200 font-semibold"
-                    >
-                      {p.name}
-                      {p.teamName ? (
-                        <span className="ml-1 text-[11px] text-sky-700 dark:text-sky-300">
-                          ({p.teamName})
-                        </span>
-                      ) : null}
-                    </span>
-                  ))
-                )}
-              </div>
-            </div>
 
-            <div className="glass-tile rounded-2xl p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Pantau Live: Sedang Mengerjakan ({freshActivePlayers.length})
-                  </h3>
-                </div>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Update tiap soal
-                </span>
-              </div>
-
-              {freshActivePlayers.length === 0 ? (
-                <p className="text-xs text-slate-500">
-                  Belum ada peserta yang sedang aktif menjawab kuis saat ini.
-                </p>
-              ) : (
-                <div className="divide-y divide-slate-200/70 dark:divide-white/[0.07] max-h-48 overflow-y-auto pr-1">
-                  {freshActivePlayers.map((ap) => (
-                    <div
-                      key={ap.deviceId}
-                      className="py-2 flex items-center justify-between gap-2 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <div className="font-bold text-slate-900 dark:text-white truncate">
-                          {ap.name}
-                          {ap.teamName ? (
-                            <span className="ml-1 text-[11px] text-sky-700 dark:text-sky-300">
-                              ({ap.teamName})
-                            </span>
-                          ) : null}
-                        </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono-num">
-                          Soal {ap.currentQuestion || 1}/
-                          {ap.totalQuestions || questions.length}
-                        </div>
-                      </div>
-                      <div className="font-mono-num font-extrabold text-amber-600 dark:text-amber-400 shrink-0">
-                        {ap.score ?? 0}
-                      </div>
-                    </div>
-                  ))}
+              {liveMonitorTab === 'leaderboard' && (
+                <div className="inline-flex items-center rounded-full bg-slate-900/[0.04] dark:bg-white/[0.06] p-0.5 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playPopClickFx();
+                      setAdminLbTab('individual');
+                    }}
+                    className={`px-2.5 py-0.5 rounded-full font-bold cursor-pointer transition-colors ${
+                      adminLbTab === 'individual'
+                        ? 'bg-emerald-600 text-white dark:bg-emerald-400 dark:text-slate-950'
+                        : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    Individu
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playPopClickFx();
+                      setAdminLbTab('team');
+                    }}
+                    className={`px-2.5 py-0.5 rounded-full font-bold cursor-pointer transition-colors ${
+                      adminLbTab === 'team'
+                        ? 'bg-emerald-600 text-white dark:bg-emerald-400 dark:text-slate-950'
+                        : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    Tim ({teamAdminLeaderboard.length})
+                  </button>
                 </div>
               )}
             </div>
-          </div>
 
-          {/* Klasemen Live di Panel Admin */}
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 dark:border-white/[0.08] pb-2.5">
-              <div className="flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Klasemen Leaderboard Live ({mergedAdminLeaderboard.length})
-                </h3>
-              </div>
-              <div className="inline-flex items-center gap-5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    playPopClickFx();
-                    setAdminLbTab('individual');
-                  }}
-                  className={`pb-1 text-xs font-bold border-b-2 cursor-pointer transition-colors ${
-                    adminLbTab === 'individual'
-                      ? 'border-emerald-500 dark:border-emerald-400 text-slate-900 dark:text-white'
-                      : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
-                  }`}
-                >
-                  Individu
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    playPopClickFx();
-                    setAdminLbTab('team');
-                  }}
-                  className={`pb-1 text-xs font-bold border-b-2 cursor-pointer inline-flex items-center gap-1 transition-colors ${
-                    adminLbTab === 'team'
-                      ? 'border-emerald-500 dark:border-emerald-400 text-slate-900 dark:text-white'
-                      : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
-                  }`}
-                >
-                  <Users className="w-3 h-3" /> Tim ({teamAdminLeaderboard.length})
-                </button>
-              </div>
-            </div>
-
-            {mergedAdminLeaderboard.length === 0 ? (
-              <p className="text-xs text-slate-500 py-2">
-                Belum ada skor peserta yang tercatat di ruangan ini.
-              </p>
-            ) : adminLbTab === 'individual' ? (
-              <div className="divide-y divide-slate-200/70 dark:divide-white/[0.07] max-h-56 overflow-y-auto">
-                {mergedAdminLeaderboard.map((row, idx) => (
-                  <div
-                    key={row.deviceId}
-                    className="flex items-center justify-between gap-3 py-2.5 text-xs"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="font-mono-num font-extrabold text-amber-700 dark:text-amber-300 w-6 shrink-0">
-                        #{idx + 1}
-                      </span>
-                      <div className="min-w-0">
-                        <span className="font-bold text-slate-900 dark:text-white truncate">
-                          {row.name}
-                        </span>
-                        {row.teamName && (
-                          <span className="ml-1.5 text-[11px] text-sky-700 dark:text-sky-300">
-                            · Tim {row.teamName}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3 shrink-0 font-mono-num">
+            {liveMonitorTab === 'standby' && (
+              <div className="max-h-72 overflow-y-auto pr-1">
+                {waitingPlayers.length === 0 ? (
+                  <p className="text-xs text-slate-500 py-4 text-center">
+                    Belum ada peserta menunggu di ruang tunggu.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {waitingPlayers.map((p) => (
                       <span
-                        className={`text-[11px] ${
-                          row.status === 'finished'
-                            ? 'text-emerald-700 dark:text-emerald-400'
-                            : 'text-sky-700 dark:text-sky-300'
-                        }`}
+                        key={p.deviceId}
+                        className="px-3 py-1 rounded-full bg-slate-900/[0.04] dark:bg-white/[0.06] text-xs text-slate-800 dark:text-slate-200 font-semibold"
                       >
-                        {row.status === 'finished'
-                          ? `Selesai (${row.correct}/${row.totalQuestions})`
-                          : `Soal ${row.currentQuestion}/${row.totalQuestions}`}
+                        {p.name}
+                        {p.teamName ? (
+                          <span className="ml-1 text-[11px] text-sky-700 dark:text-sky-300">
+                            ({p.teamName})
+                          </span>
+                        ) : null}
                       </span>
-                      <span className="font-extrabold text-amber-600 dark:text-amber-400 min-w-[40px] text-right">
-                        {row.score}
-                      </span>
-                    </div>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
-            ) : (
-              <div className="divide-y divide-slate-200/70 dark:divide-white/[0.07] max-h-56 overflow-y-auto">
-                {teamAdminLeaderboard.map((t, idx) => (
-                  <div
-                    key={t.teamName}
-                    className="flex items-center justify-between gap-3 py-2.5 text-xs"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="font-mono-num font-extrabold text-sky-700 dark:text-sky-300 w-6 shrink-0">
-                        #{idx + 1}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="font-bold text-slate-900 dark:text-white truncate">
-                          {t.teamName}
+            )}
+
+            {liveMonitorTab === 'active' && (
+              <div className="max-h-72 overflow-y-auto pr-1">
+                {freshActivePlayers.length === 0 ? (
+                  <p className="text-xs text-slate-500 py-4 text-center">
+                    Belum ada peserta yang sedang aktif menjawab kuis saat ini.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-slate-200/70 dark:divide-white/[0.07]">
+                    {freshActivePlayers.map((ap) => (
+                      <div
+                        key={ap.deviceId}
+                        className="py-2 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-bold text-slate-900 dark:text-white truncate">
+                            {ap.name}
+                            {ap.teamName ? (
+                              <span className="ml-1 text-[11px] text-sky-700 dark:text-sky-300">
+                                ({ap.teamName})
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono-num">
+                            Soal {ap.currentQuestion || 1}/
+                            {ap.totalQuestions || questions.length}
+                          </div>
                         </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                          {t.memberCount} anggota · {t.members.join(', ')}
+                        <div className="font-mono-num font-extrabold text-amber-600 dark:text-amber-400 shrink-0">
+                          {ap.score ?? 0}
                         </div>
                       </div>
-                    </div>
-                    <span className="font-mono-num font-extrabold text-amber-600 dark:text-amber-400 shrink-0">
-                      {t.totalScore}
-                    </span>
+                    ))}
                   </div>
-                ))}
+                )}
+              </div>
+            )}
+
+            {liveMonitorTab === 'leaderboard' && (
+              <div className="max-h-72 overflow-y-auto pr-1">
+                {mergedAdminLeaderboard.length === 0 ? (
+                  <p className="text-xs text-slate-500 py-4 text-center">
+                    Belum ada skor peserta yang tercatat di ruangan ini.
+                  </p>
+                ) : adminLbTab === 'individual' ? (
+                  <div className="divide-y divide-slate-200/70 dark:divide-white/[0.07]">
+                    {mergedAdminLeaderboard.map((row, idx) => (
+                      <div
+                        key={row.deviceId}
+                        className="flex items-center justify-between gap-2 py-2 text-xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-mono-num font-extrabold text-amber-700 dark:text-amber-300 w-6 shrink-0">
+                            #{idx + 1}
+                          </span>
+                          <div className="min-w-0">
+                            <span className="font-bold text-slate-900 dark:text-white truncate">
+                              {row.name}
+                            </span>
+                            {row.teamName && (
+                              <span className="ml-1 text-[11px] text-sky-700 dark:text-sky-300">
+                                · Tim {row.teamName}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2.5 shrink-0 font-mono-num">
+                          <span
+                            className={`text-[11px] ${
+                              row.status === 'finished'
+                                ? 'text-emerald-700 dark:text-emerald-400'
+                                : 'text-sky-700 dark:text-sky-300'
+                            }`}
+                          >
+                            {row.status === 'finished'
+                              ? `Selesai (${row.correct}/${row.totalQuestions})`
+                              : `Soal ${row.currentQuestion}/${row.totalQuestions}`}
+                          </span>
+                          <span className="font-extrabold text-amber-600 dark:text-amber-400 min-w-[36px] text-right">
+                            {row.score}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-200/70 dark:divide-white/[0.07]">
+                    {teamAdminLeaderboard.map((t, idx) => (
+                      <div
+                        key={t.teamName}
+                        className="flex items-center justify-between gap-2 py-2 text-xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-mono-num font-extrabold text-sky-700 dark:text-sky-300 w-6 shrink-0">
+                            #{idx + 1}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="font-bold text-slate-900 dark:text-white truncate">
+                              {t.teamName}
+                            </div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                              {t.memberCount} anggota · {t.members.join(', ')}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="font-mono-num font-extrabold text-amber-600 dark:text-amber-400 shrink-0">
+                          {t.totalScore}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
         </div>
       )}
 
-      {/* TAB 2: GAMIFIKASI */}
+      {/* TAB 2: GAMIFIKASI (RINGKAS & TERORGANISIR 2-KOLOM) */}
       {activeTab === 'gamification' && (
-        <div className="space-y-7">
+        <div className="space-y-4">
           {/* Master Saklar Gamifikasi */}
-          <div className="pb-5 border-b border-slate-200/70 dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
+          <div className="pb-3 border-b border-slate-200/70 dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
                 <Gamepad2 className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
                   Aktifkan Fitur Gamifikasi
                 </h3>
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold border ${
                     gamificationActive
                       ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-700 dark:text-emerald-300'
                       : 'bg-slate-200/70 dark:bg-white/[0.06] border-slate-300 dark:border-white/10 text-slate-600 dark:text-slate-400'
@@ -1683,12 +1668,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   {gamificationActive ? 'Aktif' : 'Nonaktif'}
                 </span>
               </div>
-              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed max-w-2xl">
+              <p className="text-xs text-slate-600 dark:text-slate-400 max-w-2xl">
                 {gamificationActive
                   ? settings.gameplayMode === 'voyage'
-                    ? 'Pemain mendapatkan Streak kombo, Buff Kapal (Layar Emas 2x, Teropong Bajak Laut, Lambung Baja), serta Debuff Bajak Laut (Jangkar Es #1, Kabut Kompas, Puting Beliung Samudra) saat berlayar.'
-                    : 'Pemain mendapatkan Streak kombo, Buff (Skor 2x, 50:50, Perisai), serta Debuff serangan lawan (Bekukan #1, Acak Opsi, Puting Beliung) saat kuis berlangsung.'
-                  : 'Mode kuis murni tanpa item Buff, Debuff, sabotase lawan, maupun pelacak Streak. Skor murni dihitung dari ketepatan jawaban dan kecepatan.'}
+                    ? 'Streak kombo, Buff Kapal, dan Debuff Bajak Laut aktif saat berlayar.'
+                    : 'Streak kombo, Buff (Skor 2x, 50:50, Perisai), dan Debuff serangan lawan aktif.'
+                  : 'Mode kuis murni tanpa item Buff, Debuff, maupun pelacak Streak.'}
               </p>
             </div>
 
@@ -1710,7 +1695,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     : 'Fitur Gamifikasi dimatikan (mode kuis murni).'
                 );
               }}
-              className={`arcade-btn px-4 py-2.5 rounded-full text-xs font-extrabold border inline-flex items-center gap-2.5 cursor-pointer shrink-0 whitespace-nowrap ${
+              className={`arcade-btn px-4 py-2 rounded-full text-xs font-extrabold border inline-flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap ${
                 gamificationActive
                   ? 'bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-slate-950 border-emerald-500 dark:border-emerald-300'
                   : 'glass-tile text-slate-700 dark:text-slate-200'
@@ -1729,620 +1714,574 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </button>
           </div>
 
-          {/* Mode Gameplay & Kepesertaan (Kepesertaan Solo/Tim hanya tampil pada Mode Berlayar Pulau) */}
-          <div
-            className={`grid grid-cols-1 gap-5 ${
-              settings.gameplayMode === 'voyage' ? 'lg:grid-cols-2' : ''
-            }`}
-          >
-            <div className="glass-tile rounded-2xl p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-sm font-bold text-slate-900 dark:text-white inline-flex items-center gap-2">
-                  <Ship className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-                  <span>Mode Gameplay</span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* Kolom Kiri: Spotlight #1 Mode Gameplay + Tier 2 Mekanik Tempo */}
+            <div className="lg:col-span-5 space-y-4">
+              <div className="glass-tile rounded-3xl p-5 border border-emerald-400/25 dark:border-emerald-400/20 shadow-xl space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-base font-extrabold font-display text-slate-900 dark:text-white inline-flex items-center gap-2">
+                    <Ship className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                    <span>Mode Gameplay</span>
+                  </div>
+                  <span className="text-[11px] font-mono-num text-sky-700 dark:text-sky-300 font-bold">
+                    {settings.gameplayMode === 'voyage'
+                      ? `${previewIslandCount} Pulau`
+                      : getGameplayModeLabel(settings.gameplayMode)}
+                  </span>
                 </div>
-                <span className="text-[11px] font-mono-num text-sky-700 dark:text-sky-300 font-semibold">
-                  {settings.gameplayMode === 'voyage'
-                    ? `${previewIslandCount} Pulau (${effectiveDeckSize} soal ÷ 5)`
-                    : getGameplayModeLabel(settings.gameplayMode)}
-                </span>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    data-testid="admin-mode-classic-btn"
+                    onClick={() => {
+                      playPopClickFx();
+                      onUpdateSettings({ ...settings, gameplayMode: 'classic' });
+                      onNotify('Mode gameplay diatur ke Kuis Klasik.');
+                    }}
+                    className={`min-h-[48px] px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold border inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                      settings.gameplayMode === 'classic'
+                        ? 'bg-emerald-600 text-white border-emerald-500 dark:bg-emerald-400 dark:text-slate-950 dark:border-emerald-300 shadow-md'
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 dark:bg-[#131A3A] dark:text-slate-300 dark:border-[#253059] dark:hover:text-white'
+                    }`}
+                  >
+                    <Compass className="w-4 h-4 shrink-0" />
+                    <span>Kuis Klasik</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="admin-mode-voyage-btn"
+                    onClick={() => {
+                      playPopClickFx();
+                      onUpdateSettings({ ...settings, gameplayMode: 'voyage' });
+                      onNotify('Mode gameplay diatur ke Berlayar Harta Karun.');
+                    }}
+                    className={`min-h-[48px] px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold border inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                      settings.gameplayMode === 'voyage'
+                        ? 'bg-sky-600 text-white border-sky-500 dark:bg-sky-400 dark:text-slate-950 dark:border-sky-300 shadow-md'
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 dark:bg-[#131A3A] dark:text-slate-300 dark:border-[#253059] dark:hover:text-white'
+                    }`}
+                  >
+                    <Ship className="w-4 h-4 shrink-0" />
+                    <span>Berlayar Pulau</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="admin-mode-survival-btn"
+                    onClick={() => {
+                      playPopClickFx();
+                      onUpdateSettings({ ...settings, gameplayMode: 'survival' });
+                      onNotify('Mode Survival Battle Royale (Nyawa Hati) diaktifkan.');
+                    }}
+                    className={`min-h-[48px] px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold border inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                      settings.gameplayMode === 'survival'
+                        ? 'bg-rose-600 text-white border-rose-500 dark:bg-rose-400 dark:text-slate-950 dark:border-rose-300 shadow-md'
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 dark:bg-[#131A3A] dark:text-slate-300 dark:border-[#253059] dark:hover:text-white'
+                    }`}
+                  >
+                    <Heart className="w-4 h-4 shrink-0" />
+                    <span>Survival Hati</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="admin-mode-boss-btn"
+                    onClick={() => {
+                      playPopClickFx();
+                      onUpdateSettings({ ...settings, gameplayMode: 'boss_raid' });
+                      onNotify('Mode Co-op Boss Raid Nusantara diaktifkan.');
+                    }}
+                    className={`min-h-[48px] px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold border inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                      settings.gameplayMode === 'boss_raid'
+                        ? 'bg-amber-400 text-slate-950 border-amber-400 dark:border-amber-300 shadow-md'
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 dark:bg-[#131A3A] dark:text-slate-300 dark:border-[#253059] dark:hover:text-white'
+                    }`}
+                  >
+                    <Flame className="w-4 h-4 shrink-0" />
+                    <span>Boss Raid Co-op</span>
+                  </button>
+                </div>
+
+                {settings.gameplayMode === 'survival' && (
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-[#253059]">
+                    <label
+                      htmlFor="admin-starting-lives"
+                      className="text-xs font-bold text-rose-700 dark:text-rose-300"
+                    >
+                      Nyawa Hati Awal
+                    </label>
+                    <select
+                      id="admin-starting-lives"
+                      value={settings.startingLives ?? 3}
+                      onChange={(e) =>
+                        onUpdateSettings({
+                          ...settings,
+                          startingLives: Number(e.target.value),
+                        })
+                      }
+                      className="px-3 py-1 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-300 dark:border-[#253059] text-xs font-mono-num font-bold text-slate-900 dark:text-white dark:[&>option]:bg-[#0d1329] dark:[&>option]:text-white"
+                    >
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <option key={n} value={n}>
+                          {n} Hati
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {settings.gameplayMode === 'boss_raid' && (
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-[#253059]">
+                    <label
+                      htmlFor="admin-boss-preset"
+                      className="text-xs font-bold text-amber-700 dark:text-amber-300"
+                    >
+                      Pilih Bos Nusantara
+                    </label>
+                    <select
+                      id="admin-boss-preset"
+                      value={settings.bossPresetId || 'naga_basuki'}
+                      onChange={(e) =>
+                        onUpdateSettings({
+                          ...settings,
+                          bossPresetId: e.target.value as BossPresetId,
+                        })
+                      }
+                      className="px-3 py-1 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-300 dark:border-[#253059] text-xs font-bold text-slate-900 dark:text-white dark:[&>option]:bg-[#0d1329] dark:[&>option]:text-white"
+                    >
+                      {Object.values(BOSS_PRESETS).map((bp) => (
+                        <option key={bp.id} value={bp.id}>
+                          {bp.name} (HP {bp.baseHp})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {settings.gameplayMode === 'voyage' && (
+                  <div
+                    data-testid="admin-voyage-participation-card"
+                    className="pt-2 border-t border-slate-200/70 dark:border-white/[0.08] space-y-2"
+                  >
+                    <div className="text-xs font-bold text-slate-900 dark:text-white">
+                      Kepesertaan Berlayar (Solo / Tim)
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(
+                        [
+                          { id: 'either', label: 'Bebas' },
+                          { id: 'solo', label: 'Solo' },
+                          { id: 'team', label: 'Tim' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            playPopClickFx();
+                            onUpdateSettings({
+                              ...settings,
+                              participationMode: opt.id,
+                            });
+                          }}
+                          className={`px-2.5 py-1.5 rounded-full text-xs font-bold border cursor-pointer ${
+                            (settings.participationMode || 'either') === opt.id
+                              ? 'bg-emerald-600 text-white border-emerald-500 dark:bg-emerald-400 dark:text-slate-950 dark:border-emerald-300'
+                              : 'border-slate-200/80 dark:border-white/[0.1] text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
+
+              {/* Tempo, Taruhan, Blitz, Fever & Petunjuk (Tier 2 Calm Surface) */}
+              <div className="rounded-2xl bg-slate-900/[0.03] dark:bg-white/[0.03] border border-slate-200/75 dark:border-white/[0.08] p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
+                    <Coins className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                    <span>Tempo, Ronde &amp; Petunjuk</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <label
+                      htmlFor="admin-hints-per-game"
+                      className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 inline-flex items-center gap-1"
+                    >
+                      <Lightbulb className="w-3 h-3 text-amber-600 dark:text-amber-300" />
+                      <span>Hint:</span>
+                    </label>
+                    <select
+                      id="admin-hints-per-game"
+                      value={settings.hintsPerGame ?? 2}
+                      onChange={(e) =>
+                        onUpdateSettings({
+                          ...settings,
+                          hintsPerGame: Number(e.target.value),
+                        })
+                      }
+                      className="px-2.5 py-0.5 rounded-full bg-white dark:bg-[#131A3A] border border-slate-300/80 dark:border-white/15 text-[11px] font-mono-num font-bold text-slate-900 dark:text-white dark:[&>option]:bg-[#0d1329] dark:[&>option]:text-white cursor-pointer"
+                    >
+                      {[0, 1, 2, 3, 5].map((n) => (
+                        <option key={n} value={n}>
+                          {n === 0 ? 'OFF' : `${n}x`}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="divide-y divide-slate-200/70 dark:divide-white/[0.07]">
+                  {[
+                    {
+                      key: 'hostPaced',
+                      label: 'Serentak Host (Kahoot)',
+                      desc: 'Host pimpin perpindahan soal di Mode Live.',
+                      checked: Boolean(settings.hostPaced),
+                    },
+                    {
+                      key: 'wagerEnabled',
+                      label: 'Ronde Taruhan Poin',
+                      desc: 'Taruhkan 25%–100% poin pada soal khusus.',
+                      checked: Boolean(settings.wagerEnabled),
+                    },
+                    {
+                      key: 'blitzEnabled',
+                      label: 'Ronde Blitz Cepat 2x',
+                      desc: 'Soal kilat poin ganda, timer lebih singkat.',
+                      checked: Boolean(settings.blitzEnabled),
+                    },
+                    {
+                      key: 'feverEnabled',
+                      label: 'Mode Fever Kombo',
+                      desc: '3x benar = 1.5x poin, 5x+ = Super Fever 2x.',
+                      checked: settings.feverEnabled !== false,
+                    },
+                  ].map((tog) => (
+                    <label
+                      key={tog.key}
+                      className="py-2 flex items-start justify-between gap-2.5 cursor-pointer"
+                    >
+                      <div>
+                        <div className="text-xs font-bold text-slate-900 dark:text-white">
+                          {tog.label}
+                        </div>
+                        <div className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
+                          {tog.desc}
+                        </div>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={tog.checked}
+                        onChange={(e) => {
+                          playPopClickFx();
+                          onUpdateSettings({
+                            ...settings,
+                            [tog.key]: e.target.checked,
+                          });
+                        }}
+                        className="mt-0.5 accent-amber-500 dark:accent-amber-400 w-4 h-4 shrink-0 cursor-pointer"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Kolom Kanan: Pilih Fitur Buff & Debuff */}
+            <div className="lg:col-span-7 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Flame className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Buff &amp; Debuff ({activePowerups.length}/
+                    {ALL_POWERUP_IDS.length} Aktif
+                    {freeModePausedDebuffs ? ' · Mode Bebas' : ''})
+                  </h3>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono-num">
+                  <span className="px-2 py-0.5 rounded-full glass-tile text-amber-700 dark:text-amber-300 font-semibold">
+                    Streak: {streakEnabledSetting ? `${streakTargetPreview}x` : 'OFF'}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full glass-tile text-sky-700 dark:text-sky-300 font-semibold">
+                    Drop:{' '}
+                    {freeModePausedDebuffs
+                      ? 'Jeda (Bebas)'
+                      : milestoneDropsEnabledSetting &&
+                          hasEnabledDebuffs &&
+                          debuffMilestonesPreview.length > 0
+                        ? `#${debuffMilestonesPreview.join(', #')}`
+                        : 'OFF'}
+                  </span>
+                </div>
+              </div>
+
+              {freeModePausedDebuffs && gamificationActive && (
+                <div
+                  data-testid="admin-free-mode-debuff-notice"
+                  className="rounded-xl bg-sky-500/10 border border-sky-400/35 px-3.5 py-2.5 text-xs text-sky-900 dark:text-sky-200 flex items-start gap-2"
+                >
+                  <AlertCircle className="w-4 h-4 text-sky-600 dark:text-sky-300 shrink-0 mt-0.5" />
+                  <div className="leading-snug">
+                    <strong>Debuff Dijeda di Mode Bebas:</strong> Item serangan lawan &amp; drop milestone nonaktif karena sesi berjalan asinkron; item <strong>Buff</strong> tetap aktif.
+                  </div>
+                </div>
+              )}
+
+              {/* Kontrol Mekanik Sumber Item */}
               <div
-                className={`grid grid-cols-2 gap-2.5 ${
-                  settings.gameplayMode === 'voyage' ? '' : 'sm:grid-cols-4'
+                className={`grid grid-cols-1 sm:grid-cols-2 gap-2.5 transition-opacity ${
+                  gamificationActive ? 'opacity-100' : 'opacity-50'
                 }`}
               >
                 <button
                   type="button"
-                  data-testid="admin-mode-classic-btn"
+                  role="switch"
+                  aria-checked={streakEnabledSetting}
+                  disabled={!gamificationActive}
                   onClick={() => {
                     playPopClickFx();
-                    onUpdateSettings({ ...settings, gameplayMode: 'classic' });
-                    onNotify('Mode gameplay diatur ke Kuis Klasik.');
+                    const nextVal = !streakEnabledSetting;
+                    onUpdateSettings({ ...settings, streakEnabled: nextVal });
+                    onNotify(
+                      nextVal
+                        ? 'Hadiah Streak jawaban benar diaktifkan.'
+                        : 'Hadiah Streak jawaban benar dimatikan.'
+                    );
                   }}
-                  className={`px-3 py-2.5 rounded-lg text-xs font-bold border inline-flex items-center justify-center gap-1.5 cursor-pointer ${
-                    settings.gameplayMode === 'classic'
-                      ? 'bg-emerald-600 text-white border-emerald-500 dark:bg-emerald-400 dark:text-slate-950 dark:border-emerald-300'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 dark:bg-[#131A3A] dark:text-slate-300 dark:border-[#253059] dark:hover:text-white'
-                  }`}
-                >
-                  <Compass className="w-3.5 h-3.5" />
-                  <span>Kuis Klasik</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="admin-mode-voyage-btn"
-                  onClick={() => {
-                    playPopClickFx();
-                    onUpdateSettings({ ...settings, gameplayMode: 'voyage' });
-                    onNotify('Mode gameplay diatur ke Berlayar Harta Karun.');
-                  }}
-                  className={`px-3 py-2.5 rounded-lg text-xs font-bold border inline-flex items-center justify-center gap-1.5 cursor-pointer ${
-                    settings.gameplayMode === 'voyage'
-                      ? 'bg-sky-600 text-white border-sky-500 dark:bg-sky-400 dark:text-slate-950 dark:border-sky-300'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 dark:bg-[#131A3A] dark:text-slate-300 dark:border-[#253059] dark:hover:text-white'
-                  }`}
-                >
-                  <Ship className="w-3.5 h-3.5" />
-                  <span>Berlayar Pulau</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="admin-mode-survival-btn"
-                  onClick={() => {
-                    playPopClickFx();
-                    onUpdateSettings({ ...settings, gameplayMode: 'survival' });
-                    onNotify('Mode Survival Battle Royale (Nyawa Hati) diaktifkan.');
-                  }}
-                  className={`px-3 py-2.5 rounded-lg text-xs font-bold border inline-flex items-center justify-center gap-1.5 cursor-pointer ${
-                    settings.gameplayMode === 'survival'
-                      ? 'bg-rose-600 text-white border-rose-500 dark:bg-rose-400 dark:text-slate-950 dark:border-rose-300'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 dark:bg-[#131A3A] dark:text-slate-300 dark:border-[#253059] dark:hover:text-white'
-                  }`}
-                >
-                  <Heart className="w-3.5 h-3.5" />
-                  <span>Survival 3 Nyawa</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="admin-mode-boss-btn"
-                  onClick={() => {
-                    playPopClickFx();
-                    onUpdateSettings({ ...settings, gameplayMode: 'boss_raid' });
-                    onNotify('Mode Co-op Boss Raid Nusantara diaktifkan.');
-                  }}
-                  className={`px-3 py-2.5 rounded-lg text-xs font-bold border inline-flex items-center justify-center gap-1.5 cursor-pointer ${
-                    settings.gameplayMode === 'boss_raid'
-                      ? 'bg-amber-400 text-slate-950 border-amber-400 dark:border-amber-300'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 dark:bg-[#131A3A] dark:text-slate-300 dark:border-[#253059] dark:hover:text-white'
-                  }`}
-                >
-                  <Flame className="w-3.5 h-3.5" />
-                  <span>Boss Raid Co-op</span>
-                </button>
-              </div>
-              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                {settings.gameplayMode === 'voyage'
-                  ? 'Setiap 5 soal kapal berlayar menuju 12 tema pulau Nusantara & hadiah peti pulau.'
-                  : settings.gameplayMode === 'survival'
-                    ? 'Peserta memulai dengan nyawa hati. Jawaban salah mengurangi hati hingga jadi Penonton.'
-                    : settings.gameplayMode === 'boss_raid'
-                      ? 'Seluruh peserta bekerja sama mengurangi HP Bos Nusantara dalam 3 fase serangan.'
-                      : 'Kuis klasik cepat dengan kombo Fever, Petunjuk, dan papan peringkat.'}
-              </p>
-
-              {/* Pengaturan Khusus Survival / Boss Raid */}
-              {settings.gameplayMode === 'survival' && (
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-[#253059]">
-                  <label
-                    htmlFor="admin-starting-lives"
-                    className="text-xs font-bold text-rose-700 dark:text-rose-300"
-                  >
-                    Nyawa Hati Awal
-                  </label>
-                  <select
-                    id="admin-starting-lives"
-                    value={settings.startingLives ?? 3}
-                    onChange={(e) =>
-                      onUpdateSettings({
-                        ...settings,
-                        startingLives: Number(e.target.value),
-                      })
-                    }
-                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-300 dark:border-[#253059] text-xs font-mono-num font-bold text-slate-900 dark:text-white"
-                  >
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <option key={n} value={n}>
-                        {n} Hati
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {settings.gameplayMode === 'boss_raid' && (
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-[#253059]">
-                  <label
-                    htmlFor="admin-boss-preset"
-                    className="text-xs font-bold text-amber-700 dark:text-amber-300"
-                  >
-                    Pilih Bos Nusantara
-                  </label>
-                  <select
-                    id="admin-boss-preset"
-                    value={settings.bossPresetId || 'naga_basuki'}
-                    onChange={(e) =>
-                      onUpdateSettings({
-                        ...settings,
-                        bossPresetId: e.target.value as BossPresetId,
-                      })
-                    }
-                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#131A3A] border border-slate-300 dark:border-[#253059] text-xs font-bold text-slate-900 dark:text-white"
-                  >
-                    {Object.values(BOSS_PRESETS).map((bp) => (
-                      <option key={bp.id} value={bp.id}>
-                        {bp.name} (HP {bp.baseHp})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-            </div>
-
-            <AnimatePresence initial={false}>
-              {settings.gameplayMode === 'voyage' && (
-                <motion.div
-                  key="voyage-participation-panel"
-                  data-testid="admin-voyage-participation-card"
-                  initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                  transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                  className="glass-tile rounded-2xl p-5 space-y-3"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="text-sm font-bold text-slate-900 dark:text-white inline-flex items-center gap-2">
-                      <Users className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                      <span>Kepesertaan (Solo / Tim)</span>
-                    </div>
-                    <span className="text-[11px] font-mono-num text-emerald-700 dark:text-emerald-300 font-semibold">
-                      Aktif di Berlayar
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {(
-                      [
-                        { id: 'either', label: 'Bebas' },
-                        { id: 'solo', label: 'Solo Saja' },
-                        { id: 'team', label: 'Tim Saja' },
-                      ] as const
-                    ).map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => {
-                          playPopClickFx();
-                          onUpdateSettings({
-                            ...settings,
-                            participationMode: opt.id,
-                          });
-                        }}
-                        className={`px-3 py-2.5 rounded-full text-xs font-bold border cursor-pointer ${
-                          (settings.participationMode || 'either') === opt.id
-                            ? 'bg-emerald-600 text-white border-emerald-500 dark:bg-emerald-400 dark:text-slate-950 dark:border-emerald-300'
-                            : 'glass-tile text-slate-700 dark:text-slate-300'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                    Atur apakah pelaut boleh memilih bermain Solo atau Tim / Kru di halaman beranda.
-                  </p>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          {/* Mekanik Tempo, Taruhan, Blitz, Fever & Petunjuk */}
-          <div className="pt-5 border-t border-slate-200/70 dark:border-white/[0.08] space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-                <Coins className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <span>Mekanik Tempo, Taruhan, Blitz, Fever &amp; Petunjuk</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor="admin-hints-per-game"
-                  className="text-xs font-semibold text-slate-700 dark:text-slate-300 inline-flex items-center gap-1"
-                >
-                  <Lightbulb className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
-                  <span>Kuota Petunjuk:</span>
-                </label>
-                <select
-                  id="admin-hints-per-game"
-                  value={settings.hintsPerGame ?? 2}
-                  onChange={(e) =>
-                    onUpdateSettings({
-                      ...settings,
-                      hintsPerGame: Number(e.target.value),
-                    })
-                  }
-                  className="px-3 py-1 rounded-full bg-white/80 dark:bg-white/[0.06] border border-slate-300/70 dark:border-white/15 text-xs font-mono-num font-bold text-slate-900 dark:text-white"
-                >
-                  {[0, 1, 2, 3, 5].map((n) => (
-                    <option key={n} value={n}>
-                      {n === 0 ? 'Nonaktif (0)' : `${n}x / Sesi`}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {[
-                {
-                  key: 'hostPaced',
-                  label: 'Serentak Host (Kahoot)',
-                  desc: 'Host pimpin perpindahan tiap soal di Mode Live.',
-                  checked: Boolean(settings.hostPaced),
-                },
-                {
-                  key: 'wagerEnabled',
-                  label: 'Ronde Taruhan Poin',
-                  desc: 'Peserta bisa pertaruhkan 25%–100% poin pada soal khusus.',
-                  checked: Boolean(settings.wagerEnabled),
-                },
-                {
-                  key: 'blitzEnabled',
-                  label: 'Ronde Blitz Cepat 2x',
-                  desc: 'Soal kilat poin ganda dengan timer 60% lebih singkat.',
-                  checked: Boolean(settings.blitzEnabled),
-                },
-                {
-                  key: 'feverEnabled',
-                  label: 'Mode Fever Kombo',
-                  desc: '3x benar beruntun = 1.5x poin, 5x+ = Super Fever 2x.',
-                  checked: settings.feverEnabled !== false,
-                },
-              ].map((tog) => (
-                <label
-                  key={tog.key}
-                  className={`glass-tile p-3.5 rounded-2xl text-left flex items-start justify-between gap-2.5 cursor-pointer transition-colors ${
-                    tog.checked
-                      ? 'border-sky-400/60 bg-sky-500/10 dark:bg-sky-500/10'
-                      : ''
+                  className={`glass-tile p-3 rounded-xl text-left flex items-center justify-between gap-2 transition-colors ${
+                    !gamificationActive
+                      ? 'cursor-not-allowed'
+                      : streakEnabledSetting
+                        ? 'cursor-pointer border-amber-400/50 bg-amber-500/10'
+                        : 'cursor-pointer'
                   }`}
                 >
                   <div>
                     <div className="text-xs font-bold text-slate-900 dark:text-white">
-                      {tog.label}
+                      Hadiah Streak ({streakTargetPreview}x)
                     </div>
-                    <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 leading-snug">
-                      {tog.desc}
+                    <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                      Item saat menjawab benar beruntun.
                     </div>
                   </div>
-                  <input
-                    type="checkbox"
-                    checked={tog.checked}
-                    onChange={(e) => {
-                      playPopClickFx();
-                      onUpdateSettings({
-                        ...settings,
-                        [tog.key]: e.target.checked,
-                      });
-                    }}
-                    className="mt-1 accent-amber-500 dark:accent-amber-400 w-4 h-4 shrink-0 cursor-pointer"
-                  />
-                </label>
-              ))}
-            </div>
-          </div>
-
-          {/* Ringkasan Mekanik & Pilih Fitur Gamifikasi */}
-          <div className="pt-5 border-t border-slate-200/70 dark:border-white/[0.08] space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Flame className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Pilih Fitur Buff &amp; Debuff ({activePowerups.length}/
-                  {ALL_POWERUP_IDS.length} Aktif
-                  {freeModePausedDebuffs ? ' · Mode Bebas' : ''})
-                </h3>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono-num">
-                <span className="px-2.5 py-0.5 rounded-full glass-tile text-amber-700 dark:text-amber-300 font-semibold">
-                  Streak: {streakEnabledSetting ? `${streakTargetPreview} benar` : 'OFF'}
-                </span>
-                <span className="px-2.5 py-0.5 rounded-full glass-tile text-sky-700 dark:text-sky-300 font-semibold">
-                  Drop Debuff:{' '}
-                  {freeModePausedDebuffs
-                    ? 'Dijeda (Mode Bebas)'
-                    : milestoneDropsEnabledSetting &&
-                        hasEnabledDebuffs &&
-                        debuffMilestonesPreview.length > 0
-                      ? `#${debuffMilestonesPreview.join(', #')}`
-                      : 'Nonaktif'}
-                </span>
-              </div>
-            </div>
-
-            {freeModePausedDebuffs && gamificationActive && (
-              <div
-                data-testid="admin-free-mode-debuff-notice"
-                className="rounded-2xl bg-sky-500/10 border border-sky-400/35 px-4 py-3 text-xs text-sky-900 dark:text-sky-200 flex items-start gap-2.5"
-              >
-                <AlertCircle className="w-4 h-4 text-sky-600 dark:text-sky-300 shrink-0 mt-0.5" />
-                <div className="leading-relaxed">
-                  <strong>Debuff Otomatis Dijeda di Mode Bebas:</strong> Peserta mengerjakan kapan saja secara asinkron, sehingga serangan antar-pemain (<em>Bekukan Pemimpin, Acak Jawaban, Badai Nusantara</em>) &amp; drop milestone debuff tidak dijalankan. Item <strong>Buff diri sendiri</strong> (<em>Skor 2x, 50:50, Perisai</em>) tetap aktif penuh!
-                </div>
-              </div>
-            )}
-
-            {/* Kontrol Mekanik Sumber Item */}
-            <div
-              className={`grid grid-cols-1 sm:grid-cols-2 gap-3 transition-opacity ${
-                gamificationActive ? 'opacity-100' : 'opacity-50'
-              }`}
-            >
-              <button
-                type="button"
-                role="switch"
-                aria-checked={streakEnabledSetting}
-                disabled={!gamificationActive}
-                onClick={() => {
-                  playPopClickFx();
-                  const nextVal = !streakEnabledSetting;
-                  onUpdateSettings({ ...settings, streakEnabled: nextVal });
-                  onNotify(
-                    nextVal
-                      ? 'Hadiah Streak jawaban benar diaktifkan.'
-                      : 'Hadiah Streak jawaban benar dimatikan.'
-                  );
-                }}
-                className={`glass-tile p-3.5 rounded-2xl text-left flex items-center justify-between gap-3 transition-colors ${
-                  !gamificationActive
-                    ? 'cursor-not-allowed'
-                    : streakEnabledSetting
-                      ? 'cursor-pointer border-amber-400/50 bg-amber-500/10'
-                      : 'cursor-pointer'
-                }`}
-              >
-                <div>
-                  <div className="text-xs font-bold text-slate-900 dark:text-white">
-                    Hadiah Streak Benar ({streakTargetPreview}x)
-                  </div>
-                  <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
-                    Beri Buff/Debuff aktif setiap menjawab benar beruntun.
-                  </div>
-                </div>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-extrabold shrink-0 ${
-                    streakEnabledSetting
-                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-slate-200/70 text-slate-600 dark:bg-white/[0.06] dark:text-slate-400'
-                  }`}
-                >
-                  {streakEnabledSetting ? 'ON' : 'OFF'}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                role="switch"
-                aria-checked={milestoneDropsEnabledSetting}
-                disabled={!gamificationActive}
-                onClick={() => {
-                  playPopClickFx();
-                  const nextVal = !milestoneDropsEnabledSetting;
-                  onUpdateSettings({
-                    ...settings,
-                    milestoneDropsEnabled: nextVal,
-                  });
-                  onNotify(
-                    nextVal
-                      ? 'Drop Debuff otomatis di milestone soal diaktifkan.'
-                      : 'Drop Debuff otomatis di milestone soal dimatikan.'
-                  );
-                }}
-                className={`glass-tile p-3.5 rounded-2xl text-left flex items-center justify-between gap-3 transition-colors ${
-                  !gamificationActive
-                    ? 'cursor-not-allowed'
-                    : milestoneDropsEnabledSetting
-                      ? 'cursor-pointer border-sky-400/50 bg-sky-500/10'
-                      : 'cursor-pointer'
-                }`}
-              >
-                <div>
-                  <div className="text-xs font-bold text-slate-900 dark:text-white">
-                    Drop Debuff Milestone Soal
-                  </div>
-                  <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
-                    {freeModePausedDebuffs
-                      ? 'Dijeda saat Mode Bebas aktif (aktif kembali di Mode Live).'
-                      : hasEnabledDebuffs
-                        ? 'Beri Debuff acak di tengah kuis agar persaingan seru.'
-                        : 'Aktifkan minimal 1 item Debuff di bawah agar drop berjalan.'}
-                  </div>
-                </div>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-extrabold shrink-0 ${
-                    freeModePausedDebuffs
-                      ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
-                      : milestoneDropsEnabledSetting && hasEnabledDebuffs
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-mono-num font-extrabold shrink-0 ${
+                      streakEnabledSetting
                         ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                         : 'bg-slate-200/70 text-slate-600 dark:bg-white/[0.06] dark:text-slate-400'
+                    }`}
+                  >
+                    {streakEnabledSetting ? 'ON' : 'OFF'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={milestoneDropsEnabledSetting}
+                  disabled={!gamificationActive}
+                  onClick={() => {
+                    playPopClickFx();
+                    const nextVal = !milestoneDropsEnabledSetting;
+                    onUpdateSettings({
+                      ...settings,
+                      milestoneDropsEnabled: nextVal,
+                    });
+                    onNotify(
+                      nextVal
+                        ? 'Drop Debuff otomatis di milestone soal diaktifkan.'
+                        : 'Drop Debuff otomatis di milestone soal dimatikan.'
+                    );
+                  }}
+                  className={`glass-tile p-3 rounded-xl text-left flex items-center justify-between gap-2 transition-colors ${
+                    !gamificationActive
+                      ? 'cursor-not-allowed'
+                      : milestoneDropsEnabledSetting
+                        ? 'cursor-pointer border-sky-400/50 bg-sky-500/10'
+                        : 'cursor-pointer'
                   }`}
                 >
-                  {freeModePausedDebuffs
-                    ? 'JEDA'
-                    : milestoneDropsEnabledSetting
-                      ? 'ON'
-                      : 'OFF'}
-                </span>
-              </button>
-            </div>
+                  <div>
+                    <div className="text-xs font-bold text-slate-900 dark:text-white">
+                      Drop Debuff Milestone
+                    </div>
+                    <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                      {freeModePausedDebuffs
+                        ? 'Dijeda saat Mode Bebas aktif.'
+                        : hasEnabledDebuffs
+                          ? 'Drop acak di tengah kuis Live.'
+                          : 'Aktifkan min. 1 Debuff di bawah.'}
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-mono-num font-extrabold shrink-0 ${
+                      freeModePausedDebuffs
+                        ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                        : milestoneDropsEnabledSetting && hasEnabledDebuffs
+                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-slate-200/70 text-slate-600 dark:bg-white/[0.06] dark:text-slate-400'
+                    }`}
+                  >
+                    {freeModePausedDebuffs
+                      ? 'JEDA'
+                      : milestoneDropsEnabledSetting
+                        ? 'ON'
+                        : 'OFF'}
+                  </span>
+                </button>
+              </div>
 
-            {/* Preset Cepat Pilihan Item */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <span className="text-xs text-slate-600 dark:text-slate-400">
-                Klik item di bawah untuk menyalakan/mematikan satu per satu, atau
-                pilih cepat:
-              </span>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {[
-                  {
-                    id: 'all',
-                    label: 'Semua (6)',
-                    list: [...ALL_POWERUP_IDS] as PowerupId[],
-                    msg: 'Semua 6 item Buff & Debuff diaktifkan.',
-                  },
-                  {
-                    id: 'buffs',
-                    label: 'Buff Saja',
-                    list: ['DOUBLE_SCORE', 'FIFTY_FIFTY', 'SHIELD'] as PowerupId[],
-                    msg: 'Hanya item Buff (Skor 2x, 50:50, Perisai) yang diaktifkan.',
-                  },
-                  {
-                    id: 'double',
-                    label: 'Hanya Skor 2x',
-                    list: ['DOUBLE_SCORE'] as PowerupId[],
-                    msg: 'Hanya Buff Skor 2x yang dinyalakan.',
-                  },
-                  {
-                    id: 'none',
-                    label: 'Kosongkan',
-                    list: [] as PowerupId[],
-                    msg: 'Semua item Buff & Debuff dimatikan.',
-                  },
-                ].map((preset) => {
-                  const isExactMatch =
-                    configuredPowerups.length === preset.list.length &&
-                    preset.list.every((pid) => configuredPowerups.includes(pid));
+              {/* Preset Cepat */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs text-slate-600 dark:text-slate-400">
+                  Preset cepat item:
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[
+                    {
+                      id: 'all',
+                      label: 'Semua (6)',
+                      list: [...ALL_POWERUP_IDS] as PowerupId[],
+                      msg: 'Semua 6 item Buff & Debuff diaktifkan.',
+                    },
+                    {
+                      id: 'buffs',
+                      label: 'Buff Saja',
+                      list: ['DOUBLE_SCORE', 'FIFTY_FIFTY', 'SHIELD'] as PowerupId[],
+                      msg: 'Hanya item Buff (Skor 2x, 50:50, Perisai) yang diaktifkan.',
+                    },
+                    {
+                      id: 'double',
+                      label: 'Hanya Skor 2x',
+                      list: ['DOUBLE_SCORE'] as PowerupId[],
+                      msg: 'Hanya Buff Skor 2x yang dinyalakan.',
+                    },
+                    {
+                      id: 'none',
+                      label: 'Kosongkan',
+                      list: [] as PowerupId[],
+                      msg: 'Semua item Buff & Debuff dimatikan.',
+                    },
+                  ].map((preset) => {
+                    const isExactMatch =
+                      configuredPowerups.length === preset.list.length &&
+                      preset.list.every((pid) => configuredPowerups.includes(pid));
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        disabled={!gamificationActive}
+                        onClick={() => {
+                          playPopClickFx();
+                          onUpdateSettings({
+                            ...settings,
+                            enabledPowerups: preset.list,
+                          });
+                          onNotify(preset.msg);
+                        }}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors ${
+                          !gamificationActive
+                            ? 'cursor-not-allowed opacity-50 bg-slate-100/60 text-slate-400 border-slate-200 dark:bg-white/[0.03] dark:text-slate-400 dark:border-white/[0.06]'
+                            : isExactMatch
+                              ? 'cursor-pointer bg-amber-400 text-slate-950 border-amber-400 dark:border-amber-300'
+                              : 'cursor-pointer glass-tile text-slate-700 dark:text-slate-200'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Grid Toggle Setiap Item Buff / Debuff */}
+              <div
+                className={`grid grid-cols-1 sm:grid-cols-2 gap-2.5 transition-opacity ${
+                  gamificationActive ? 'opacity-100' : 'opacity-50'
+                }`}
+              >
+                {Object.values(POWERUP_CATALOG).map((item) => {
+                  const isItemOn = configuredPowerups.includes(item.id);
+                  const spec = getPowerupDisplaySpec(
+                    item.id,
+                    settings.gameplayMode
+                  );
                   return (
                     <button
-                      key={preset.id}
+                      key={item.id}
                       type="button"
+                      aria-pressed={isItemOn}
                       disabled={!gamificationActive}
                       onClick={() => {
                         playPopClickFx();
+                        const nextList = togglePowerupInList(
+                          configuredPowerups,
+                          item.id
+                        );
                         onUpdateSettings({
                           ...settings,
-                          enabledPowerups: preset.list,
+                          enabledPowerups: nextList,
                         });
-                        onNotify(preset.msg);
+                        const turnedOn = nextList.includes(item.id);
+                        onNotify(
+                          turnedOn
+                            ? `${spec.name} dinyalakan.`
+                            : `${spec.name} dimatikan.`
+                        );
                       }}
-                      className={`px-3 py-1 rounded-full text-[11px] font-bold border transition-colors ${
+                      className={`glass-tile rounded-xl p-3 text-left flex items-start justify-between gap-2 transition-all ${
                         !gamificationActive
-                          ? 'cursor-not-allowed opacity-50 bg-slate-100/60 text-slate-400 border-slate-200 dark:bg-white/[0.03] dark:text-slate-400 dark:border-white/[0.06]'
-                          : isExactMatch
-                            ? 'cursor-pointer bg-amber-400 text-slate-950 border-amber-400 dark:border-amber-300'
-                            : 'cursor-pointer glass-tile text-slate-700 dark:text-slate-200'
+                          ? 'cursor-not-allowed opacity-60'
+                          : isItemOn
+                            ? item.kind === 'buff'
+                              ? 'cursor-pointer border-emerald-400/60'
+                              : 'cursor-pointer border-rose-400/60'
+                            : 'cursor-pointer opacity-60 hover:opacity-90'
                       }`}
                     >
-                      {preset.label}
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <div className="w-7 h-7 rounded-full bg-slate-900/[0.05] dark:bg-white/[0.06] flex items-center justify-center shrink-0">
+                          {renderCatalogIcon(item.id)}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-x-1.5 text-xs font-bold text-slate-900 dark:text-white">
+                            <span>{spec.name}</span>
+                            <span
+                              className={`text-[10px] ${
+                                item.kind === 'buff'
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : 'text-rose-600 dark:text-rose-400'
+                              }`}
+                            >
+                              · {item.kind === 'buff' ? 'Buff' : 'Debuff'}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 leading-snug line-clamp-2">
+                            {spec.desc}
+                          </p>
+                        </div>
+                      </div>
+
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-mono-num font-extrabold shrink-0 ${
+                          freeModePausedDebuffs && item.kind === 'debuff'
+                            ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                            : isItemOn
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              : 'bg-slate-200/70 text-slate-600 dark:bg-white/[0.06] dark:text-slate-400'
+                        }`}
+                      >
+                        {freeModePausedDebuffs && item.kind === 'debuff'
+                          ? 'JEDA'
+                          : isItemOn
+                            ? 'ON'
+                            : 'OFF'}
+                      </span>
                     </button>
                   );
                 })}
               </div>
-            </div>
-
-            {/* Grid Toggle Setiap Item Buff / Debuff */}
-            <div
-              className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 transition-opacity ${
-                gamificationActive ? 'opacity-100' : 'opacity-50'
-              }`}
-            >
-              {Object.values(POWERUP_CATALOG).map((item) => {
-                const isItemOn = configuredPowerups.includes(item.id);
-                const spec = getPowerupDisplaySpec(
-                  item.id,
-                  settings.gameplayMode
-                );
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={isItemOn}
-                    disabled={!gamificationActive}
-                    onClick={() => {
-                      playPopClickFx();
-                      const nextList = togglePowerupInList(
-                        configuredPowerups,
-                        item.id
-                      );
-                      onUpdateSettings({
-                        ...settings,
-                        enabledPowerups: nextList,
-                      });
-                      const turnedOn = nextList.includes(item.id);
-                      onNotify(
-                        turnedOn
-                          ? `${spec.name} dinyalakan.`
-                          : `${spec.name} dimatikan.`
-                      );
-                    }}
-                    className={`glass-tile rounded-2xl p-4 text-left flex items-start justify-between gap-2.5 transition-all ${
-                      !gamificationActive
-                        ? 'cursor-not-allowed opacity-60'
-                        : isItemOn
-                          ? item.kind === 'buff'
-                            ? 'cursor-pointer border-emerald-400/60'
-                            : 'cursor-pointer border-rose-400/60'
-                          : 'cursor-pointer opacity-60 hover:opacity-90'
-                    }`}
-                  >
-                    <div className="flex items-start gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-full bg-slate-900/[0.05] dark:bg-white/[0.06] flex items-center justify-center shrink-0">
-                        {renderCatalogIcon(item.id)}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-bold text-slate-900 dark:text-white">
-                          <span>{spec.name}</span>
-                          <span className="text-slate-400 dark:text-slate-500" aria-hidden="true">
-                            ·
-                          </span>
-                          <span
-                            className={
-                              item.kind === 'buff'
-                                ? 'text-emerald-700 dark:text-emerald-400'
-                                : 'text-rose-600 dark:text-rose-400'
-                            }
-                          >
-                            {item.kind === 'buff'
-                              ? settings.gameplayMode === 'voyage'
-                                ? 'Buff Kapal'
-                                : 'Buff'
-                              : settings.gameplayMode === 'voyage'
-                                ? 'Debuff Bajak Laut'
-                                : 'Debuff'}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-snug">
-                          {spec.desc}
-                        </p>
-                      </div>
-                    </div>
-
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-mono-num font-extrabold shrink-0 ${
-                        freeModePausedDebuffs && item.kind === 'debuff'
-                          ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
-                          : isItemOn
-                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                            : 'bg-slate-200/70 text-slate-600 dark:bg-white/[0.06] dark:text-slate-400'
-                      }`}
-                    >
-                      {freeModePausedDebuffs && item.kind === 'debuff'
-                        ? 'JEDA (BEBAS)'
-                        : isItemOn
-                          ? 'ON'
-                          : 'OFF'}
-                    </span>
-                  </button>
-                );
-              })}
             </div>
           </div>
         </div>
@@ -2350,15 +2289,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* TAB 3: PENGATURAN & TAMPILAN */}
       {activeTab === 'settings' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Kolom Kiri: Pengaturan Waktu, Soal & Tampilan (Aliran terbuka berbasis pemisah halus) */}
-          <div className="lg:col-span-7 space-y-4">
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-white">
-                <SlidersHorizontal className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>Pengaturan Kuis, Timer &amp; Tampilan</span>
-              </div>
-              <div className="h-[2px] w-10 bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full" />
+          <div className="lg:col-span-7 space-y-2.5">
+            <div className="flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-white pb-1 border-b border-slate-200/70 dark:border-white/[0.08]">
+              <SlidersHorizontal className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span>Pengaturan Kuis, Timer &amp; Tampilan</span>
             </div>
 
             <div className="divide-y divide-slate-200/70 dark:divide-white/[0.08]">
@@ -2704,30 +2640,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* TAB 4: STATISTIK & PESERTA */}
       {activeTab === 'stats' && (
-        <div className="space-y-7">
-          {/* Open KPI Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/70 dark:divide-white/[0.08] py-4 border-y border-slate-200/70 dark:border-white/[0.08] font-mono-num">
-            <div className="py-2 sm:py-0 sm:pr-5">
+        <div className="space-y-5">
+          {/* SPOTLIGHT #1: Hero KPI Ringkasan Performa Kelas */}
+          <div className="glass-tile rounded-3xl p-4 sm:p-5 border border-emerald-400/25 dark:border-emerald-400/20 shadow-lg grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/70 dark:divide-white/[0.08] font-mono-num">
+            <div className="py-1.5 sm:py-0 sm:pr-5">
               <div className="text-xs text-slate-500 dark:text-slate-400 font-sans">Total Peserta</div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">
+              <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-0.5">
                 {stats.totalPlayers}
               </div>
             </div>
-            <div className="py-2 sm:py-0 sm:px-5">
+            <div className="py-1.5 sm:py-0 sm:px-5">
               <div className="text-xs text-slate-500 dark:text-slate-400 font-sans">Rata-rata Skor</div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">
+              <div className="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400 mt-0.5">
                 {stats.avgScore}
               </div>
             </div>
-            <div className="py-2 sm:py-0 sm:px-5">
+            <div className="py-1.5 sm:py-0 sm:px-5">
               <div className="text-xs text-slate-500 dark:text-slate-400 font-sans">Skor Tertinggi</div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">
+              <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">
                 {stats.maxScore}
               </div>
             </div>
-            <div className="py-2 sm:py-0 sm:pl-5">
+            <div className="py-1.5 sm:py-0 sm:pl-5">
               <div className="text-xs text-slate-500 dark:text-slate-400 font-sans">Rata-rata Benar</div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-sky-600 dark:text-sky-400 mt-1">
+              <div className="text-2xl sm:text-3xl font-extrabold text-sky-600 dark:text-sky-400 mt-0.5">
                 {stats.avgCorrectPct}%
               </div>
             </div>
@@ -2782,18 +2718,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           )}
 
           {/* Ketepatan Per Soal */}
-          <div className="space-y-3">
-            <div>
-              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
-                Statistik Ketepatan Per Soal
-              </h3>
-              <div className="h-[2px] w-8 bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full mt-1" />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-64 overflow-y-auto pr-1">
+          <div className="space-y-2">
+            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+              Statistik Ketepatan Per Soal
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-40 overflow-y-auto pr-1">
               {stats.questionStats.map((qs) => (
                 <div
                   key={qs.index}
-                  className="glass-tile rounded-2xl p-3.5"
+                  className="glass-tile rounded-2xl p-2.5"
                 >
                   <div className="flex justify-between text-xs font-semibold mb-1">
                     <span className="text-slate-700 dark:text-slate-300">
@@ -2803,7 +2736,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       {qs.accuracyPct}% ({qs.correctTimes}/{qs.answeredCount})
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 truncate mb-2">
+                  <p className="text-xs text-slate-600 dark:text-slate-400 truncate mb-1.5">
                     {qs.question}
                   </p>
                   <div className="w-full bg-slate-200/80 dark:bg-white/[0.08] h-1.5 rounded-full overflow-hidden">
@@ -2818,14 +2751,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           {/* Tabel Peserta */}
-          <div className="space-y-3">
+          <div className="space-y-2">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
-                  Data Peserta &amp; Kontrol Kunci Perangkat
-                </h3>
-                <div className="h-[2px] w-8 bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full mt-1" />
-              </div>
+              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                Data Peserta &amp; Kontrol Kunci Perangkat
+              </h3>
               <button
                 type="button"
                 onClick={() => setConfirmResetAll(true)}
@@ -2835,16 +2765,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </button>
             </div>
 
-            <div className="glass-tile rounded-2xl overflow-x-auto">
+            <div className="glass-tile rounded-2xl overflow-x-auto max-h-48 overflow-y-auto">
               <table className="w-full text-left text-xs sm:text-sm">
                 <thead className="text-slate-500 dark:text-slate-400 border-b border-slate-200/70 dark:border-white/[0.08] text-xs">
                   <tr>
-                    <th className="py-3 px-4">Rank</th>
-                    <th className="py-3 px-4">Nama Peserta</th>
-                    <th className="py-3 px-4 text-center">Benar</th>
-                    <th className="py-3 px-4 text-right">Skor</th>
-                    <th className="py-3 px-4">Waktu Selesai</th>
-                    <th className="py-3 px-4 text-center">Aksi</th>
+                    <th className="py-2.5 px-4">Rank</th>
+                    <th className="py-2.5 px-4">Nama Peserta</th>
+                    <th className="py-2.5 px-4 text-center">Benar</th>
+                    <th className="py-2.5 px-4 text-right">Skor</th>
+                    <th className="py-2.5 px-4">Waktu Selesai</th>
+                    <th className="py-2.5 px-4 text-center">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/60 dark:divide-white/[0.07]">
@@ -2852,7 +2782,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <tr>
                       <td
                         colSpan={6}
-                        className="py-8 text-center text-slate-600 dark:text-slate-400 text-xs"
+                        className="py-4 text-center text-slate-600 dark:text-slate-400 text-xs"
                       >
                         Belum ada data peserta.
                       </td>
@@ -3194,7 +3124,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     id="crud-category"
                     value={crudCategory}
                     onChange={(e) => setCrudCategory(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs font-semibold"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white dark:[&>option]:bg-[#0d1329] dark:[&>option]:text-white text-xs font-semibold"
                   >
                     {dynamicCategories.map((c) => (
                       <option key={c.key} value={c.key}>
@@ -3216,7 +3146,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     id="crud-type"
                     value={crudType}
                     onChange={(e) => setCrudType(e.target.value as QuestionType)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs font-semibold"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white dark:[&>option]:bg-[#0d1329] dark:[&>option]:text-white text-xs font-semibold"
                   >
                     <option value="MC">Multiple Choice</option>
                     <option value="TF">True or False</option>
@@ -3343,7 +3273,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     id="crud-mc-ans"
                     value={crudAnswerMc}
                     onChange={(e) => setCrudAnswerMc(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs font-bold"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white dark:[&>option]:bg-[#0d1329] dark:[&>option]:text-white text-xs font-bold"
                   >
                     <option value={0}>Opsi A</option>
                     <option value={1}>Opsi B</option>
@@ -3365,7 +3295,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     id="crud-tf-ans"
                     value={crudAnswerTf}
                     onChange={(e) => setCrudAnswerTf(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white text-xs font-bold"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0E1430] border border-slate-300 dark:border-[#253059] text-slate-900 dark:text-white dark:[&>option]:bg-[#0d1329] dark:[&>option]:text-white text-xs font-bold"
                   >
                     <option value={0}>Benar (True)</option>
                     <option value={1}>Salah (False)</option>
@@ -4215,10 +4145,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         initial={{ opacity: 0, y: 18, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-        className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-2xl pointer-events-none"
+        className="fixed bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1rem)] max-w-2xl pointer-events-none"
       >
         <div
-          className={`pointer-events-auto glass-tile rounded-2xl sm:rounded-full px-2.5 py-2 sm:px-3.5 sm:py-2 border border-slate-200/90 dark:border-white/15 backdrop-blur-2xl flex flex-wrap md:flex-nowrap items-center justify-between gap-2 transition-all duration-300 ease-out ${
+          className={`pointer-events-auto glass-tile rounded-full px-2 py-1.5 sm:px-3.5 sm:py-2 border border-slate-200/90 dark:border-white/15 backdrop-blur-2xl flex items-center justify-between gap-1.5 sm:gap-2 transition-all duration-300 ease-out ${
             isScrolled
               ? 'shadow-2xl bg-white/95 dark:bg-[#0B122B]/95 ring-1 ring-emerald-500/20 dark:ring-emerald-400/20'
               : 'shadow-lg bg-white/85 dark:bg-[#0B122B]/85'
@@ -4252,7 +4182,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </span>
           </div>
 
-          <div className="w-full md:w-auto flex flex-wrap sm:flex-nowrap items-center justify-center md:justify-end gap-2">
+          <div className="w-full md:w-auto flex flex-nowrap items-center justify-between sm:justify-end gap-1.5 sm:gap-2">
             <button
               type="button"
               data-testid="admin-quick-save-all-btn"
@@ -4260,10 +4190,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 playPopClickFx();
                 handleQuickSaveAll();
               }}
-              className="px-3.5 py-2 rounded-full bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              className="flex-1 sm:flex-none px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-[11px] sm:text-xs inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
             >
               <Save className="w-3.5 h-3.5 shrink-0" />
-              <span>Simpan Semua</span>
+              <span className="sm:hidden">Simpan</span>
+              <span className="hidden sm:inline">Simpan Semua</span>
             </button>
 
             <button
@@ -4273,10 +4204,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 playPopClickFx();
                 setConfirmResetAll(true);
               }}
-              className="px-3.5 py-2 rounded-full bg-rose-500/12 hover:bg-rose-500/22 border border-rose-400/40 text-rose-700 dark:text-rose-200 font-bold text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              className="flex-1 sm:flex-none px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-rose-500/12 hover:bg-rose-500/22 border border-rose-400/40 text-rose-700 dark:text-rose-200 font-bold text-[11px] sm:text-xs inline-flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-              <span>Reset Leaderboard</span>
+              <span className="sm:hidden">Reset</span>
+              <span className="hidden sm:inline">Reset Leaderboard</span>
             </button>
 
             <button
@@ -4291,20 +4223,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 playPopClickFx();
                 handleQuickStartQuiz();
               }}
-              className={`px-4 py-2 rounded-full font-extrabold text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+              className={`flex-1 sm:flex-none px-3 sm:px-4 py-1.5 sm:py-2 rounded-full font-extrabold text-[11px] sm:text-xs inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors ${
                 sessionMode === 'free' ||
                 sessionMode === 'live_started' ||
                 sessionMode === 'ended'
-                  ? 'bg-slate-200/80 text-slate-500 dark:bg-white/[0.06] dark:text-slate-500 cursor-not-allowed'
+                  ? 'bg-slate-200/80 text-slate-500 dark:bg-white/[0.06] dark:text-slate-400/80 cursor-not-allowed'
                   : 'arcade-btn bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-slate-950 cursor-pointer'
               }`}
             >
               <Play className="w-3.5 h-3.5 fill-current shrink-0" />
               <span>
                 {sessionMode === 'free' || sessionMode === 'live_started'
-                  ? 'Kuis Berjalan'
+                  ? 'Berjalan'
                   : sessionMode === 'ended'
-                    ? 'Sesi Selesai'
+                    ? 'Selesai'
                     : 'Mulai Kuis'}
               </span>
             </button>
@@ -4315,7 +4247,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* Compact Floating Speed-Dial Quick Actions */}
       <div
         data-testid="admin-quick-actions-fab-group"
-        className="fixed bottom-[8.5rem] right-3.5 sm:bottom-[5.25rem] sm:right-5 lg:bottom-4 lg:right-5 z-40 flex flex-col items-end pointer-events-none"
+        className="fixed bottom-[4.5rem] right-3 sm:bottom-[5.25rem] sm:right-5 lg:bottom-4 lg:right-5 z-40 flex flex-col items-end pointer-events-none"
       >
         <div
           ref={qaContainerRef}

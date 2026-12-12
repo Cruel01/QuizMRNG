@@ -57,17 +57,13 @@ export const ContextualRoomBar: React.FC<ContextualRoomBarProps> = ({
     <motion.div
       key="contextual-room-bar"
       data-testid="contextual-room-bar"
-      initial={{ opacity: 0, y: -6 }}
+      initial={{ opacity: 0, y: -4 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-      className="w-full flex items-center justify-between sm:justify-end gap-3 mb-4 sm:mb-2"
+      exit={{ opacity: 0, y: -4 }}
+      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+      className="w-full flex items-center justify-between sm:justify-end gap-2 mb-2 pb-2 border-b border-slate-200/50 dark:border-white/[0.06]"
     >
-      <div
-        className={`glass-tile ${
-          hasCustomTheme ? 'room-themed-tile' : ''
-        } w-full sm:w-auto rounded-full px-2 py-1.5 flex items-center justify-between sm:justify-end gap-2`}
-      >
+      <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-2.5 min-w-0">
         <button
           type="button"
           data-testid="nav-room-pill"
@@ -82,7 +78,7 @@ export const ContextualRoomBar: React.FC<ContextualRoomBarProps> = ({
               ? { borderColor: 'var(--room-tile-border)' }
               : undefined
           }
-          className="inline-flex items-center gap-1.5 py-1 px-2.5 rounded-full hover:bg-emerald-50/80 dark:hover:bg-white/[0.08] text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer whitespace-nowrap transition-colors min-w-0"
+          className="inline-flex items-center gap-1.5 py-1 px-2.5 rounded-full bg-slate-900/[0.03] dark:bg-white/[0.04] hover:bg-emerald-50/80 dark:hover:bg-white/[0.08] border border-slate-200/70 dark:border-white/[0.08] text-xs font-semibold text-slate-800 dark:text-slate-100 cursor-pointer whitespace-nowrap transition-colors min-w-0"
         >
           <DoorOpen
             className={`w-3.5 h-3.5 shrink-0 ${
@@ -90,11 +86,8 @@ export const ContextualRoomBar: React.FC<ContextualRoomBarProps> = ({
             }`}
             style={hasCustomTheme ? { color: 'var(--room-accent)' } : undefined}
           />
-          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-            Ruang
-          </span>
           <span
-            className={`font-mono-num ${
+            className={`font-mono-num font-extrabold ${
               hasCustomTheme ? '' : 'text-emerald-700 dark:text-emerald-300'
             }`}
             style={hasCustomTheme ? { color: 'var(--room-accent)' } : undefined}
@@ -120,10 +113,10 @@ export const ContextualRoomBar: React.FC<ContextualRoomBarProps> = ({
               ? `Kelola Kelas ${roomDisplay} (Akses Langsung)`
               : `Kelola Kelas ${roomDisplay}`
           }
-          className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-all shrink-0 ${
+          className={`px-3 py-1 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-all shrink-0 ${
             hasCustomTheme
               ? 'room-accent-btn'
-              : 'arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950'
+              : 'bg-amber-400 hover:bg-amber-300 text-slate-950'
           }`}
         >
           <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
@@ -201,7 +194,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   return (
     <header
       data-testid="top-nav-bar"
-      className="w-full bg-white/80 dark:bg-[#060919]/80 border-b border-slate-200/60 dark:border-white/[0.07] sticky top-0 z-30 backdrop-blur-xl transition-colors duration-200"
+      className="w-full bg-white/85 dark:bg-[#060919]/85 border-b border-slate-200/60 dark:border-white/[0.07] sticky top-0 z-30 backdrop-blur-xl transition-colors duration-200"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-8 flex flex-wrap items-center justify-between lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-x-6">
         {/* Zone 1: Brand Wordmark (Fixed Left) */}
@@ -212,7 +205,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             playPopClickFx();
             onNavigate('lobby');
           }}
-          className="order-1 lg:justify-self-start h-12 lg:h-16 inline-flex items-center gap-2.5 text-left shrink-0 cursor-pointer group"
+          className="order-1 lg:justify-self-start h-12 lg:h-13 inline-flex items-center gap-2 text-left shrink-0 cursor-pointer group"
         >
           <span className="w-7 h-7 rounded-full bg-gradient-to-br from-lime-400 via-emerald-500 to-teal-500 text-slate-950 flex items-center justify-center shrink-0 shadow-sm">
             <Zap className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -225,7 +218,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
         {/* Zone 2: Editorial Navigation (Mathematically Centered & Stationary on All Screens) */}
         <nav
           aria-label="Navigasi Utama"
-          className="order-3 lg:order-2 w-full lg:w-auto lg:justify-self-center border-t border-slate-200/50 dark:border-white/[0.06] lg:border-t-0 grid grid-cols-5 lg:flex lg:items-center lg:justify-center lg:gap-5 xl:gap-7 h-10 lg:h-16"
+          className="order-3 lg:order-2 w-full lg:w-auto lg:justify-self-center border-t border-slate-200/50 dark:border-white/[0.06] lg:border-t-0 grid grid-cols-5 lg:flex lg:items-center lg:justify-center lg:gap-6 xl:gap-7 h-10 lg:h-13"
         >
           {navItems.map((item) => {
             const isActive = activeScreen === item.id;
@@ -250,12 +243,6 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                {isActive && (
-                  <span
-                    aria-hidden="true"
-                    className="hidden lg:block absolute top-2.5 left-1 w-6 h-[2.5px] rounded-full bg-gradient-to-r from-emerald-400 to-teal-400"
-                  />
-                )}
                 {item.icon}
                 <span>
                   {item.mobilePrefixHide && (
@@ -271,14 +258,14 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                   )}
                 </span>
                 {typeof item.count === 'number' && item.count > 0 && (
-                  <span className="font-mono-num text-[10px] sm:text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                  <span className="font-mono-num text-[10px] sm:text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold opacity-85">
                     {item.count}
                   </span>
                 )}
                 {isActive && (
                   <span
                     aria-hidden="true"
-                    className="lg:hidden absolute bottom-0 left-2 right-2 h-[2px] rounded-full bg-gradient-to-r from-emerald-400 to-teal-400"
+                    className="absolute bottom-0 left-1 right-1 h-[2px] rounded-full bg-gradient-to-r from-emerald-400 to-teal-400"
                   />
                 )}
               </button>
@@ -287,7 +274,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
         </nav>
 
         {/* Zone 3: Theme, Sound & Account Trigger (Fixed Right) */}
-        <div className="order-2 lg:order-3 lg:justify-self-end h-12 lg:h-16 flex items-center gap-1 sm:gap-2 shrink-0">
+        <div className="order-2 lg:order-3 lg:justify-self-end h-12 lg:h-13 flex items-center gap-1 sm:gap-2 shrink-0">
           <button
             type="button"
             data-testid="theme-toggle-btn"

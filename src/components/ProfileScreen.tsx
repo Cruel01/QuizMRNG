@@ -116,6 +116,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [pendingDeleteEntry, setPendingDeleteEntry] =
     useState<UserQuizHistoryEntry | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [profileRightTab, setProfileRightTab] = useState<'badges' | 'history'>('badges');
 
   useEffect(() => {
     if (authUser) {
@@ -210,52 +211,73 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const badgesSection = (
     <div
       data-testid="profile-badges-gallery"
-      className="pt-8 border-t border-slate-200/70 dark:border-white/[0.08] space-y-6 transition-colors"
+      className={
+        authUser && !authUser.isAnonymous && authUser.emailVerified
+          ? 'space-y-3 transition-colors'
+          : 'pt-3.5 border-t border-slate-200/70 dark:border-white/[0.08] space-y-3 transition-colors'
+      }
     >
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-            <Trophy className="w-4 h-4" />
-            <span>Pencapaian Pemain</span>
-            <span className="h-[2px] w-10 bg-slate-900 dark:bg-emerald-400 inline-block" aria-hidden="true" />
-          </div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white font-display">
-            Lencana Prestasi Nusantara ({activeBadges.length}/
-            {Object.keys(BADGE_CATALOG).length})
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white font-display inline-flex items-center gap-2">
+            <Trophy className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0" />
+            <span>
+              Lencana Prestasi Nusantara ({activeBadges.length}/
+              {Object.keys(BADGE_CATALOG).length})
+            </span>
           </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-400">
-            Kumpulkan pencapaian dari berbagai mode kuis, kombo Fever, Boss Raid, dan Survival.
-          </p>
+          {(!authUser || authUser.isAnonymous || !authUser.emailVerified) && (
+            <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              Kumpulkan pencapaian dari berbagai mode kuis, kombo Fever, Boss Raid, dan Survival.
+            </p>
+          )}
         </div>
+        {authUser && !authUser.isAnonymous && authUser.emailVerified && (
+          <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono-num font-bold text-slate-600 dark:text-slate-300">
+            <span>Juara #1: <strong className="text-amber-600 dark:text-amber-300">{activeLifetimeStats.totalWins}</strong></span>
+            <span>·</span>
+            <span>Streak: <strong className="text-fuchsia-700 dark:text-fuchsia-300">{activeLifetimeStats.bestStreak}x</strong></span>
+            <span>·</span>
+            <span>Bos: <strong className="text-rose-600 dark:text-rose-300">{activeLifetimeStats.bossesDefeated}</strong></span>
+          </div>
+        )}
       </div>
 
-      {/* Statistik Karier (Open divide-x Strip) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/70 dark:divide-white/[0.08] border-y border-slate-200/70 dark:border-white/[0.08] py-3">
-        {careerStatTiles.map((tile, idx) => (
-          <motion.div
-            key={tile.label}
-            initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={
-              shouldReduceMotion
-                ? { duration: 0.01 }
-                : { duration: 0.36, delay: idx * 0.045, ease: SMOOTH_EASE }
-            }
-            whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-            className="px-3 py-2"
-          >
-            <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              {tile.label}
-            </div>
-            <div className={`font-mono-num text-xl font-extrabold mt-0.5 ${tile.tone}`}>
-              {tile.value}
-            </div>
-          </motion.div>
-        ))}
-      </div>
+      {/* Statistik Karier penuh hanya di Guest View (Authenticated sudah punya KPI Strip di atas) */}
+      {(!authUser || authUser.isAnonymous || !authUser.emailVerified) && (
+        <div className="grid grid-cols-3 sm:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/70 dark:divide-white/[0.08] border-y border-slate-200/70 dark:border-white/[0.08] py-1.5">
+          {careerStatTiles.map((tile, idx) => (
+            <motion.div
+              key={tile.label}
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={
+                shouldReduceMotion
+                  ? { duration: 0.01 }
+                  : { duration: 0.36, delay: idx * 0.045, ease: SMOOTH_EASE }
+              }
+              whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+              className="px-2.5 py-1"
+            >
+              <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+                {tile.label}
+              </div>
+              <div className={`font-mono-num text-base sm:text-lg font-extrabold mt-0.5 ${tile.tone}`}>
+                {tile.value}
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      )}
 
-      {/* 10 Badge Cards (Single-level glass-tile grid) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+      {/* 10 Badge Cards (Quiet Tier 2/3 Grid) */}
+      <div
+        className={`grid gap-2.5 lg:overflow-y-auto pr-1 ${
+          authUser && !authUser.isAnonymous && authUser.emailVerified
+            ? 'grid-cols-1 sm:grid-cols-2 lg:max-h-[24rem]'
+            : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 lg:max-h-[19rem]'
+        }`}
+      >
         {Object.values(BADGE_CATALOG).map((badge, idx) => {
           const unlocked = activeBadges.find((b) => b.id === badge.id);
           const isNewlyUnlocked = Boolean(
@@ -303,7 +325,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       }
               }
               whileHover={shouldReduceMotion ? undefined : { y: -2, scale: 1.015 }}
-              className={`glass-tile rounded-2xl p-4 flex items-start gap-3 transition-shadow ${tierBorder} ${
+              className={`rounded-2xl border border-slate-200/80 dark:border-white/[0.09] bg-slate-900/[0.02] dark:bg-white/[0.025] p-3 flex items-start gap-2.5 transition-shadow ${tierBorder} ${
                 isNewlyUnlocked
                   ? 'ring-2 ring-amber-400/75 dark:ring-amber-300/70 shadow-lg shadow-amber-500/10'
                   : ''
@@ -326,30 +348,30 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         delay: 0.14 + idx * 0.035,
                       }
                 }
-                className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
+                className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
                   unlocked
                     ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
                     : 'bg-slate-200/60 dark:bg-white/[0.06] text-slate-400 dark:text-slate-500'
                 }`}
               >
-                <Award className="w-5 h-5" />
+                <Award className="w-4 h-4" />
               </motion.div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-1.5">
                   <div className="text-xs font-extrabold text-slate-900 dark:text-white leading-tight truncate">
                     {badge.name}
                   </div>
                   {isNewlyUnlocked && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-amber-700 dark:text-amber-300 shrink-0">
+                    <span className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300 shrink-0">
                       <Sparkles className="w-3 h-3" />
                       Baru!
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-snug">
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 leading-snug line-clamp-2">
                   {badge.desc}
                 </p>
-                <div className="text-[10px] font-mono-num font-bold mt-1.5">
+                <div className="text-[10px] font-mono-num font-bold mt-1 truncate">
                   {unlocked ? (
                     <span className="text-emerald-700 dark:text-emerald-300">
                       Terbuka · {formatHistoryDate(unlocked.unlockedAt)}
@@ -383,27 +405,27 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         transition={{ duration: 0.2 }}
         aria-label="Profil Akun"
         data-testid="profile-guest-screen"
-        className="py-2 sm:py-4 space-y-8"
+        className="py-1 space-y-5"
       >
-        <div className="py-6 sm:py-8 text-center space-y-5">
-          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-lime-400/25 via-emerald-400/25 to-teal-500/25 text-emerald-700 dark:text-emerald-300 flex items-center justify-center mx-auto">
-            <UserRound className="w-7 h-7" />
-          </div>
-          <div className="space-y-2 max-w-lg mx-auto">
-            <div className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-              <span>Profil &amp; Progres</span>
-              <span className="h-[2px] w-10 bg-slate-900 dark:bg-emerald-400 inline-block" aria-hidden="true" />
+        {/* SPOTLIGHT #1: Guest Login Hero Card */}
+        <div className="glass-tile rounded-3xl p-5 sm:p-7 border border-emerald-400/25 dark:border-emerald-400/20 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-4 min-w-0">
+            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-lime-400/25 via-emerald-400/25 to-teal-500/25 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+              <UserRound className="w-7 h-7" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-display">
-              Profil Akun &amp; Riwayat Pribadi
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Masuk dengan Gmail untuk menyimpan identitas profil, mengelola kelas
-              buatanmu sendiri sebagai Admin, membangun Bank Soal Pribadi, dan
-              mengarsipkan seluruh sertifikat kuis.
-            </p>
+            <div className="space-y-1 min-w-0">
+              <div className="text-[11px] uppercase tracking-wider font-extrabold text-emerald-700 dark:text-emerald-300">
+                Akun &amp; Sinkronisasi Cloud
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-display">
+                Profil Akun &amp; Pencapaian
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-snug max-w-2xl">
+                Masuk dengan Gmail untuk sinkronisasi profil, mengelola kelas pribadi, dan mengarsipkan seluruh sertifikat kuis.
+              </p>
+            </div>
           </div>
-          <div className="pt-1 flex flex-wrap items-center justify-center gap-3">
+          <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
               data-testid="profile-guest-login-btn"
@@ -411,7 +433,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 playPopClickFx();
                 onOpenLogin();
               }}
-              className="arcade-btn bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-xs sm:text-sm px-6 py-3 rounded-full inline-flex items-center gap-2 cursor-pointer"
+              className="arcade-btn bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm px-6 min-h-[48px] rounded-full inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shadow-lg shadow-emerald-500/20"
             >
               <LogIn className="w-4 h-4" />
               <span>Masuk dengan Gmail</span>
@@ -419,6 +441,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           </div>
         </div>
 
+        {/* SPOTLIGHT #2: Skor Lokal Terakhir */}
         {localSavedRecord && localStats && (
           <motion.div
             data-testid="profile-local-score-card"
@@ -430,14 +453,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 : { duration: 0.4, ease: SMOOTH_EASE }
             }
             whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-            className="glass-tile rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            className="rounded-2xl bg-slate-900/[0.03] dark:bg-white/[0.035] border border-slate-200/75 dark:border-white/[0.08] p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           >
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                   Hasil Terakhir di Perangkat Ini
                 </h2>
-                <span className="font-mono-num text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+                <span className="font-mono-num text-xl sm:text-2xl font-extrabold text-emerald-700 dark:text-emerald-300">
                   {localSavedRecord.score} Poin
                 </span>
               </div>
@@ -470,7 +493,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   roomCode: localRoomCode,
                 });
               }}
-              className="arcade-btn bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-5 py-2.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+              className="arcade-btn bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-4 py-2.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Unduh Sertifikat PNG</span>
@@ -490,11 +513,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       transition={{ duration: 0.2 }}
       aria-label="Profil Akun Gmail"
       data-testid="profile-authenticated-screen"
-      className="py-2 sm:py-4 space-y-10"
+      className="py-1 space-y-5"
     >
-      {/* Ringkasan Identitas & Statistik Akun (Open Canvas) */}
-      <div className="space-y-7 transition-colors">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/70 dark:border-white/[0.08] pb-6">
+      {/* SPOTLIGHT #1: Identity Hero Card + 4-Metric KPI Strip */}
+      <div className="glass-tile rounded-3xl p-5 sm:p-6 border border-emerald-400/25 dark:border-emerald-400/20 shadow-xl space-y-4 transition-colors">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
             <div className="relative shrink-0">
               {authUser.photoURL ? (
@@ -502,10 +525,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   src={authUser.photoURL}
                   alt={authUser.displayName}
                   referrerPolicy="no-referrer"
-                  className="w-16 h-16 rounded-full object-cover ring-2 ring-emerald-400/70"
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover ring-2 ring-emerald-400/70"
                 />
               ) : (
-                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 font-extrabold text-2xl flex items-center justify-center">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 font-extrabold text-2xl sm:text-3xl flex items-center justify-center">
                   {(authUser.displayName || 'G').charAt(0).toUpperCase()}
                 </div>
               )}
@@ -514,7 +537,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </div>
             </div>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                 <span>
                   {authUser.isAdmin
                     ? 'Admin Utama & Penyelenggara'
@@ -523,7 +546,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 {authUser.institution && (
                   <>
                     <span className="text-slate-400 dark:text-slate-500">·</span>
-                    <span className="text-sky-700 dark:text-sky-300 truncate max-w-[200px]">
+                    <span className="text-sky-700 dark:text-sky-300 truncate max-w-[220px]">
                       {authUser.institution}
                     </span>
                   </>
@@ -532,7 +555,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white truncate font-display">
                 {authUser.displayName}
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate">
                 {authUser.email}
               </p>
             </div>
@@ -545,9 +568,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 playPopClickFx();
                 onNavigate('my_classes');
               }}
-              className="arcade-btn bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-xs px-4 py-2.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="arcade-btn bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-xs sm:text-sm px-5 min-h-[46px] rounded-full inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shadow-md shadow-emerald-500/20"
             >
-              <DoorOpen className="w-3.5 h-3.5" />
+              <DoorOpen className="w-4 h-4" />
               <span>Kelola Kelas ({ownedRooms.length})</span>
             </button>
             <button
@@ -556,7 +579,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 playPopClickFx();
                 onNavigate('question_banks');
               }}
-              className="text-slate-800 dark:text-slate-100 border border-slate-200/90 dark:border-white/[0.12] hover:border-emerald-400/60 font-bold text-xs px-4 py-2.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+              className="text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-white/[0.12] hover:border-emerald-400/60 font-bold text-xs px-4 py-2.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
             >
               <BookOpen className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
               <span>Bank Soal ({questionPacks.length})</span>
@@ -564,10 +587,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           </div>
         </div>
 
-        {/* 4 Metric Open Strip */}
+        {/* 4 Metric Open Strip (Spotlight Sub-Band) */}
         <div
           data-testid="profile-kpi-strip"
-          className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/70 dark:divide-white/[0.08] border-b border-slate-200/70 dark:border-white/[0.08] pb-5"
+          className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/70 dark:divide-white/[0.08] rounded-2xl bg-slate-900/[0.03] dark:bg-white/[0.035] border border-slate-200/70 dark:border-white/[0.07] px-3 py-2.5"
         >
           {[
             {
@@ -605,12 +628,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   : { duration: 0.38, delay: 0.05 + idx * 0.05, ease: SMOOTH_EASE }
               }
               whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-              className="px-3 py-2"
+              className="px-3 py-1"
             >
               <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 {kpi.label}
               </div>
-              <div className={`font-mono-num text-2xl font-extrabold mt-1 ${kpi.tone}`}>
+              <div className={`font-mono-num text-2xl sm:text-3xl font-extrabold mt-0.5 ${kpi.tone}`}>
                 {kpi.value}
                 {kpi.sub && (
                   <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 ml-1.5">
@@ -621,27 +644,26 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </motion.div>
           ))}
         </div>
+      </div>
 
-        {/* Form Pengaturan Profil (Open Futuristic Underline Inputs) */}
+      {/* 2-Column Desktop Split: Tier 3 Edit Identitas (Left, subdued) & Spotlight #2 Lencana/Riwayat (Right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <form
           onSubmit={handleSubmitProfile}
-          className="space-y-5"
+          className="lg:col-span-5 rounded-2xl bg-slate-900/[0.025] dark:bg-white/[0.025] border border-slate-200/70 dark:border-white/[0.07] p-4 sm:p-5 space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-2">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white inline-flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>Edit Identitas &amp; Lencana Bawaan</span>
             </h2>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              Otomatis dipakai pada Lobby &amp; Sertifikat PNG
-            </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label
                 htmlFor="profile-display-name"
-                className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-0.5"
               >
                 Nama Tampilan (Wajib)
               </label>
@@ -652,19 +674,19 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="Nama lengkap atau panggilan"
-                className="w-full px-1 py-2.5 bg-transparent border-b-2 border-slate-200 dark:border-white/[0.12] text-slate-900 dark:text-white text-sm font-semibold focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 transition-colors"
+                className="w-full px-1 py-1.5 bg-transparent border-b-2 border-slate-200 dark:border-white/[0.12] text-slate-900 dark:text-white text-sm font-semibold focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 transition-colors"
               />
             </div>
 
             <div>
               <label
                 htmlFor="profile-institution"
-                className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-0.5"
               >
-                Sekolah / Instansi / Komunitas
+                Sekolah / Instansi
               </label>
               <div className="relative">
-                <Building2 className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-1 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Building2 className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-1 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="profile-institution"
                   type="text"
@@ -672,7 +694,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   value={institution}
                   onChange={(e) => setInstitution(e.target.value)}
                   placeholder="Contoh: SMA Nusantara 1"
-                  className="w-full pl-7 pr-1 py-2.5 bg-transparent border-b-2 border-slate-200 dark:border-white/[0.12] text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 transition-colors"
+                  className="w-full pl-6 pr-1 py-1.5 bg-transparent border-b-2 border-slate-200 dark:border-white/[0.12] text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 transition-colors"
                 />
               </div>
             </div>
@@ -681,7 +703,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           <div>
             <label
               htmlFor="profile-bio"
-              className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+              className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-0.5"
             >
               Bio Singkat / Catatan
             </label>
@@ -692,12 +714,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               placeholder="Contoh: Guru Informatika · Suka tantangan Berlayar Harta Karun"
-              className="w-full px-1 py-2.5 bg-transparent border-b-2 border-slate-200 dark:border-white/[0.12] text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 transition-colors"
+              className="w-full px-1 py-1.5 bg-transparent border-b-2 border-slate-200 dark:border-white/[0.12] text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 transition-colors"
             />
           </div>
 
           <div>
-            <div className="flex items-center justify-between gap-2 mb-2.5">
+            <div className="flex items-center justify-between gap-2 mb-1.5">
               <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Lencana &amp; Warna Layar Bawaan
               </span>
@@ -706,7 +728,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   AVATAR_PRESETS[0].label}
               </span>
             </div>
-            <div className="grid grid-cols-6 gap-2.5">
+            <div className="grid grid-cols-6 gap-2">
               {AVATAR_PRESETS.map((preset) => {
                 const active = selectedAvatar === preset.id;
                 return (
@@ -719,10 +741,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       playPopClickFx();
                       setSelectedAvatar(preset.id);
                     }}
-                    className={`rounded-2xl py-2.5 px-1 flex flex-col items-center justify-center cursor-pointer transition ${
+                    className={`rounded-2xl py-2 px-1 flex flex-col items-center justify-center cursor-pointer transition ${
                       active
                         ? `${preset.badgeBg} ring-2 ring-emerald-400/80`
-                        : 'glass-tile opacity-85 hover:opacity-100'
+                        : 'border border-slate-200/70 dark:border-white/[0.08] opacity-85 hover:opacity-100'
                     }`}
                   >
                     <PlayerAvatarBadge avatarId={preset.id} size="sm" />
@@ -737,102 +759,143 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               type="submit"
               disabled={saving}
               data-testid="save-profile-btn"
-              className="arcade-btn bg-amber-400 hover:bg-amber-300 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-slate-950 font-extrabold text-xs sm:text-sm px-6 py-2.5 rounded-full inline-flex items-center gap-2 cursor-pointer"
+              className="border border-amber-400/70 bg-amber-400/90 hover:bg-amber-300 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-slate-950 font-extrabold text-xs px-4 py-2 rounded-full inline-flex items-center gap-2 cursor-pointer transition-colors"
             >
               {saving ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   <span>Menyimpan...</span>
                 </>
               ) : (
                 <>
-                  <CheckCircle2 className="w-4 h-4" />
+                  <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Simpan Profil</span>
                 </>
               )}
             </button>
           </div>
         </form>
-      </div>
 
-      {badgesSection}
-
-      {/* Riwayat Kuis & Sertifikat Pribadi */}
-      <div className="pt-8 border-t border-slate-200/70 dark:border-white/[0.08] space-y-5 transition-colors">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-              <Award className="w-4 h-4" />
-              <span>Arsip Nilai</span>
-              <span className="h-[2px] w-10 bg-slate-900 dark:bg-emerald-400 inline-block" aria-hidden="true" />
-            </div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white font-display">
-              Riwayat Kuis &amp; Sertifikat ({quizHistory.length})
-            </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
-              Setiap kuis yang kamu selesaikan saat masuk Gmail otomatis tersimpan di sini.
-            </p>
+        <div className="lg:col-span-7 space-y-3">
+          <div
+            role="tablist"
+            aria-label="Lencana dan Riwayat Kuis"
+            className="flex items-center gap-6 border-b border-slate-200/70 dark:border-white/[0.08]"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={profileRightTab === 'badges'}
+              onClick={() => {
+                playPopClickFx();
+                setProfileRightTab('badges');
+              }}
+              className={`relative pb-2 text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                profileRightTab === 'badges'
+                  ? 'text-slate-950 dark:text-white'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Lencana Prestasi ({activeBadges.length}/{Object.keys(BADGE_CATALOG).length})
+              {profileRightTab === 'badges' && (
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-0 left-0 right-0 h-[2.5px] rounded-full bg-gradient-to-r from-lime-400 via-emerald-400 to-teal-400"
+                />
+              )}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={profileRightTab === 'history'}
+              onClick={() => {
+                playPopClickFx();
+                setProfileRightTab('history');
+              }}
+              className={`relative pb-2 text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                profileRightTab === 'history'
+                  ? 'text-slate-950 dark:text-white'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Riwayat Kuis ({quizHistory.length})
+              {profileRightTab === 'history' && (
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-0 left-0 right-0 h-[2.5px] rounded-full bg-gradient-to-r from-lime-400 via-emerald-400 to-teal-400"
+                />
+              )}
+            </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="relative flex-1 sm:w-52">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-1 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                aria-label="Cari riwayat kuis"
-                value={historyQuery}
-                onChange={(e) => setHistoryQuery(e.target.value)}
-                placeholder="Cari kode kelas..."
-                className="w-full pl-6 pr-2 py-2 bg-transparent border-b-2 border-slate-200 dark:border-white/[0.12] text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400"
-              />
-            </div>
+          {profileRightTab === 'badges' ? (
+            badgesSection
+          ) : (
+            <div className="space-y-3 transition-colors">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white font-display">
+                  Riwayat Kuis &amp; Sertifikat ({quizHistory.length})
+                </h2>
 
-            <div className="inline-flex flex-wrap items-center gap-4 border-b border-slate-200/70 dark:border-white/[0.08]">
-              {(['all', 'classic', 'voyage', 'survival', 'boss_raid'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => {
-                    playPopClickFx();
-                    setModeFilter(m);
-                  }}
-                  className={`pb-2 text-[11px] font-bold cursor-pointer border-b-2 transition-colors ${
-                    modeFilter === m
-                      ? 'border-emerald-500 dark:border-emerald-400 text-slate-900 dark:text-white'
-                      : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {m === 'all'
-                    ? 'Semua'
-                    : m === 'classic'
-                      ? 'Klasik'
-                      : m === 'voyage'
-                        ? 'Berlayar'
-                        : m === 'survival'
-                          ? 'Survival'
-                          : 'Boss Raid'}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="relative flex-1 sm:w-44">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-1 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      aria-label="Cari riwayat kuis"
+                      value={historyQuery}
+                      onChange={(e) => setHistoryQuery(e.target.value)}
+                      placeholder="Cari kode kelas..."
+                      className="w-full pl-6 pr-2 py-1.5 bg-transparent border-b-2 border-slate-200 dark:border-white/[0.12] text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400"
+                    />
+                  </div>
 
-        {filteredHistory.length === 0 ? (
-          <div className="py-10 text-center space-y-2">
-            <Trophy className="w-8 h-8 text-amber-500/70 dark:text-amber-400/70 mx-auto" />
-            <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-              {quizHistory.length === 0
-                ? 'Belum Ada Riwayat Kuis Tersimpan'
-                : 'Tidak Ada Riwayat yang Cocok'}
-            </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto">
-              {quizHistory.length === 0
-                ? 'Selesaikan kuis di ruang mana pun untuk mencatat skor, statistik kecepatan, dan mengunduh sertifikat PNG kapan saja.'
-                : 'Coba ubah filter atau kata kunci pencarian.'}
-            </p>
-          </div>
-        ) : (
-          <div className="divide-y divide-slate-200/70 dark:divide-white/[0.08] border-y border-slate-200/70 dark:border-white/[0.08]">
+                  <div className="inline-flex flex-wrap items-center gap-3 border-b border-slate-200/70 dark:border-white/[0.08]">
+                    {(['all', 'classic', 'voyage', 'survival', 'boss_raid'] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => {
+                          playPopClickFx();
+                          setModeFilter(m);
+                        }}
+                        className={`pb-1.5 text-[11px] font-bold cursor-pointer border-b-2 transition-colors ${
+                          modeFilter === m
+                            ? 'border-emerald-500 dark:border-emerald-400 text-slate-900 dark:text-white'
+                            : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        }`}
+                      >
+                        {m === 'all'
+                          ? 'Semua'
+                          : m === 'classic'
+                            ? 'Klasik'
+                            : m === 'voyage'
+                              ? 'Berlayar'
+                              : m === 'survival'
+                                ? 'Survival'
+                                : 'Boss Raid'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {filteredHistory.length === 0 ? (
+                <div className="py-8 text-center space-y-2">
+                  <Trophy className="w-7 h-7 text-amber-500/70 dark:text-amber-400/70 mx-auto" />
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    {quizHistory.length === 0
+                      ? 'Belum Ada Riwayat Kuis Tersimpan'
+                      : 'Tidak Ada Riwayat yang Cocok'}
+                  </h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto">
+                    {quizHistory.length === 0
+                      ? 'Selesaikan kuis di ruang mana pun untuk mencatat skor, statistik kecepatan, dan mengunduh sertifikat PNG kapan saja.'
+                      : 'Coba ubah filter atau kata kunci pencarian.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-200/70 dark:divide-white/[0.08] border-y border-slate-200/70 dark:border-white/[0.08] max-h-[22rem] overflow-y-auto pr-1">
             <AnimatePresence mode="popLayout" initial={false}>
               {filteredHistory.map((entry, idx) => (
                 <motion.article
@@ -967,6 +1030,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </AnimatePresence>
           </div>
         )}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Modal Detail Jawaban Kuis */}

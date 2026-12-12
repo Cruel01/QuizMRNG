@@ -3,6 +3,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
@@ -24,6 +25,7 @@
   }
 
   .dark {
+    color-scheme: dark;
     --bg-canvas: #060919;
     --bg-surface: rgba(16, 23, 52, 0.65);
     --bg-inset: rgba(255, 255, 255, 0.035);
@@ -50,6 +52,24 @@
     color: var(--text-ink);
     transition: background-color 0.22s ease, color 0.22s ease;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  select {
+    color-scheme: light;
+  }
+
+  .dark select {
+    color-scheme: dark;
+  }
+
+  select option {
+    background-color: #ffffff;
+    color: #0f172a;
+  }
+
+  .dark select option {
+    background-color: #0d1329;
+    color: #f8fafc;
   }
 
   h1,

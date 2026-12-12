@@ -94,10 +94,10 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
       aria-label={isFreeWaiting ? 'Ruang Tunggu Mode Bebas' : 'Ruang Tunggu Live'}
-      className="relative w-full py-2 sm:py-4 text-center"
+      className="relative w-full py-1 sm:py-2"
     >
       {/* Top Open Context Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 dark:border-white/[0.08] pb-4 mb-8 text-left">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200/70 dark:border-white/[0.08] pb-3 mb-5">
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300 font-mono-num">
           <span
             className={`inline-flex items-center gap-1.5 font-bold ${
@@ -121,7 +121,7 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
           </span>
           <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-sky-300 font-bold">
             <DoorOpen className="w-3.5 h-3.5" />{' '}
-            {roomCode ? `#${roomCode}` : 'Umum'}
+            {roomCode ? `#${roomCode}` : '#UMUM'}
           </span>
           <span
             className="text-slate-400 dark:text-slate-600 hidden sm:inline"
@@ -152,7 +152,7 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
                 playPopClickFx();
                 onOpenLiveLeaderboard();
               }}
-              className="px-3.5 py-1.5 rounded-full hover:bg-amber-50 dark:hover:bg-white/[0.08] text-xs font-bold text-amber-700 dark:text-amber-300 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="px-3 py-1 rounded-full hover:bg-amber-50 dark:hover:bg-white/[0.08] text-xs font-bold text-amber-700 dark:text-amber-300 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <Trophy className="w-3.5 h-3.5" /> Klasemen
             </button>
@@ -167,7 +167,7 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
               }}
               aria-label={isDark ? 'Aktifkan Mode Terang' : 'Aktifkan Mode Gelap'}
               title={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
-              className="p-2 rounded-full hover:bg-emerald-50 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
+              className="p-1.5 rounded-full hover:bg-emerald-50 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
             >
               {isDark ? (
                 <Sun className="w-4 h-4 text-amber-300" />
@@ -181,7 +181,7 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
             onClick={onToggleMute}
             aria-label={isMuted ? 'Aktifkan suara efek' : 'Bisukan suara efek'}
             title={isMuted ? 'Aktifkan suara efek' : 'Bisukan suara efek'}
-            className="p-2 rounded-full hover:bg-emerald-50 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
+            className="p-1.5 rounded-full hover:bg-emerald-50 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
           >
             {isMuted ? (
               <VolumeX className="w-4 h-4 text-rose-500 dark:text-rose-400" />
@@ -192,157 +192,94 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
         </div>
       </div>
 
-      {/* Organic Halo Radar & Editorial Title */}
-      <div
-        className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-5 ${
-          isFreeWaiting
-            ? 'bg-gradient-to-br from-lime-200 via-emerald-200 to-teal-200 dark:from-emerald-500/20 dark:to-teal-500/15 text-emerald-700 dark:text-emerald-300'
-            : 'bg-gradient-to-br from-amber-100 via-orange-100 to-yellow-100 dark:from-amber-400/20 dark:to-orange-500/15 text-amber-600 dark:text-amber-300'
-        }`}
-      >
-        {isFreeWaiting ? (
-          <Compass className="w-8 h-8" />
-        ) : (
-          <LiveRadarIcon className="w-9 h-9" />
-        )}
-      </div>
-
-      <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-2.5">
-        {isUnconfigured
-          ? 'Menunggu Admin Memilih Mode'
-          : isFreeWaiting
-            ? 'Mode Bebas Siap · Menunggu Start'
-            : 'Menunggu Admin Memulai Sesi Live'}
-      </h2>
-      <p className="text-slate-600 dark:text-slate-400 text-xs sm:text-sm max-w-lg mx-auto mb-8 leading-relaxed">
-        {isUnconfigured ? (
-          'Admin sedang meninjau ulang mode pelaksanaan. Tampilan ini akan otomatis menyesuaikan secara real-time.'
-        ) : isFreeWaiting ? (
-          <>
-            Admin memilih{' '}
-            <strong className="text-emerald-700 dark:text-emerald-300">
-              Mode Bebas
-            </strong>
-            . Kuis akan langsung terbuka otomatis segera setelah Admin menekan
-            tombol{' '}
-            <strong className="text-emerald-700 dark:text-emerald-300">
-              Mulai Mode Bebas
-            </strong>
-            .
-          </>
-        ) : (
-          <>
-            Tetap buka halaman ini. Layar pertanyaan akan terbuka secara serentak
-            untuk seluruh peserta segera setelah Admin menekan tombol{' '}
-            <strong className="text-amber-700 dark:text-amber-300">
-              Mulai Live Sekarang
-            </strong>
-            .
-          </>
-        )}
-      </p>
-
-      {/* Open Stacked Sections (Zero Nested Boxes) */}
-      <div className="max-w-xl mx-auto text-left divide-y divide-slate-200/70 dark:divide-white/[0.08] border-t border-b border-slate-200/70 dark:border-white/[0.08]">
-        {/* Identitas Peserta Aktif */}
-        <div className="py-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-3 min-w-0">
-            <PlayerAvatarBadge
-              avatarId={avatarId}
-              gameplayMode={gameplayMode}
-              size="md"
-            />
-            <div className="min-w-0">
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                Identitas Kamu
-              </div>
-              <div className="font-bold text-sm text-slate-900 dark:text-white truncate">
-                {playerName}
-                {isVoyage && (
-                  <span className="ml-2 text-sky-700 dark:text-sky-300 font-semibold text-xs">
-                    {teamName ? `· Tim ${teamName}` : '· Solo'}
-                  </span>
-                )}
-              </div>
-            </div>
+      {/* SPOTLIGHT #1 (Largest — Top Center Hero Status & Counter) */}
+      <div className="glass-tile rounded-3xl p-5 sm:p-6 mb-5 border-emerald-500/20 dark:border-white/[0.12] flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4 min-w-0">
+          <div
+            className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center shrink-0 ${
+              isFreeWaiting
+                ? 'bg-gradient-to-br from-lime-200 via-emerald-200 to-teal-200 dark:from-emerald-500/20 dark:to-teal-500/15 text-emerald-700 dark:text-emerald-300'
+                : 'bg-gradient-to-br from-amber-100 via-orange-100 to-yellow-100 dark:from-amber-400/20 dark:to-orange-500/15 text-amber-600 dark:text-amber-300'
+            }`}
+          >
+            {isFreeWaiting ? (
+              <Compass className="w-7 h-7" />
+            ) : (
+              <LiveRadarIcon className="w-7 h-7" />
+            )}
           </div>
-          <span className="font-mono-num text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-            {isFreeWaiting ? 'Standby Mode Bebas' : 'Siap Mulai Serentak'}
-          </span>
+          <div className="min-w-0">
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              {isUnconfigured
+                ? 'Menunggu Admin'
+                : isFreeWaiting
+                  ? 'Mode Bebas Siap'
+                  : 'Menunggu Sesi Live'}
+            </h2>
+            <p className="text-slate-600 dark:text-slate-300 text-xs sm:text-sm mt-1 leading-snug">
+              {isUnconfigured
+                ? 'Admin sedang menyiapkan mode kuis.'
+                : isFreeWaiting
+                  ? 'Kuis terbuka otomatis saat Admin menekan Mulai.'
+                  : 'Layar soal akan dimulai serentak untuk semua peserta.'}
+            </p>
+          </div>
         </div>
 
-        {/* Reaksi Cepat di Ruang Tunggu */}
-        {onSendReaction && (
-          <div className="py-4 flex flex-wrap items-center justify-between gap-2.5">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Sapa peserta lain:
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {reactionChoices.map((label) => {
-                const active = myFreshReaction === label;
-                return (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => {
-                      playPopClickFx();
-                      onSendReaction(label);
-                    }}
-                    className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
-                      active
-                        ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950'
-                        : 'bg-slate-900/[0.04] dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-white/[0.12] hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
+        <div className="flex items-center gap-4 shrink-0 border-t md:border-t-0 md:border-l border-slate-200/70 dark:border-white/[0.08] pt-3 md:pt-0 md:pl-5">
+          <div className="text-left md:text-right">
+            <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              Peserta Bergabung
+            </div>
+            <div className="font-mono-num text-2xl sm:text-3xl font-extrabold text-emerald-700 dark:text-emerald-300 leading-tight">
+              {waitingPlayers.length}
             </div>
           </div>
-        )}
+          {effectiveDuration > 0 && (
+            <div
+              data-testid="waiting-timer-banner"
+              className="pl-4 border-l border-slate-200/70 dark:border-white/[0.08] text-left md:text-right"
+            >
+              <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                Durasi
+              </div>
+              <div className="font-mono-num text-lg sm:text-xl font-extrabold text-amber-600 dark:text-amber-300 inline-flex items-center gap-1">
+                <Clock className="w-4 h-4 shrink-0" />
+                <span>{effectiveDuration}m</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
 
-        {effectiveDuration > 0 && (
-          <div
-            data-testid="waiting-timer-banner"
-            className="py-3.5 flex items-center justify-center gap-2 text-xs font-bold text-amber-700 dark:text-amber-300 font-mono-num"
-          >
-            <Clock className="w-3.5 h-3.5 shrink-0" />
-            <span>
-              Durasi Kuis: {effectiveDuration} Menit · Dihitung sejak Admin
-              menekan Mulai
-            </span>
-          </div>
-        )}
-
-        {/* Daftar Peserta Standby */}
-        <div className="py-5">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-400 mb-3.5">
+      {/* SPOTLIGHT #2 (Medium) & #3 (Smallest): Roster Utama vs Identitas & Reaksi */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* SPOTLIGHT #2 (Medium — Live Standby Roster) */}
+        <div className="lg:col-span-8 glass-tile rounded-2xl p-4 sm:p-5 space-y-3 order-1">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-200 pb-2 border-b border-slate-200/70 dark:border-white/[0.08]">
             <span className="inline-flex items-center gap-1.5">
               <SpinningHourglassIcon className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
-              <span>
-                <Users className="w-3.5 h-3.5 inline mr-1 text-slate-500 dark:text-slate-400" />
-                Peserta Standby di Ruang Tunggu
-              </span>
+              <Users className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+              <span>Peserta di Ruang Tunggu</span>
             </span>
-            <span className="font-mono-num text-emerald-700 dark:text-emerald-400 font-bold">
-              {waitingPlayers.length} Bergabung
+            <span className="font-mono-num text-emerald-700 dark:text-emerald-400">
+              {waitingPlayers.length} Online
             </span>
           </div>
 
           {waitingPlayers.length === 0 ? (
-            <p className="text-xs text-slate-500 text-center py-4">
-              Menghubungkan ke daftar ruang tunggu...
+            <p className="text-xs text-slate-500 text-center py-8">
+              Menunggu peserta bergabung ke ruang tunggu...
             </p>
           ) : (
-            <div className="flex flex-wrap gap-2 max-h-52 overflow-y-auto">
+            <div className="flex flex-wrap gap-2 max-h-60 overflow-y-auto pr-1">
               {waitingPlayers.map((p) => {
                 const isMe = p.deviceId === deviceId;
                 const freshReaction = isFreshWaitingReaction(p) ? p.reaction : null;
                 return (
                   <motion.span
                     key={p.deviceId}
-                    initial={{ opacity: 0, scale: 0.9 }}
+                    initial={{ opacity: 0, scale: 0.92 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ duration: 0.16 }}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold ${
@@ -378,19 +315,80 @@ export const WaitingRoomScreen: React.FC<WaitingRoomScreenProps> = ({
             </div>
           )}
         </div>
-      </div>
 
-      <button
-        type="button"
-        onClick={() => {
-          playPopClickFx();
-          onLeave();
-        }}
-        className="mt-6 inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white py-2 px-4 cursor-pointer transition-colors"
-      >
-        <LogOut className="w-3.5 h-3.5" />
-        <span>Ganti Nama / Keluar Ruang Tunggu</span>
-      </button>
+        {/* SPOTLIGHT #3 (Smallest — Compact Identity, Reactions & Leave) */}
+        <div className="lg:col-span-4 space-y-3 order-2">
+          <div className="divide-y divide-slate-200/70 dark:divide-white/[0.08] border-y border-slate-200/70 dark:border-white/[0.08]">
+            <div className="py-2.5 flex items-center justify-between gap-2.5 text-xs">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <PlayerAvatarBadge
+                  avatarId={avatarId}
+                  gameplayMode={gameplayMode}
+                  size="sm"
+                />
+                <div className="min-w-0">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Identitasmu
+                  </div>
+                  <div className="font-bold text-sm text-slate-900 dark:text-white truncate">
+                    {playerName}
+                    {isVoyage && (
+                      <span className="ml-1.5 text-sky-700 dark:text-sky-300 font-semibold text-xs">
+                        {teamName ? `· ${teamName}` : '· Solo'}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <span className="font-mono-num text-[11px] font-bold text-emerald-700 dark:text-emerald-400 shrink-0">
+                {isFreeWaiting ? 'Standby' : 'Siap'}
+              </span>
+            </div>
+
+            {onSendReaction && (
+              <div className="py-2.5 space-y-2">
+                <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                  Sapa peserta lain:
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {reactionChoices.map((label) => {
+                    const active = myFreshReaction === label;
+                    return (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() => {
+                          playPopClickFx();
+                          onSendReaction(label);
+                        }}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer whitespace-nowrap ${
+                          active
+                            ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950'
+                            : 'bg-slate-900/[0.04] dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-white/[0.12] hover:text-slate-900 dark:hover:text-white'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              playPopClickFx();
+              onLeave();
+            }}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white py-1 cursor-pointer transition-colors"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Ganti Nama / Keluar Ruang Tunggu</span>
+          </button>
+        </div>
+      </div>
     </motion.section>
   );
 };

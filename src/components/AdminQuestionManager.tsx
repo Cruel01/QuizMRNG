@@ -184,141 +184,133 @@ export const AdminQuestionManager: React.FC<AdminQuestionManagerProps> = ({
   };
 
   return (
-    <div data-testid="admin-question-manager" className="space-y-6 pb-20">
-      {/* Hero Header & Focal CTA Area */}
-      <div className="glass-tile rounded-3xl p-5 sm:p-6 border border-amber-400/25 dark:border-amber-400/20 relative overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-16 -right-12 w-56 h-56 rounded-full bg-amber-400/15 dark:bg-amber-400/10 blur-3xl"
-        />
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div className="flex items-start gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 flex items-center justify-center shrink-0 shadow-md">
-              <BookOpen className="w-6 h-6" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                  Studio Kelola Bank Soal
-                </h3>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-extrabold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/30">
-                  {questions.length} Soal Aktif
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed max-w-2xl">
-                Pilih pertanyaan di daftar kiri untuk memeriksa pratinjau, kunci jawaban, serta pembahasan secara instan di panel kanan sebelum memulai kuis.
-              </p>
-            </div>
+    <div data-testid="admin-question-manager" className="space-y-3.5 pb-16">
+      {/* Compact Header & Tiered Actions (+ Tambah Soal as Primary CTA) */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-200/70 dark:border-white/[0.08]">
+        <div className="flex items-start gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 flex items-center justify-center shrink-0 shadow-sm">
+            <BookOpen className="w-5 h-5" />
           </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              data-testid="admin-add-question-primary-btn"
-              onClick={() => {
-                playPopClickFx();
-                onOpenCreateModal();
-              }}
-              className="arcade-btn bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 px-5 rounded-full inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shadow-md"
-            >
-              <Plus className="w-4 h-4 stroke-[2.75]" /> Tambah Soal Baru
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                playPopClickFx();
-                onOpenImportModal();
-              }}
-              className="bg-emerald-500/90 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs py-2.5 px-4 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs transition-colors"
-            >
-              <Upload className="w-3.5 h-3.5" /> Impor CSV / Excel
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                playPopClickFx();
-                onExportQuestionsCsv();
-              }}
-              className="bg-white/85 hover:bg-white dark:bg-white/[0.06] dark:hover:bg-white/[0.12] text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-white/[0.12] font-bold text-xs py-2.5 px-4 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
-            >
-              <Download className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" /> Ekspor CSV
-            </button>
-
-            <button
-              type="button"
-              data-testid="add-bonus-interactive-btn"
-              onClick={handleAddBonusQuestions}
-              className="bg-fuchsia-50/90 hover:bg-fuchsia-100 dark:bg-fuchsia-500/12 dark:hover:bg-fuchsia-500/20 text-fuchsia-700 dark:text-fuchsia-300 border border-fuchsia-300/80 dark:border-fuchsia-400/35 font-bold text-xs py-2.5 px-4 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
-            >
-              <Sparkles className="w-3.5 h-3.5" /> +4 Soal Interaktif
-            </button>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                Studio Kelola Bank Soal
+              </h3>
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono-num font-extrabold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/30">
+                {questions.length} Soal Aktif
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 max-w-2xl">
+              Pilih soal di daftar kiri untuk memeriksa kunci jawaban &amp; pembahasan di panel pratinjau kanan.
+            </p>
           </div>
         </div>
 
-        {/* Ringkasan KPI Bank Soal */}
-        <div
-          data-testid="admin-question-kpi-strip"
-          className="relative z-10 grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5 pt-5 border-t border-slate-200/70 dark:border-white/[0.08]"
-        >
-          <div className="rounded-2xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08] px-4 py-3">
-            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              <span>Total Soal</span>
-              <BookOpen className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-            </div>
-            <div className="font-mono-num text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">
-              {breakdown.total}
-            </div>
-            <div className="text-[11px] text-slate-600 dark:text-slate-400">
-              {breakdown.categoryCount} kategori topik
-            </div>
-          </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            data-testid="admin-add-question-primary-btn"
+            onClick={() => {
+              playPopClickFx();
+              onOpenCreateModal();
+            }}
+            className="arcade-btn bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-extrabold text-xs sm:text-sm min-h-[46px] px-5 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-lg shadow-amber-400/20"
+          >
+            <Plus className="w-4 h-4 stroke-[2.75]" /> Tambah Soal
+          </button>
 
-          <div className="rounded-2xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08] px-4 py-3">
-            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              <span>Variasi Tipe Soal</span>
-              <Layers className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-            </div>
-            <div className="font-mono-num text-xl sm:text-2xl font-extrabold text-sky-700 dark:text-sky-300 mt-0.5">
-              {activeTypeVariety} / 6
-            </div>
-            <div className="text-[11px] text-slate-600 dark:text-slate-400">
-              Format aktif tersedia
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              playPopClickFx();
+              onOpenImportModal();
+            }}
+            className="border border-emerald-400/45 bg-emerald-500/[0.08] hover:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold text-xs py-2 px-3 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+          >
+            <Upload className="w-3.5 h-3.5" /> Impor CSV
+          </button>
 
-          <div className="rounded-2xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08] px-4 py-3">
-            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              <span>Rata-rata Durasi</span>
-              <Clock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            </div>
-            <div className="font-mono-num text-xl sm:text-2xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5">
-              {breakdown.avgTimeSec} dtk
-            </div>
-            <div className="text-[11px] text-slate-600 dark:text-slate-400">
-              Per pertanyaan kuis
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              playPopClickFx();
+              onExportQuestionsCsv();
+            }}
+            className="border border-slate-200/80 dark:border-white/[0.1] hover:bg-slate-100 dark:hover:bg-white/[0.06] text-slate-700 dark:text-slate-200 font-semibold text-xs py-2 px-3 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+          >
+            <Download className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" /> Ekspor CSV
+          </button>
 
-          <div className="rounded-2xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08] px-4 py-3">
-            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              <span>Media &amp; Petunjuk</span>
-              <ImageIcon className="w-3.5 h-3.5 text-fuchsia-600 dark:text-fuchsia-400" />
-            </div>
-            <div className="font-mono-num text-xl sm:text-2xl font-extrabold text-fuchsia-700 dark:text-fuchsia-300 mt-0.5">
-              {breakdown.withImageCount} · {breakdown.withHintCount}
-            </div>
-            <div className="text-[11px] text-slate-600 dark:text-slate-400">
-              Bergambar · Berpetunjuk
-            </div>
-          </div>
+          <button
+            type="button"
+            data-testid="add-bonus-interactive-btn"
+            onClick={handleAddBonusQuestions}
+            className="border border-fuchsia-300/70 dark:border-fuchsia-400/30 bg-fuchsia-500/[0.06] hover:bg-fuchsia-500/12 text-fuchsia-700 dark:text-fuchsia-300 font-bold text-xs py-2 px-3 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+          >
+            <Sparkles className="w-3.5 h-3.5" /> +4 Interaktif
+          </button>
         </div>
       </div>
 
-      {/* Pencarian + Dropdown Kategori + Filter Cepat Tipe Soal */}
-      <div className="space-y-3">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+      {/* Ringkasan KPI Ringan (Tanpa Kotak Bersarang) */}
+      <div
+        data-testid="admin-question-kpi-strip"
+        className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/70 dark:divide-white/[0.08] py-2 border-b border-slate-200/70 dark:border-white/[0.08] font-mono-num"
+      >
+        <div className="py-1 sm:py-0 sm:pr-4 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-[11px] font-sans text-slate-500 dark:text-slate-400">
+              Total Soal
+            </div>
+            <div className="text-lg font-extrabold text-slate-900 dark:text-white">
+              {breakdown.total}
+            </div>
+          </div>
+          <span className="text-[11px] font-sans text-slate-500 dark:text-slate-400">
+            {breakdown.categoryCount} kategori
+          </span>
+        </div>
+
+        <div className="py-1 sm:py-0 sm:px-4 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-[11px] font-sans text-slate-500 dark:text-slate-400">
+              Variasi Tipe
+            </div>
+            <div className="text-lg font-extrabold text-sky-600 dark:text-sky-300">
+              {activeTypeVariety} / 6
+            </div>
+          </div>
+          <Layers className="w-4 h-4 text-sky-600/70 dark:text-sky-400/70 shrink-0" />
+        </div>
+
+        <div className="py-1 sm:py-0 sm:px-4 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-[11px] font-sans text-slate-500 dark:text-slate-400">
+              Rata Durasi
+            </div>
+            <div className="text-lg font-extrabold text-emerald-600 dark:text-emerald-300">
+              {breakdown.avgTimeSec} dtk
+            </div>
+          </div>
+          <Clock className="w-4 h-4 text-emerald-600/70 dark:text-emerald-400/70 shrink-0" />
+        </div>
+
+        <div className="py-1 sm:py-0 sm:pl-4 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-[11px] font-sans text-slate-500 dark:text-slate-400">
+              Gambar · Petunjuk
+            </div>
+            <div className="text-lg font-extrabold text-fuchsia-600 dark:text-fuchsia-300">
+              {breakdown.withImageCount} · {breakdown.withHintCount}
+            </div>
+          </div>
+          <ImageIcon className="w-4 h-4 text-fuchsia-600/70 dark:text-fuchsia-400/70 shrink-0" />
+        </div>
+      </div>
+
+      {/* Pencarian + Kategori + Filter Tipe */}
+      <div className="space-y-2">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
           <div className="md:col-span-7 relative">
             <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -327,7 +319,7 @@ export const AdminQuestionManager: React.FC<AdminQuestionManagerProps> = ({
               value={qSearch}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Cari pertanyaan, kata kunci, kategori, atau pembahasan..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white/80 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.12] focus:border-emerald-500 text-slate-900 dark:text-white text-xs sm:text-sm placeholder-slate-400 focus:outline-none transition-colors"
+              className="w-full pl-10 pr-4 py-2 rounded-full bg-white/80 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.12] focus:border-emerald-500 text-slate-900 dark:text-white text-xs sm:text-sm placeholder-slate-400 focus:outline-none transition-colors"
             />
           </div>
           <div className="md:col-span-5 flex items-center gap-2">
@@ -335,7 +327,7 @@ export const AdminQuestionManager: React.FC<AdminQuestionManagerProps> = ({
               aria-label="Filter kategori soal"
               value={qCatFilter}
               onChange={(e) => onCatFilterChange(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-full bg-white/80 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.12] text-slate-900 dark:text-white dark:[&>option]:bg-[#0c1229] dark:[&>option]:text-white text-xs font-semibold focus:outline-none focus:border-emerald-500"
+              className="w-full px-3.5 py-2 rounded-full bg-white/80 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.12] text-slate-900 dark:text-white dark:[&>option]:bg-[#0c1229] dark:[&>option]:text-white text-xs font-semibold focus:outline-none focus:border-emerald-500"
             >
               <option value="ALL">Semua Kategori ({questions.length})</option>
               {dynamicCategories.map((c) => (
@@ -353,7 +345,7 @@ export const AdminQuestionManager: React.FC<AdminQuestionManagerProps> = ({
                   onCatFilterChange('ALL');
                   onTypeFilterChange('ALL');
                 }}
-                className="px-3.5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.07] dark:hover:bg-white/[0.14] text-slate-700 dark:text-slate-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className="px-3 py-2 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.07] dark:hover:bg-white/[0.14] text-slate-700 dark:text-slate-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Reset
               </button>
@@ -379,17 +371,17 @@ export const AdminQuestionManager: React.FC<AdminQuestionManagerProps> = ({
                   playPopClickFx();
                   onTypeFilterChange(tf.key);
                 }}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all inline-flex items-center gap-1.5 cursor-pointer ${
+                className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all inline-flex items-center gap-1.5 cursor-pointer ${
                   active
-                    ? 'bg-emerald-500 text-slate-950 border-emerald-500 shadow-xs'
+                    ? 'bg-emerald-600 text-white border-emerald-500 dark:bg-emerald-400 dark:text-slate-950 dark:border-emerald-300 shadow-xs'
                     : 'bg-white/70 hover:bg-white dark:bg-white/[0.04] dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.1]'
                 }`}
               >
                 <span>{tf.label}</span>
                 <span
-                  className={`font-mono-num text-[11px] px-1.5 py-0.2 rounded-full ${
+                  className={`font-mono-num text-[10px] px-1.5 py-0.2 rounded-full ${
                     active
-                      ? 'bg-slate-950/15 text-slate-950 font-extrabold'
+                      ? 'bg-black/15 text-current font-extrabold'
                       : 'bg-slate-200/70 dark:bg-white/[0.08] text-slate-600 dark:text-slate-300'
                   }`}
                 >
@@ -402,9 +394,9 @@ export const AdminQuestionManager: React.FC<AdminQuestionManagerProps> = ({
       </div>
 
       {/* Workspace Master-Detail: Daftar Soal (Kiri) + Pratinjau & Kunci Jawaban (Kanan) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Kolom Kiri: Daftar Soal Interaktif */}
-        <div className="lg:col-span-7 space-y-2.5">
+        <div className="lg:col-span-7 space-y-2">
           <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 px-1">
             <span>
               Menampilkan{' '}
@@ -423,7 +415,7 @@ export const AdminQuestionManager: React.FC<AdminQuestionManagerProps> = ({
           </div>
 
           {filteredQuestions.length === 0 ? (
-            <div className="glass-tile rounded-3xl p-10 text-center space-y-3">
+            <div className="glass-tile rounded-3xl p-8 text-center space-y-3">
               <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                 Tidak ada soal yang cocok dengan pencarian atau filter saat ini.
               </p>
@@ -442,7 +434,7 @@ export const AdminQuestionManager: React.FC<AdminQuestionManagerProps> = ({
               )}
             </div>
           ) : (
-            <div className="space-y-2.5 max-h-[40rem] overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-[29rem] overflow-y-auto pr-1">
               {filteredQuestions.map(({ question: q, index: idx }) => {
                 const isSelected = selectedEntry?.index === idx;
                 const typeMeta = QUESTION_TYPE_META[q.type] || QUESTION_TYPE_META.MC;
@@ -455,7 +447,7 @@ export const AdminQuestionManager: React.FC<AdminQuestionManagerProps> = ({
                     className={`rounded-2xl p-4 border transition-all ${
                       isSelected
                         ? 'bg-emerald-50/90 dark:bg-emerald-500/12 border-emerald-500/70 dark:border-emerald-400/60 shadow-sm'
-                        : 'glass-tile border-slate-200/80 dark:border-white/[0.08] hover:border-amber-400/50'
+                        : 'bg-slate-900/[0.025] dark:bg-white/[0.03] border-slate-200/80 dark:border-white/[0.08] hover:border-amber-400/50'
                     }`}
                   >
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -594,7 +586,7 @@ export const AdminQuestionManager: React.FC<AdminQuestionManagerProps> = ({
           className="lg:col-span-5 lg:sticky lg:top-24"
         >
           {selectedEntry && selectedAnswerDetails ? (
-            <div className="glass-tile rounded-3xl p-5 sm:p-6 space-y-4 border border-slate-200/80 dark:border-white/[0.12]">
+            <div className="glass-tile rounded-3xl p-5 sm:p-6 space-y-4 border border-emerald-400/25 dark:border-emerald-400/20 shadow-xl">
               <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-200/70 dark:border-white/[0.08]">
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
@@ -648,7 +640,7 @@ export const AdminQuestionManager: React.FC<AdminQuestionManagerProps> = ({
                 </div>
               )}
 
-              <p className="font-display text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-snug break-words">
+              <p className="font-display text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white leading-snug break-words">
                 {selectedEntry.question.question}
               </p>
 
@@ -761,7 +753,7 @@ export const AdminQuestionManager: React.FC<AdminQuestionManagerProps> = ({
                     playPopClickFx();
                     onOpenEditModal(selectedEntry.index);
                   }}
-                  className="flex-1 arcade-btn bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-extrabold text-xs py-2.5 px-4 rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
+                  className="flex-1 arcade-btn bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-extrabold text-xs sm:text-sm min-h-[44px] px-4 rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
                 >
                   <Pencil className="w-3.5 h-3.5" /> Edit Soal Ini
                 </button>

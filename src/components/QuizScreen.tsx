@@ -479,13 +479,13 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
   return (
     <section
       aria-label="Arena Kuis"
-      className={compactMode ? 'space-y-3' : 'space-y-4'}
+      className={compactMode ? 'space-y-2' : 'space-y-2.5'}
     >
       {/* Banner Latihan Mandiri Lokal */}
       {isLocalPractice && (
         <div
           data-testid="quiz-local-practice-banner"
-          className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-emerald-500/20 dark:border-emerald-400/20"
+          className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-emerald-500/20 dark:border-emerald-400/20"
         >
           <div className="flex items-center gap-2 min-w-0">
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
@@ -519,7 +519,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
       {/* Progress Bar Linier Elegan — Progres & Sisa Soal */}
       <div
         data-testid="quiz-question-progress-bar"
-        className="space-y-1.5"
+        className="space-y-1"
       >
         <div className="flex items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
@@ -548,7 +548,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           aria-valuenow={questionIndex + 1}
           aria-valuemin={1}
           aria-valuemax={safeTotalQuestions}
-          className="w-full h-2 rounded-full bg-slate-200/80 dark:bg-white/[0.08] overflow-hidden"
+          className="w-full h-1.5 rounded-full bg-slate-200/80 dark:bg-white/[0.08] overflow-hidden"
         >
           <div
             className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 transition-all duration-300 ease-out"
@@ -558,7 +558,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
       </div>
 
       {/* Open Slim HUD Strip (No Box Frame) */}
-      <div className="pb-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="pb-1 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 min-w-0">
           <span className="font-semibold text-emerald-700 dark:text-emerald-300 truncate">
             {question.category}
@@ -604,11 +604,11 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
               </div>
             )}
 
-          {/* Spinning Hourglass Timer */}
+          {/* Tier 2: Crisp Focal Timer & Score */}
           {localPracticeUntimed ? (
             <div
               data-testid="quiz-timer-display"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300"
             >
               <Hourglass className="w-3.5 h-3.5" />
               <span>Santai (Tanpa Timer)</span>
@@ -616,8 +616,8 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           ) : (
             <div
               data-testid="quiz-timer-display"
-              className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold font-mono-num ${
-                isUrgent ? 'text-rose-600 dark:text-rose-400 anim-urgent-tick' : 'text-slate-700 dark:text-slate-300'
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-900/[0.04] dark:bg-white/[0.06] text-sm sm:text-base font-extrabold font-mono-num ${
+                isUrgent ? 'text-rose-600 dark:text-rose-400 anim-urgent-tick' : 'text-slate-800 dark:text-slate-100'
               }`}
             >
               <SpinningHourglassIcon
@@ -627,15 +627,15 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                 }`}
               />
               {isGlobalTimer && (
-                <span className="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400 font-sans">
-                  Sisa Kuis
+                <span className="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400 font-sans font-semibold">
+                  Sisa
                 </span>
               )}
               <span
                 className={
                   activeTimerVal <= urgentThreshold
-                    ? 'text-rose-600 dark:text-rose-400 font-bold'
-                    : 'text-slate-900 dark:text-white font-bold'
+                    ? 'text-rose-600 dark:text-rose-400 font-extrabold'
+                    : 'text-slate-900 dark:text-white font-extrabold'
                 }
               >
                 {isGlobalTimer
@@ -646,11 +646,11 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           )}
 
           {/* Open Score Counter */}
-          <div className="relative inline-flex items-center gap-1.5 px-2 py-0.5">
+          <div className="relative inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/12 dark:bg-amber-400/10">
             <Star className="w-4 h-4 text-amber-500 dark:text-amber-400 fill-amber-500 dark:fill-amber-400" />
             <span
               data-testid="quiz-score"
-              className="font-mono-num font-extrabold text-sm sm:text-base text-slate-900 dark:text-white"
+              className="font-mono-num font-extrabold text-base sm:text-lg text-slate-900 dark:text-white"
             >
               {score}
             </span>
@@ -777,13 +777,13 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         />
       )}
 
-      {/* Open Arsenal Buff & Debuff Strip (Zero Outer Box) */}
+      {/* Open Arsenal Buff & Debuff Strip (Progressive Disclosure: slim status when 0 items, cards when earned) */}
       {gamificationEnabled && enabledPowerups.length > 0 && (
         <div
           data-testid="quiz-gamification-bar"
-          className="border-b border-slate-200/60 dark:border-white/[0.08] pb-3.5 space-y-2.5"
+          className="border-b border-slate-200/60 dark:border-white/[0.08] pb-2 space-y-1.5"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
               <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-900 dark:text-white">
                 {gameplayMode === 'voyage' ? (
@@ -797,8 +797,8 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                     : enabledPowerups.some(
                           (id) => getPowerupDisplaySpec(id, gameplayMode).kind === 'debuff'
                         )
-                      ? 'Arsenal Buff & Debuff'
-                      : 'Arsenal Buff Aktif'}
+                      ? 'Buff & Debuff'
+                      : 'Buff Aktif'}
                 </span>
               </span>
 
@@ -815,7 +815,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                     Streak {currentStreak}/{streakTarget}
                   </span>
                   <div
-                    className="grid gap-1 w-24 shrink-0"
+                    className="grid gap-1 w-20 shrink-0"
                     style={{
                       gridTemplateColumns: `repeat(${streakTarget}, minmax(0, 1fr))`,
                     }}
@@ -862,7 +862,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                 if (readyCount === 0) {
                   return (
                     <span className="text-slate-500 dark:text-slate-400">
-                      0/2 Slot Terisi
+                      0/2 Item · Jawab {streakTarget}x beruntun untuk membuka slot
                     </span>
                   );
                 }
@@ -875,122 +875,121 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                 }
                 return (
                   <span className="text-amber-700 dark:text-amber-300 font-mono-num">
-                    {readyCount} Item Siap Dipakai!
+                    {readyCount}/2 Item Siap Dipakai!
                   </span>
                 );
               })()}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {[0, 1].map((slotIdx) => {
-              const itemId = powerupInventory[slotIdx];
-              const spec = itemId
-                ? getPowerupDisplaySpec(itemId, gameplayMode)
-                : null;
-              if (!spec || !itemId) {
-                return (
-                  <div
-                    key={slotIdx}
-                    className="rounded-xl bg-slate-900/[0.025] dark:bg-white/[0.03] px-3 py-2 flex items-center gap-2.5 min-h-[44px]"
-                  >
-                    <div className="w-7 h-7 rounded-full bg-slate-900/[0.05] dark:bg-white/[0.06] text-slate-400 dark:text-slate-500 font-mono-num font-extrabold text-xs flex items-center justify-center shrink-0">
-                      {slotIdx + 1}
-                    </div>
-                    <div className="min-w-0 text-left">
-                      <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                        {gameplayMode === 'voyage'
-                          ? `Peti Bekal #${slotIdx + 1} Kosong`
-                          : `Slot Item #${slotIdx + 1} Kosong`}
-                      </div>
-                      <p className="text-[11px] text-slate-400 dark:text-slate-500 leading-tight truncate">
-                        Streak {streakTarget}x benar untuk mengisi slot
-                      </p>
-                    </div>
-                  </div>
-                );
-              }
-
-              const disabled =
-                powerupUsedThisQuestion || isFrozen || Boolean(feedback);
-              const isBuff = spec.kind === 'buff';
-              const isDouble = itemId === 'DOUBLE_SCORE';
-              const slotSurface = isBuff
-                ? isDouble
-                  ? 'bg-amber-400/12 dark:bg-amber-400/10'
-                  : 'bg-emerald-400/12 dark:bg-emerald-400/10'
-                : 'bg-rose-400/12 dark:bg-rose-500/10';
-              const medallionStyle = isBuff
-                ? isDouble
-                  ? 'bg-amber-200/70 dark:bg-amber-400/20'
-                  : 'bg-emerald-200/70 dark:bg-emerald-400/20'
-                : 'bg-rose-200/70 dark:bg-rose-400/20';
-              const kindBadgeStyle = isBuff
-                ? isDouble
-                  ? 'text-amber-700 dark:text-amber-300'
-                  : 'text-emerald-700 dark:text-emerald-300'
-                : 'text-rose-700 dark:text-rose-300';
-
-              return (
-                <motion.div
-                  key={`${slotIdx}-${itemId}`}
-                  initial={{ scale: 0.94, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                  className={`rounded-xl ${slotSurface} px-3 py-2 flex items-center justify-between gap-2.5`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
+          {powerupInventory.some(Boolean) && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {[0, 1].map((slotIdx) => {
+                const itemId = powerupInventory[slotIdx];
+                const spec = itemId
+                  ? getPowerupDisplaySpec(itemId, gameplayMode)
+                  : null;
+                if (!spec || !itemId) {
+                  return (
                     <div
-                      className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${medallionStyle}`}
+                      key={slotIdx}
+                      className="rounded-xl bg-slate-900/[0.025] dark:bg-white/[0.03] px-2.5 py-1.5 flex items-center gap-2.5 min-h-[38px]"
                     >
-                      <PowerupIcon
-                        id={itemId}
-                        gameplayMode={gameplayMode}
-                        className="w-4 h-4"
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white leading-tight truncate">
-                        {spec.name}
+                      <div className="w-6 h-6 rounded-full bg-slate-900/[0.05] dark:bg-white/[0.06] text-slate-400 dark:text-slate-500 font-mono-num font-extrabold text-[11px] flex items-center justify-center shrink-0">
+                        {slotIdx + 1}
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] leading-snug">
-                        <span className={`font-bold ${kindBadgeStyle}`}>
-                          {isBuff ? 'Buff' : 'Debuff'}
-                        </span>
-                        <span className="text-slate-400" aria-hidden="true">
-                          ·
-                        </span>
-                        <span className="text-slate-600 dark:text-slate-300 truncate">
-                          {spec.shortEffect}
-                        </span>
-                      </div>
-                      {!isBuff && (
-                        <div className="text-[10px] font-semibold text-rose-700 dark:text-rose-200/90 truncate">
-                          {sabotageTarget
-                            ? `Target: ${sabotageTarget.name}`
-                            : 'Mode Solo: +100 poin'}
+                      <div className="min-w-0 text-left">
+                        <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 leading-tight">
+                          {gameplayMode === 'voyage'
+                            ? `Peti Bekal #${slotIdx + 1} Kosong`
+                            : `Slot #${slotIdx + 1} Kosong`}
                         </div>
-                      )}
+                      </div>
                     </div>
-                  </div>
+                  );
+                }
 
-                  <button
-                    type="button"
-                    disabled={disabled}
-                    title={spec.desc}
-                    onClick={() => onActivatePowerup(slotIdx)}
-                    className={`min-h-[34px] px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                      isBuff
-                        ? 'arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950'
-                        : 'arcade-btn bg-rose-500 hover:bg-rose-400 text-white'
-                    }`}
+                const disabled =
+                  powerupUsedThisQuestion || isFrozen || Boolean(feedback);
+                const isBuff = spec.kind === 'buff';
+                const isDouble = itemId === 'DOUBLE_SCORE';
+                const slotSurface = isBuff
+                  ? isDouble
+                    ? 'bg-amber-400/12 dark:bg-amber-400/10'
+                    : 'bg-emerald-400/12 dark:bg-emerald-400/10'
+                  : 'bg-rose-400/12 dark:bg-rose-500/10';
+                const medallionStyle = isBuff
+                  ? isDouble
+                    ? 'bg-amber-200/70 dark:bg-amber-400/20'
+                    : 'bg-emerald-200/70 dark:bg-emerald-400/20'
+                  : 'bg-rose-200/70 dark:bg-rose-400/20';
+                const kindBadgeStyle = isBuff
+                  ? isDouble
+                    ? 'text-amber-700 dark:text-amber-300'
+                    : 'text-emerald-700 dark:text-emerald-300'
+                  : 'text-rose-700 dark:text-rose-300';
+
+                return (
+                  <motion.div
+                    key={`${slotIdx}-${itemId}`}
+                    initial={{ scale: 0.94, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                    className={`rounded-xl ${slotSurface} px-2.5 py-1.5 flex items-center justify-between gap-2`}
                   >
-                    {spec.actionLabel}
-                  </button>
-                </motion.div>
-              );
-            })}
-          </div>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${medallionStyle}`}
+                      >
+                        <PowerupIcon
+                          id={itemId}
+                          gameplayMode={gameplayMode}
+                          className="w-4 h-4"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white leading-tight truncate">
+                          {spec.name}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] leading-snug">
+                          <span className={`font-bold ${kindBadgeStyle}`}>
+                            {isBuff ? 'Buff' : 'Debuff'}
+                          </span>
+                          <span className="text-slate-400" aria-hidden="true">
+                            ·
+                          </span>
+                          <span className="text-slate-600 dark:text-slate-300 truncate">
+                            {spec.shortEffect}
+                          </span>
+                        </div>
+                        {!isBuff && (
+                          <div className="text-[10px] font-semibold text-rose-700 dark:text-rose-200/90 truncate">
+                            {sabotageTarget
+                              ? `Target: ${sabotageTarget.name}`
+                              : 'Mode Solo: +100 poin'}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      title={spec.desc}
+                      onClick={() => onActivatePowerup(slotIdx)}
+                      className={`min-h-[34px] px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                        isBuff
+                          ? 'arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950'
+                          : 'arcade-btn bg-rose-500 hover:bg-rose-400 text-white'
+                      }`}
+                    >
+                      {spec.actionLabel}
+                    </button>
+                  </motion.div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -1078,7 +1077,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs text-slate-500 dark:text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs text-slate-500 dark:text-slate-400">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="sm:hidden font-semibold">{typeLabelMap[question.type]}</span>
             {isBlitz && (
@@ -1225,12 +1224,12 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
           </div>
         )}
 
-        {/* Open Question Typography Directly on Canvas */}
+        {/* Spotlight #1: Dominant Question Typography */}
         <h2
-          className={`font-display font-extrabold leading-snug text-slate-900 dark:text-white tracking-tight ${
+          className={`font-display font-extrabold leading-tight text-slate-900 dark:text-white tracking-tight ${
             compactMode
-              ? 'text-lg sm:text-2xl mb-4'
-              : 'text-xl sm:text-3xl mb-5'
+              ? 'text-xl sm:text-2xl mb-3'
+              : 'text-2xl sm:text-3xl mb-4'
           } ${awaitingWagerPick ? 'blur-sm select-none pointer-events-none opacity-45' : ''}`}
         >
           {question.question}
@@ -1239,7 +1238,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         {revealedHint && !awaitingWagerPick && (
           <div
             data-testid="revealed-hint-box"
-            className="mb-4 rounded-xl bg-amber-400/10 px-4 py-2.5 flex items-start gap-2.5 text-xs sm:text-sm text-amber-900 dark:text-amber-100"
+            className="mb-3 rounded-xl bg-amber-400/10 px-3.5 py-2 flex items-start gap-2.5 text-xs sm:text-sm text-amber-900 dark:text-amber-100"
           >
             <Lightbulb className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
             <span>{revealedHint}</span>
@@ -1247,7 +1246,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         )}
 
         {safeImgUrl && !awaitingWagerPick && (
-          <div className="mb-5">
+          <div className="mb-3.5">
             {!imgError ? (
               <button
                 type="button"
@@ -1256,21 +1255,21 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                   setImageZoomOpen(true);
                 }}
                 aria-label="Perbesar ilustrasi soal"
-                className="group relative w-full rounded-2xl overflow-hidden bg-slate-900/[0.025] dark:bg-white/[0.03] max-h-52 flex items-center justify-center cursor-zoom-in transition"
+                className="group relative w-full rounded-2xl overflow-hidden bg-slate-900/[0.025] dark:bg-white/[0.03] max-h-40 flex items-center justify-center cursor-zoom-in transition"
               >
                 <img
                   src={safeImgUrl}
                   alt={`Ilustrasi soal ${questionIndex + 1}`}
                   referrerPolicy="no-referrer"
                   onError={() => setImgError(true)}
-                  className="max-h-52 w-auto object-contain mx-auto rounded-2xl"
+                  className="max-h-40 w-auto object-contain mx-auto rounded-2xl"
                 />
-                <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-white/90 dark:bg-slate-950/85 px-3 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 shadow-sm">
+                <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-white/90 dark:bg-slate-950/85 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 shadow-sm">
                   <ZoomIn className="w-3.5 h-3.5" /> Perbesar
                 </span>
               </button>
             ) : (
-              <div className="rounded-2xl bg-slate-900/[0.025] dark:bg-white/[0.03] p-4 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <div className="rounded-2xl bg-slate-900/[0.025] dark:bg-white/[0.03] p-3 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <ImageOff className="w-4 h-4 text-slate-400" />
                 <span>Gambar soal gagal dimuat dari tautan eksternal.</span>
               </div>
@@ -1284,7 +1283,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             {(question.type === 'MC' || question.type === 'TF') && (
               <div
                 data-testid="options-grid-2x2"
-                className="grid grid-cols-1 sm:grid-cols-2 gap-3.5"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3"
               >
                 {optionOrder.map((origIdx, dispIdx) => {
                   const optText = question.options?.[origIdx] ?? '';
@@ -1328,11 +1327,11 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                       disabled={isLocked}
                       aria-pressed={!feedback ? isSelectedChoice : undefined}
                       onClick={() => onSelectSingle(origIdx)}
-                      className={`w-full text-left px-4 py-3.5 sm:py-4 rounded-2xl font-semibold text-sm sm:text-base flex items-center justify-between gap-3.5 min-h-[56px] sm:min-h-[62px] cursor-pointer disabled:cursor-default transition-all ${btnClass}`}
+                      className={`w-full text-left px-4 py-3 sm:py-3.5 rounded-2xl font-semibold text-base sm:text-lg flex items-center justify-between gap-3 min-h-[56px] sm:min-h-[64px] cursor-pointer disabled:cursor-default transition-all ${btnClass}`}
                     >
                       <div className="flex items-center gap-3.5 min-w-0 flex-1">
                         <span
-                          className={`w-9 h-9 rounded-full flex items-center justify-center font-mono-num font-extrabold text-xs shrink-0 transition-colors ${badgeClass}`}
+                          className={`w-9 h-9 rounded-full flex items-center justify-center font-mono-num font-extrabold text-sm shrink-0 transition-colors ${badgeClass}`}
                         >
                           {letters[dispIdx]}
                         </span>
@@ -1355,7 +1354,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
             {question.type === 'MS' && (
               <div
                 data-testid="options-grid-2x2"
-                className="grid grid-cols-1 sm:grid-cols-2 gap-3.5"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3"
               >
                 {optionOrder.map((origIdx, dispIdx) => {
                   const optText = question.options?.[origIdx] ?? '';
@@ -1394,10 +1393,10 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                         onToggleMultiple(origIdx);
                       }}
                       aria-pressed={isSelected}
-                      className={`w-full text-left p-4 rounded-2xl font-semibold text-sm sm:text-base flex items-center justify-between gap-3 min-h-[62px] cursor-pointer disabled:cursor-default ${btnClass}`}
+                      className={`w-full text-left px-4 py-3 sm:py-3.5 rounded-2xl font-semibold text-base sm:text-lg flex items-center justify-between gap-3 min-h-[56px] sm:min-h-[64px] cursor-pointer disabled:cursor-default ${btnClass}`}
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-8 h-8 rounded-full bg-slate-900/[0.06] dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 flex items-center justify-center font-mono-num font-extrabold text-xs shrink-0">
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <span className="w-9 h-9 rounded-full bg-slate-900/[0.06] dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 flex items-center justify-center font-mono-num font-extrabold text-sm shrink-0">
                           {letters[dispIdx]}
                         </span>
                         <span className="leading-snug">{optText}</span>
@@ -1603,7 +1602,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
         {!awaitingWagerPick && (!feedback || !hostPaced || syncPhase === 'reveal') && (
           <div
             data-testid="quiz-action-bar"
-            className="mt-4 sm:mt-6 pt-3.5 sm:pt-4 border-t border-slate-200/70 dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            className="mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-slate-200/70 dark:border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
           >
             {!feedback ? (
               (() => {
@@ -1674,9 +1673,9 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                         playPopClickFx();
                         onSubmitComplex();
                       }}
-                      className="arcade-btn w-full sm:w-auto sm:min-w-[230px] bg-gradient-to-r from-lime-400 via-emerald-400 to-teal-400 hover:from-lime-300 hover:via-emerald-300 hover:to-teal-300 disabled:from-slate-200 disabled:via-slate-200 disabled:to-slate-200 dark:disabled:from-white/10 dark:disabled:via-white/10 dark:disabled:to-white/10 disabled:text-slate-500 dark:disabled:text-slate-400 disabled:shadow-none text-slate-950 font-extrabold text-sm px-6 py-3 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed transition-all shrink-0"
+                      className="arcade-btn w-full sm:w-auto sm:min-w-[260px] min-h-[52px] bg-gradient-to-r from-lime-400 via-emerald-400 to-teal-400 hover:from-lime-300 hover:via-emerald-300 hover:to-teal-300 disabled:from-slate-200 disabled:via-slate-200 disabled:to-slate-200 dark:disabled:from-white/10 dark:disabled:via-white/10 dark:disabled:to-white/10 disabled:text-slate-500 dark:disabled:text-slate-400 disabled:shadow-none text-slate-950 font-extrabold text-base px-7 py-3.5 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed transition-all shrink-0 shadow-lg"
                     >
-                      <Check className="w-4 h-4 stroke-[2.5]" />
+                      <Check className="w-5 h-5 stroke-[2.5]" />
                       <span>Konfirmasi Jawaban</span>
                     </button>
                   </>
@@ -1739,7 +1738,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                         playPopClickFx();
                         onNextQuestion();
                       }}
-                      className="arcade-btn flex-1 sm:flex-none sm:min-w-[230px] bg-gradient-to-r from-lime-400 via-emerald-400 to-teal-400 hover:from-lime-300 hover:via-emerald-300 hover:to-teal-300 text-slate-950 font-extrabold text-sm px-6 py-3 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                      className="arcade-btn flex-1 sm:flex-none sm:min-w-[260px] min-h-[52px] bg-gradient-to-r from-lime-400 via-emerald-400 to-teal-400 hover:from-lime-300 hover:via-emerald-300 hover:to-teal-300 text-slate-950 font-extrabold text-base px-7 py-3.5 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shadow-lg"
                     >
                       <span>
                         {willDockAfterThis && voyageProgress?.dockedIsland
@@ -1750,7 +1749,7 @@ export const QuizScreen: React.FC<QuizScreenProps> = ({
                               ? 'Lihat Hasil & Kunci Jawaban'
                               : 'Lihat Hasil & Leaderboard'}
                       </span>
-                      <ArrowRight className="w-4 h-4" />
+                      <ArrowRight className="w-5 h-5" />
                     </button>
                   </div>
                 )}

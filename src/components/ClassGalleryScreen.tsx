@@ -65,21 +65,17 @@ export const ClassGalleryScreen: React.FC<ClassGalleryScreenProps> = ({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
       aria-label="Galeri Kelas Selesai"
-      className="py-2 sm:py-4 space-y-8 transition-colors"
+      className="py-1 space-y-4 transition-colors"
     >
-      {/* Open Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200/70 dark:border-white/[0.08] pb-6">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-            <Trophy className="w-4 h-4" />
-            <span>Arsip &amp; Riwayat Sesi Kelas</span>
-            <span className="h-[2px] w-10 bg-slate-900 dark:bg-emerald-400 inline-block" aria-hidden="true" />
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-display">
-            Galeri Kelas Selesai ({completedClasses.length})
+      {/* Compact Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-200/70 dark:border-white/[0.08] pb-2.5">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight font-display inline-flex items-center gap-2">
+            <Trophy className="w-5 h-5 text-amber-500 dark:text-amber-300 shrink-0" />
+            <span>Galeri Kelas Selesai ({completedClasses.length})</span>
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-            Pilih mode tampilan Galeri (grid kartu) atau Daftar Memanjang untuk melihat hasil kelas yang sudah selesai.
+          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+            Arsip kelas yang telah selesai beserta peringkat dan skor terbaiknya.
           </p>
         </div>
 
@@ -89,30 +85,30 @@ export const ClassGalleryScreen: React.FC<ClassGalleryScreenProps> = ({
             playPopClickFx();
             onBack();
           }}
-          className="text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white border border-slate-200/90 dark:border-white/[0.12] hover:border-emerald-400/60 font-bold text-xs sm:text-sm px-5 py-2.5 rounded-full inline-flex items-center gap-2 cursor-pointer whitespace-nowrap self-start sm:self-auto transition-colors"
+          className="text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white border border-slate-200/90 dark:border-white/[0.12] hover:border-emerald-400/60 font-bold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap self-start sm:self-auto transition-colors shrink-0"
         >
-          <ArrowLeft className="w-4 h-4" /> Kembali ke Beranda
+          <ArrowLeft className="w-3.5 h-3.5" /> Kembali
         </button>
       </div>
 
-      {/* Controls: Underline Search & Editorial Switcher */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+      {/* Unified Toolbar: Search & Segmented View Switcher */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-1 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             aria-label="Cari kelas selesai"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari kode kelas, mode, atau nama juara..."
-            className="w-full pl-7 pr-3 py-2.5 bg-transparent border-b-2 border-slate-200 dark:border-white/[0.12] text-slate-900 dark:text-white text-xs sm:text-sm placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 transition-colors"
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.1] text-slate-900 dark:text-white text-xs placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400 transition-colors"
           />
         </div>
 
         <div
           role="group"
           aria-label="Mode Tampilan Galeri"
-          className="inline-flex items-center gap-6 border-b border-slate-200/70 dark:border-white/[0.08] self-start sm:self-auto"
+          className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100/90 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08] self-start sm:self-auto"
         >
           <button
             type="button"
@@ -122,14 +118,14 @@ export const ClassGalleryScreen: React.FC<ClassGalleryScreenProps> = ({
               playPopClickFx();
               setLayoutMode('gallery');
             }}
-            className={`pb-2.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer border-b-2 transition-colors ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
               layoutMode === 'gallery'
-                ? 'border-emerald-500 dark:border-emerald-400 text-slate-900 dark:text-white'
-                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-slate-900 dark:bg-emerald-400 text-white dark:text-slate-950 shadow-sm'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             <LayoutGrid className="w-3.5 h-3.5" />
-            <span>Grid Galeri</span>
+            <span>Grid</span>
           </button>
 
           <button
@@ -140,14 +136,14 @@ export const ClassGalleryScreen: React.FC<ClassGalleryScreenProps> = ({
               playPopClickFx();
               setLayoutMode('wide');
             }}
-            className={`pb-2.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer border-b-2 transition-colors ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
               layoutMode === 'wide'
-                ? 'border-sky-500 dark:border-sky-400 text-slate-900 dark:text-white'
-                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-slate-900 dark:bg-sky-400 text-white dark:text-slate-950 shadow-sm'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             <Rows3 className="w-3.5 h-3.5" />
-            <span>Kotak Memanjang</span>
+            <span>Daftar</span>
           </button>
         </div>
       </div>
@@ -176,7 +172,7 @@ export const ClassGalleryScreen: React.FC<ClassGalleryScreenProps> = ({
         <div
           data-testid="class-gallery-grid"
           data-layout="gallery"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:max-h-[30rem] lg:overflow-y-auto pr-1"
         >
           {filteredClasses.map((item) => {
             const isCurrent =
@@ -185,14 +181,14 @@ export const ClassGalleryScreen: React.FC<ClassGalleryScreenProps> = ({
               <article
                 key={item.id}
                 data-testid="gallery-class-card"
-                className="glass-tile rounded-2xl p-5 flex flex-col justify-between gap-4"
+                className="glass-tile rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-3.5 shadow-md"
               >
-                <div className="space-y-3.5">
+                <div className="space-y-3">
                   {/* Top Bar */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1.5 text-sky-700 dark:text-sky-300 font-mono-num font-extrabold text-xs">
-                        <DoorOpen className="w-3.5 h-3.5 shrink-0" />
+                      <span className="inline-flex items-center gap-1.5 text-sky-700 dark:text-sky-300 font-mono-num font-extrabold text-sm">
+                        <DoorOpen className="w-4 h-4 shrink-0" />
                         <span className="truncate">{item.displayRoom}</span>
                       </span>
                       {isCurrent && (
@@ -220,36 +216,28 @@ export const ClassGalleryScreen: React.FC<ClassGalleryScreenProps> = ({
                     </span>
                   </div>
 
-                  {/* Open Metrics Strip (no inner box) */}
-                  <div className="grid grid-cols-3 divide-x divide-slate-200/70 dark:divide-white/[0.08] text-center border-y border-slate-200/70 dark:border-white/[0.08] py-2.5 font-mono-num">
+                  {/* Spotlight Metric: Skor Tertinggi + Hero Juara */}
+                  <div className="flex items-baseline justify-between gap-2 py-2 border-y border-slate-200/70 dark:border-white/[0.08]">
                     <div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                        Peserta
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Skor Tertinggi
                       </div>
-                      <div className="text-sm font-extrabold text-slate-900 dark:text-white">
-                        {item.participantCount}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                        Tertinggi
-                      </div>
-                      <div className="text-sm font-extrabold text-amber-600 dark:text-amber-300">
+                      <div className="font-mono-num text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-300 leading-none mt-0.5">
                         {item.topScore}
                       </div>
                     </div>
-                    <div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                        Rata-rata
+                    <div className="text-right font-mono-num text-xs text-slate-600 dark:text-slate-300 space-y-0.5">
+                      <div>
+                        <strong className="text-slate-900 dark:text-white">{item.participantCount}</strong> peserta
                       </div>
-                      <div className="text-sm font-extrabold text-emerald-700 dark:text-emerald-300">
-                        {item.avgScore}
+                      <div className="text-[11px] text-emerald-700 dark:text-emerald-300 font-bold">
+                        Avg {item.avgScore}
                       </div>
                     </div>
                   </div>
 
                   {/* Mini Top 3 Podium */}
-                  <div className="space-y-1.5">
+                  <div className="space-y-1">
                     <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-between">
                       <span>Podium Kelas</span>
                       <span className="inline-flex items-center gap-1 font-mono-num">
@@ -289,7 +277,7 @@ export const ClassGalleryScreen: React.FC<ClassGalleryScreenProps> = ({
                   </div>
                 </div>
 
-                {/* Card Actions */}
+                {/* Card Actions: Primary Masuk Kelas + Secondary Lihat Hasil */}
                 <div className="flex items-center gap-2 pt-1">
                   <button
                     type="button"
@@ -297,7 +285,7 @@ export const ClassGalleryScreen: React.FC<ClassGalleryScreenProps> = ({
                       playPopClickFx();
                       setSelectedClass(item);
                     }}
-                    className="flex-1 text-amber-700 dark:text-amber-300 border border-slate-200/80 dark:border-white/[0.12] hover:border-amber-400/60 font-bold text-xs py-2 px-2.5 rounded-full cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+                    className="text-amber-700 dark:text-amber-300 border border-slate-200/80 dark:border-white/[0.12] hover:border-amber-400/60 font-bold text-xs py-2.5 px-3.5 rounded-full cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors shrink-0"
                   >
                     <Trophy className="w-3.5 h-3.5 shrink-0" /> Lihat Hasil
                   </button>
@@ -307,7 +295,7 @@ export const ClassGalleryScreen: React.FC<ClassGalleryScreenProps> = ({
                       playPopClickFx();
                       onOpenRoom(item.roomCode);
                     }}
-                    className="flex-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-xs py-2 px-2.5 rounded-full cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                    className="flex-1 bg-gradient-to-r from-lime-400 via-emerald-400 to-teal-400 hover:from-lime-300 hover:via-emerald-300 hover:to-teal-300 text-slate-950 font-extrabold text-xs py-2.5 px-3 rounded-full cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap shadow-sm"
                   >
                     <DoorOpen className="w-3.5 h-3.5 shrink-0" /> Masuk Kelas
                   </button>
@@ -320,7 +308,7 @@ export const ClassGalleryScreen: React.FC<ClassGalleryScreenProps> = ({
         <div
           data-testid="class-gallery-grid"
           data-layout="wide"
-          className="divide-y divide-slate-200/70 dark:divide-white/[0.08] border-y border-slate-200/70 dark:border-white/[0.08]"
+          className="divide-y divide-slate-200/70 dark:divide-white/[0.08] border-y border-slate-200/70 dark:border-white/[0.08] lg:max-h-[30rem] lg:overflow-y-auto pr-1"
         >
           {filteredClasses.map((item) => {
             const isCurrent =
@@ -329,7 +317,7 @@ export const ClassGalleryScreen: React.FC<ClassGalleryScreenProps> = ({
               <article
                 key={item.id}
                 data-testid="gallery-class-card"
-                className="py-4 px-2 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors"
+                className="py-3 px-2 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors"
               >
                 {/* Left: Identity & Meta */}
                 <div className="space-y-1.5 min-w-[200px]">

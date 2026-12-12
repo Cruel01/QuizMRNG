@@ -493,24 +493,17 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
         transition={{ duration: 0.2 }}
         aria-label="Bank Soal Pribadi"
         data-testid="question-banks-guest-screen"
-        className="py-10 sm:py-16 px-4 text-center space-y-6 max-w-xl mx-auto"
+        className="py-6 sm:py-10 px-4 text-center space-y-4 max-w-xl mx-auto"
       >
-        <div className="w-16 h-16 rounded-full bg-amber-500/12 dark:bg-amber-400/15 text-amber-600 dark:text-amber-300 flex items-center justify-center mx-auto">
-          <BookOpen className="w-8 h-8" />
+        <div className="w-14 h-14 rounded-full bg-amber-500/12 dark:bg-amber-400/15 text-amber-600 dark:text-amber-300 flex items-center justify-center mx-auto">
+          <BookOpen className="w-7 h-7" />
         </div>
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-center gap-3 text-xs font-bold uppercase tracking-widest text-amber-700 dark:text-amber-300">
-            <span className="h-[2px] w-8 bg-slate-900 dark:bg-emerald-400 inline-block" aria-hidden="true" />
-            <span>Koleksi Pribadi</span>
-            <span className="h-[2px] w-8 bg-slate-900 dark:bg-emerald-400 inline-block" aria-hidden="true" />
-          </div>
+        <div className="space-y-2">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white font-display tracking-tight">
             Bank Soal Pribadi &amp; Berbagi Kode
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-            Masuk dengan akun Gmail untuk membuat koleksi paket soal pribadi,
-            impor massal dari CSV/Excel, menerapkannya ke kelas mana pun dalam 1
-            klik, serta bertukar paket soal antar akun lewat kode berbagi.
+            Masuk dengan akun Gmail untuk membuat paket soal pribadi, impor dari CSV/Excel, terapkan ke kelas mana pun, dan berbagi kode antar akun.
           </p>
         </div>
         <button
@@ -536,13 +529,13 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
       transition={{ duration: 0.2 }}
       aria-label="Bank Soal Pribadi"
       data-testid="question-banks-authenticated-screen"
-      className="space-y-6"
+      className="space-y-4"
     >
       {activePack ? (
         /* Detail Editor View untuk Satu Paket Soal */
-        <div className="py-2 sm:py-4 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200/70 dark:border-white/[0.08] pb-5">
-            <div className="space-y-2">
+        <div className="py-1 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200/70 dark:border-white/[0.08] pb-3.5">
+            <div className="space-y-1">
               <button
                 type="button"
                 onClick={() => setSelectedPackId(null)}
@@ -551,24 +544,33 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Kembali ke Daftar Paket Soal</span>
               </button>
-              <div className="flex items-center gap-3">
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white font-display tracking-tight">
-                  {activePack.title} ({activePack.items.length} Soal)
-                </h1>
-                <span className="h-[2px] w-10 bg-slate-900 dark:bg-emerald-400 hidden sm:inline-block" aria-hidden="true" />
-              </div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white font-display tracking-tight">
+                {activePack.title}{' '}
+                <span className="font-mono-num text-amber-600 dark:text-amber-300 text-lg sm:text-xl font-extrabold ml-1">
+                  ({activePack.items.length} Soal)
+                </span>
+              </h1>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => openQuestionEditor(-1)}
+                className="arcade-btn-amber min-h-[44px] bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-md"
+              >
+                <Plus className="w-4 h-4 stroke-[2.5]" />
+                <span>Tambah Soal</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => {
                   playPopClickFx();
                   handleOpenApplyModal(activePack);
                 }}
-                className="arcade-btn bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="arcade-btn min-h-[44px] bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-sm"
               >
-                <DoorOpen className="w-3.5 h-3.5" />
+                <DoorOpen className="w-4 h-4" />
                 <span>Terapkan ke Kelas</span>
               </button>
 
@@ -578,7 +580,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                   playPopClickFx();
                   setImportOpen(true);
                 }}
-                className="glass-tile text-slate-700 dark:text-slate-200 hover:border-emerald-400/50 font-bold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="bg-slate-900/[0.03] dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.12] text-slate-700 dark:text-slate-200 hover:border-emerald-400/50 font-bold text-xs px-3.5 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Upload className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>Impor CSV</span>
@@ -600,7 +602,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                   document.body.removeChild(a);
                   URL.revokeObjectURL(url);
                 }}
-                className="glass-tile text-slate-700 dark:text-slate-200 hover:border-amber-400/50 font-bold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="bg-slate-900/[0.03] dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.12] text-slate-700 dark:text-slate-200 hover:border-amber-400/50 font-bold text-xs px-3.5 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Download className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                 <span>Ekspor CSV</span>
@@ -627,19 +629,10 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                     onNotify(`${toAdd.length} soal Urutan & Pasangan ditambahkan!`);
                   }
                 }}
-                className="bg-fuchsia-500/10 hover:bg-fuchsia-500/20 border border-fuchsia-400/35 text-fuchsia-700 dark:text-fuchsia-300 font-bold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="bg-fuchsia-500/10 hover:bg-fuchsia-500/20 border border-fuchsia-400/35 text-fuchsia-700 dark:text-fuchsia-300 font-bold text-xs px-3.5 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>+4 Soal Urutan/Pasangan</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => openQuestionEditor(-1)}
-                className="arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                <span>Tambah Soal</span>
               </button>
             </div>
           </div>
@@ -647,7 +640,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
           {/* Info Metadata Paket */}
           <form
             onSubmit={handleSavePackMeta}
-            className="pb-5 border-b border-slate-200/70 dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-12 gap-4 items-end"
+            className="pb-3.5 border-b border-slate-200/70 dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-12 gap-3 items-end"
           >
             <div className="sm:col-span-4">
               <label
@@ -723,7 +716,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
           </div>
 
           {/* Daftar Soal */}
-          <div className="divide-y divide-slate-200/70 dark:divide-white/[0.07]">
+          <div className="divide-y divide-slate-200/70 dark:divide-white/[0.07] max-h-[25rem] overflow-y-auto pr-1">
             {activePack.items
               .map((q, idx) => ({ q, idx }))
               .filter(({ q }) => {
@@ -734,7 +727,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
               .map(({ q, idx }) => (
                 <div
                   key={`${activePack.id}-item-${idx}`}
-                  className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono-num text-slate-500 dark:text-slate-400">
@@ -782,22 +775,14 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
       ) : (
         /* Overview List of Personal Question Packs + Cross-Account Share Lookup */
         <>
-          <div className="py-2 sm:py-4 space-y-7">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200/70 dark:border-white/[0.08] pb-5">
-              <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-amber-700 dark:text-amber-300">
-                  <Sparkles className="w-4 h-4" />
-                  <span>Koleksi Soal Akun &amp; Berbagi Antar Guru/Pemain</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white font-display tracking-tight">
-                    Bank Soal Pribadi ({questionPacks.length})
-                  </h1>
-                  <span className="h-[2px] w-10 bg-slate-900 dark:bg-emerald-400 hidden sm:inline-block" aria-hidden="true" />
-                </div>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                  Buat paket soal kustom, bagikan lewat kode unik ke akun Gmail
-                  lain, atau langsung terapkan ke salah satu kelas Anda.
+          <div className="py-1 space-y-3.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2">
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white font-display tracking-tight">
+                  Bank Soal Pribadi ({questionPacks.length})
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+                  Kelola paket soal kustom, bagikan via kode unik, atau terapkan langsung ke kelas.
                 </p>
               </div>
 
@@ -812,140 +797,131 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                   setPackSeedMode('starter');
                   setCreatePackOpen(true);
                 }}
-                className="arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-full inline-flex items-center gap-2 cursor-pointer whitespace-nowrap self-start sm:self-auto"
+                className="arcade-btn-amber min-h-[48px] bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm px-6 py-3 rounded-full inline-flex items-center gap-2 cursor-pointer whitespace-nowrap self-start sm:self-auto shrink-0 shadow-lg"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
                 <span>Buat Paket Soal</span>
               </button>
             </div>
 
-            {/* Ambil Paket Soal dari Kode Akun Lain */}
-            <div className="py-5 border-b border-slate-200/70 dark:border-white/[0.08] space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white inline-flex items-center gap-2">
-                  <Globe className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-                  <span>Salin Paket Soal dari Akun Lain via Kode</span>
-                </h2>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono-num">
-                  Format contoh: SOAL-8K2M9A
-                </span>
-              </div>
-              <form
-                onSubmit={handleLookupShared}
-                className="flex flex-col sm:flex-row sm:items-end gap-3"
-              >
+            {/* Unified Toolbar: Personal Search + Cross-Account Share Code Lookup */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center pb-2 border-b border-slate-200/70 dark:border-white/[0.08]">
+              <div className="lg:col-span-6 relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
-                  aria-label="Masukkan kode paket soal berbagi"
-                  maxLength={24}
-                  value={shareLookupInput}
-                  onChange={(e) => {
-                    setShareLookupInput(sanitizeShareCode(e.target.value));
-                    if (shareLookupError) setShareLookupError('');
-                  }}
-                  placeholder="Masukkan kode paket soal (misal: SOAL-ABC123)"
-                  className="flex-1 py-2.5 bg-transparent border-b-2 border-slate-300/80 dark:border-white/15 focus:border-sky-500 dark:focus:border-sky-400 text-slate-900 dark:text-white font-mono-num font-bold text-sm uppercase placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
+                  aria-label="Cari paket soal pribadi"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari paket soal pribadi atau kode share..."
+                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.1] focus:border-amber-500 dark:focus:border-amber-400 text-slate-900 dark:text-white text-xs placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
                 />
+              </div>
+
+              <form
+                onSubmit={handleLookupShared}
+                className="lg:col-span-6 flex items-center gap-2"
+              >
+                <div className="relative flex-1 min-w-0">
+                  <Globe className="w-4 h-4 text-sky-600 dark:text-sky-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    aria-label="Masukkan kode paket soal berbagi"
+                    maxLength={24}
+                    value={shareLookupInput}
+                    onChange={(e) => {
+                      setShareLookupInput(sanitizeShareCode(e.target.value));
+                      if (shareLookupError) setShareLookupError('');
+                    }}
+                    placeholder="Salin paket akun lain (misal: SOAL-ABC123)"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.1] focus:border-sky-500 dark:focus:border-sky-400 text-slate-900 dark:text-white font-mono-num font-bold text-xs uppercase placeholder:normal-case placeholder:font-normal placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
+                  />
+                </div>
                 <button
                   type="submit"
                   disabled={lookingUpShare}
-                  className="arcade-btn bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs px-4 py-2 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {lookingUpShare ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   ) : (
-                    <Search className="w-4 h-4" />
+                    <Search className="w-3.5 h-3.5" />
                   )}
                   <span>Cari Paket</span>
                 </button>
               </form>
-              {shareLookupError && (
-                <p className="text-xs text-rose-600 dark:text-rose-300" role="alert">
-                  {shareLookupError}
-                </p>
-              )}
+            </div>
 
-              {sharedPreview && (
-                <div className="glass-tile border-emerald-400/45 rounded-2xl p-5 space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="space-y-1 min-w-0">
-                      <div className="text-xs font-mono-num text-emerald-700 dark:text-emerald-300 font-bold">
-                        Ditemukan · {sharedPreview.shareCode} ·{' '}
-                        {sharedPreview.questionCount} Soal
-                      </div>
-                      <h3 className="text-base font-extrabold text-slate-900 dark:text-white truncate">
-                        {sharedPreview.title}
-                      </h3>
-                      <p className="text-xs text-slate-600 dark:text-slate-400">
-                        Dibuat oleh{' '}
-                        <strong className="text-slate-900 dark:text-slate-200">
-                          {sharedPreview.authorName}
-                        </strong>
-                        {sharedPreview.categoryTag
-                          ? ` · ${sharedPreview.categoryTag}`
-                          : ''}
-                      </p>
+            {shareLookupError && (
+              <p className="text-xs text-rose-600 dark:text-rose-300" role="alert">
+                {shareLookupError}
+              </p>
+            )}
+
+            {sharedPreview && (
+              <div className="glass-tile border-emerald-400/45 rounded-2xl p-4 space-y-2.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="text-xs font-mono-num text-emerald-700 dark:text-emerald-300 font-bold">
+                      Ditemukan · {sharedPreview.shareCode} ·{' '}
+                      {sharedPreview.questionCount} Soal
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setSharedPreview(null)}
-                        className="glass-tile text-slate-700 dark:text-slate-300 text-xs font-semibold px-4 py-2 rounded-full cursor-pointer"
-                      >
-                        Tutup
-                      </button>
-                      <button
-                        type="button"
-                        disabled={cloningShared}
-                        onClick={handleCloneSharedPack}
-                        className="arcade-btn bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-slate-950 font-extrabold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        {cloningShared && (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        )}
-                        <span>Salin ke Bank Soal Saya</span>
-                      </button>
-                    </div>
+                    <h3 className="text-base font-extrabold text-slate-900 dark:text-white truncate">
+                      {sharedPreview.title}
+                    </h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      Oleh{' '}
+                      <strong className="text-slate-900 dark:text-slate-200">
+                        {sharedPreview.authorName}
+                      </strong>
+                      {sharedPreview.categoryTag
+                        ? ` · ${sharedPreview.categoryTag}`
+                        : ''}
+                    </p>
                   </div>
-                  {sharedPreview.items.length > 0 && (
-                    <div className="border-t border-slate-200/70 dark:border-white/[0.08] pt-2.5 space-y-1">
-                      <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                        Pratinjau Soal:
-                      </div>
-                      {sharedPreview.items.slice(0, 3).map((item, idx) => (
-                        <div
-                          key={`preview-${idx}`}
-                          className="text-xs text-slate-700 dark:text-slate-200 truncate"
-                        >
-                          <span className="font-mono-num text-amber-700 dark:text-amber-300 mr-1.5">
-                            {idx + 1}.
-                          </span>
-                          {item.question}
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setSharedPreview(null)}
+                      className="glass-tile text-slate-700 dark:text-slate-300 text-xs font-semibold px-3.5 py-2 rounded-full cursor-pointer"
+                    >
+                      Tutup
+                    </button>
+                    <button
+                      type="button"
+                      disabled={cloningShared}
+                      onClick={handleCloneSharedPack}
+                      className="arcade-btn bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-400 dark:hover:bg-emerald-300 text-white dark:text-slate-950 font-extrabold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      {cloningShared && (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      )}
+                      <span>Salin ke Bank Soal Saya</span>
+                    </button>
+                  </div>
                 </div>
-              )}
-            </div>
-
-            {/* Pencarian Paket Pribadi */}
-            <div className="relative max-w-md">
-              <Search className="w-4 h-4 text-slate-400 absolute left-0 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                aria-label="Cari paket soal pribadi"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari paket soal pribadi atau kode share..."
-                className="w-full pl-7 pr-3 py-2.5 bg-transparent border-b-2 border-slate-300/80 dark:border-white/15 focus:border-amber-500 dark:focus:border-amber-400 text-slate-900 dark:text-white text-xs sm:text-sm placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none"
-              />
-            </div>
+                {sharedPreview.items.length > 0 && (
+                  <div className="border-t border-slate-200/70 dark:border-white/[0.08] pt-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {sharedPreview.items.slice(0, 3).map((item, idx) => (
+                      <div
+                        key={`preview-${idx}`}
+                        className="text-xs text-slate-700 dark:text-slate-200 truncate"
+                      >
+                        <span className="font-mono-num text-amber-700 dark:text-amber-300 mr-1">
+                          {idx + 1}.
+                        </span>
+                        {item.question}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Daftar Paket Soal */}
             {filteredPacks.length === 0 ? (
-              <div className="py-12 text-center space-y-2.5">
-                <BookOpen className="w-9 h-9 text-amber-500/80 dark:text-amber-400/70 mx-auto" />
+              <div className="py-8 text-center space-y-2">
+                <BookOpen className="w-8 h-8 text-amber-500/80 dark:text-amber-400/70 mx-auto" />
                 <h2 className="text-base font-bold text-slate-900 dark:text-white">
                   {questionPacks.length === 0
                     ? 'Belum Ada Paket Soal Pribadi'
@@ -958,24 +934,27 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 lg:max-h-[28rem] lg:overflow-y-auto pr-1">
                 {filteredPacks.map((pack) => (
                   <article
                     key={pack.id}
                     data-testid={`question-pack-card-${pack.id}`}
-                    className="glass-tile hover:border-amber-400/60 dark:hover:border-amber-400/50 rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4 transition-colors"
+                    className="glass-tile hover:border-amber-400/60 dark:hover:border-amber-400/50 rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-3.5 transition-colors shadow-md"
                   >
                     <div className="space-y-2">
-                      <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start justify-between gap-2.5">
                         <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono-num">
-                            <span className="font-bold text-amber-700 dark:text-amber-300">
-                              {pack.questionCount} Soal
+                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                            <span className="font-mono-num text-xl sm:text-2xl font-extrabold text-amber-600 dark:text-amber-300 leading-none">
+                              {pack.questionCount}
+                            </span>
+                            <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                              Soal
                             </span>
                             {pack.categoryTag && (
                               <>
                                 <span className="text-slate-400 dark:text-slate-600">·</span>
-                                <span className="text-sky-700 dark:text-sky-300">
+                                <span className="text-xs font-semibold text-sky-700 dark:text-sky-300">
                                   {pack.categoryTag}
                                 </span>
                               </>
@@ -983,13 +962,13 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
                             {pack.isShared && pack.shareCode && (
                               <>
                                 <span className="text-slate-400 dark:text-slate-600">·</span>
-                                <span className="text-emerald-700 dark:text-emerald-300 font-bold">
-                                  Kode: {pack.shareCode}
+                                <span className="text-xs font-mono-num text-emerald-700 dark:text-emerald-300 font-bold">
+                                  {pack.shareCode}
                                 </span>
                               </>
                             )}
                           </div>
-                          <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mt-0.5 truncate">
+                          <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-1 truncate">
                             {pack.title}
                           </h3>
                         </div>

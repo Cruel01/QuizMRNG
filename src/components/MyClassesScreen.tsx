@@ -398,39 +398,34 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
         transition={{ duration: 0.2 }}
         aria-label="Kelas Saya"
         data-testid="my-classes-guest-screen"
-        className="py-2 sm:py-4 space-y-8"
+        className="py-1 space-y-4"
       >
-        {/* Editorial Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200/70 dark:border-white/[0.08] pb-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-              <DoorOpen className="w-4 h-4" />
-              <span>Pusat Ruang &amp; Kelola Kelas</span>
-              <span className="h-[2px] w-10 bg-slate-900 dark:bg-emerald-400 inline-block" aria-hidden="true" />
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-display">
-              Ruang Kelas &amp; Panel Penyelenggara
+        {/* Compact Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/70 dark:border-white/[0.08] pb-3">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight font-display inline-flex items-center gap-2">
+              <DoorOpen className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span>Ruang Kelas &amp; Akses Penyelenggara</span>
             </h1>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
-              Kelola ruang kelas aktif secara langsung, pindah kode ruangan lain,
-              atau masuk dengan akun Gmail untuk membuat ruang kelas permanen tanpa PIN.
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              Kelola ruang kelas aktif atau masuk via kode ruangan.
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left 7 cols: Ruang Aktif + Kelola Kelas + Gabung Kode */}
-          <div className="lg:col-span-7 space-y-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Spotlight #1 (7 cols): Ruang Aktif Hero + Tier 3 Quick Join */}
+          <div className="lg:col-span-7 space-y-4">
             <div
               data-testid="my-classes-active-room-card"
               className={`glass-tile ${
                 hasActiveRoomCustomTheme ? 'room-themed-tile' : ''
-              } rounded-2xl p-5 sm:p-6 space-y-5`}
+              } rounded-3xl p-5 sm:p-7 shadow-xl border border-emerald-500/20 dark:border-emerald-400/20 space-y-4`}
             >
               <div className="flex items-start justify-between gap-4">
-                <div className="flex items-center gap-3.5 min-w-0">
+                <div className="flex items-center gap-4 min-w-0">
                   <div
-                    className="w-12 h-12 rounded-full bg-gradient-to-br from-lime-200 via-emerald-200 to-teal-200 dark:from-emerald-500/20 dark:to-amber-400/20 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0"
+                    className="w-13 h-13 rounded-full bg-gradient-to-br from-lime-200 via-emerald-200 to-teal-200 dark:from-emerald-500/20 dark:to-amber-400/20 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0"
                     style={
                       hasActiveRoomCustomTheme
                         ? {
@@ -444,7 +439,7 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                   </div>
                   <div className="min-w-0">
                     <div
-                      className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300"
+                      className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300"
                       style={
                         hasActiveRoomCustomTheme
                           ? { color: 'var(--room-accent)' }
@@ -453,7 +448,7 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                     >
                       Ruang Kelas Aktif Saat Ini
                     </div>
-                    <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-0.5 leading-snug">
+                    <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5 leading-snug">
                       <span
                         className="font-mono-num text-emerald-700 dark:text-emerald-300"
                         style={
@@ -474,7 +469,7 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                       </span>
                     </h2>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-mono-num mt-1">
-                      <span>{activeQuestionCount} Soal siap dimainkan</span>
+                      <span className="font-semibold text-slate-700 dark:text-slate-200">{activeQuestionCount} Soal siap</span>
                       <span className="text-slate-400 dark:text-slate-600">·</span>
                       <span
                         data-testid="my-classes-active-room-status"
@@ -503,7 +498,7 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button
                   type="button"
                   data-testid="my-classes-active-admin-btn"
@@ -511,7 +506,7 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                     playPopClickFx();
                     onOpenAdminForActiveRoom();
                   }}
-                  className={`flex-1 sm:flex-none font-extrabold text-xs sm:text-sm px-6 py-3 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`flex-1 sm:flex-none min-h-[48px] font-extrabold text-sm px-6 py-3 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 shadow-md ${
                     hasActiveRoomCustomTheme
                       ? 'room-accent-btn'
                       : 'arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950'
@@ -530,7 +525,7 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                     playPopClickFx();
                     onJoinRoom(normalizedActiveRoom);
                   }}
-                  className="flex-1 sm:flex-none bg-white/80 hover:bg-slate-50 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-200 dark:border-white/[0.12] text-slate-800 dark:text-slate-100 font-bold text-xs sm:text-sm px-5 py-3 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+                  className="flex-1 sm:flex-none min-h-[44px] bg-white/80 hover:bg-slate-50 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-200 dark:border-white/[0.12] text-slate-800 dark:text-slate-100 font-bold text-xs sm:text-sm px-5 py-2.5 rounded-full inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
                 >
                   <DoorOpen className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span>Buka Lobby Ruang</span>
@@ -550,7 +545,7 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                           !activeClassDisabled
                         );
                       }}
-                      className={`flex-1 sm:flex-none font-bold text-xs sm:text-sm px-5 py-3 rounded-full border inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                      className={`flex-1 sm:flex-none min-h-[44px] font-bold text-xs sm:text-sm px-5 py-2.5 rounded-full border inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
                         activeClassDisabled
                           ? 'bg-emerald-500/12 hover:bg-emerald-500/22 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
                           : 'bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/35 text-rose-700 dark:text-rose-300'
@@ -577,7 +572,7 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
               normalizedActiveRoom !== '' && (
                 <div
                   data-testid="my-classes-umum-control-bar"
-                  className="glass-tile rounded-2xl px-4 py-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3"
+                  className="rounded-2xl bg-slate-900/[0.03] dark:bg-white/[0.035] border border-slate-200/75 dark:border-white/[0.08] px-4 py-3 flex flex-wrap items-center justify-between gap-3"
                 >
                   <div className="min-w-0 flex flex-wrap items-center gap-2">
                     <span className="font-mono-num text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
@@ -637,14 +632,14 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                 </div>
               )}
 
-            {/* Pindah / Gabung Ruang Kelas Lain */}
-            <div className="border-t border-slate-200/70 dark:border-white/[0.08] pt-6 space-y-3">
-              <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+            {/* Tier 3: Pindah / Gabung Ruang Kelas Lain */}
+            <div className="border-t border-slate-200/70 dark:border-white/[0.08] pt-3.5 px-1 space-y-2">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Masuk / Pindah Ruang Kelas via Kode
               </h2>
               <form
                 onSubmit={handleQuickJoinSubmit}
-                className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end"
+                className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center"
               >
                 <input
                   type="text"
@@ -656,13 +651,13 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                     if (joinError) setJoinError('');
                   }}
                   placeholder="Contoh: KELAS8A atau UMUM"
-                  className="flex-1 px-4 py-3 rounded-xl bg-slate-900/[0.03] dark:bg-white/[0.04] border-b-2 border-slate-300 dark:border-white/20 text-slate-900 dark:text-white font-mono-num font-bold text-sm uppercase placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400"
+                  className="flex-1 px-3.5 py-2 rounded-xl bg-slate-900/[0.03] dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.12] text-slate-900 dark:text-white font-mono-num font-bold text-xs uppercase placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400"
                 />
                 <button
                   type="submit"
-                  className="arcade-btn bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs sm:text-sm px-6 py-3 rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs px-4 py-2 rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <DoorOpen className="w-4 h-4" />
+                  <DoorOpen className="w-3.5 h-3.5" />
                   <span>Masuk Kelas</span>
                 </button>
               </form>
@@ -674,13 +669,13 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
             </div>
           </div>
 
-          {/* Right 5 cols: Buat Kelas Permanen via Gmail */}
-          <div className="lg:col-span-5 lg:pl-8 lg:border-l lg:border-slate-200/70 lg:dark:border-white/[0.08] py-2 space-y-5">
-            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-lime-400/25 via-emerald-400/25 to-teal-500/25 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
-              <ShieldCheck className="w-6 h-6" />
+          {/* Tier 2 (5 cols): Buat Kelas Permanen via Gmail */}
+          <div className="lg:col-span-5 rounded-2xl bg-slate-900/[0.03] dark:bg-white/[0.035] border border-slate-200/75 dark:border-white/[0.08] p-5 space-y-3.5">
+            <div className="w-11 h-11 rounded-full bg-gradient-to-br from-lime-400/20 via-emerald-400/20 to-teal-500/20 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
+              <ShieldCheck className="w-5 h-5" />
             </div>
-            <div className="space-y-2">
-              <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight font-display">
+            <div className="space-y-1.5">
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-white tracking-tight font-display">
                 Buat Kelas Permanen &amp; Akses Admin Tanpa PIN
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -696,7 +691,7 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                 playPopClickFx();
                 onOpenLogin();
               }}
-              className="arcade-btn bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-xs sm:text-sm px-6 py-3 rounded-full inline-flex items-center gap-2 cursor-pointer"
+              className="w-full py-2.5 px-5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-800 dark:text-emerald-200 font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap transition-colors"
             >
               <LogIn className="w-4 h-4" />
               <span>Masuk dengan Gmail</span>
@@ -714,22 +709,22 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
       transition={{ duration: 0.2 }}
       aria-label="Daftar Kelas Saya"
       data-testid="my-classes-authenticated-screen"
-      className="py-2 sm:py-4 space-y-8 transition-colors"
+      className="py-1 space-y-3 transition-colors"
     >
-      {/* Open Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200/70 dark:border-white/[0.08] pb-6">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">
-            <ShieldCheck className="w-4 h-4" />
-            <span>Admin Penuh di Setiap Kelas Buatan Anda</span>
-            <span className="h-[2px] w-10 bg-slate-900 dark:bg-emerald-400 inline-block" aria-hidden="true" />
+      {/* Top Page Title + Spotlight CTA */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-1">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-display">
+              Kelas Saya ({ownedRooms.length})
+            </h1>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-700 dark:text-sky-300 text-[11px] font-bold">
+              <ShieldCheck className="w-3 h-3" />
+              <span>Admin Tanpa PIN</span>
+            </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-display">
-            Kelas Saya ({ownedRooms.length})
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-            Buat ruang kelas unik, kelola sesi Live atau Mandiri langsung tanpa
-            PIN, dan undang akun lain lewat kode atau QR.
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+            Buat ruang kuis pribadi, atur status aktif/nonaktif, dan bagikan via kode atau QR.
           </p>
         </div>
 
@@ -740,23 +735,24 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
             playPopClickFx();
             openCreateModal();
           }}
-          className="arcade-btn bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-full inline-flex items-center gap-2 cursor-pointer whitespace-nowrap self-start sm:self-auto"
+          className="arcade-btn min-h-[48px] bg-gradient-to-r from-lime-400 via-emerald-400 to-teal-400 hover:from-lime-300 hover:via-emerald-300 hover:to-teal-300 text-slate-950 font-extrabold text-sm px-6 py-3 rounded-full inline-flex items-center gap-2 cursor-pointer whitespace-nowrap self-start sm:self-auto shrink-0 shadow-lg"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
           <span>Buat Kelas Baru</span>
         </button>
       </div>
 
-      {/* Focal Bar: Ruang Aktif Saat Ini */}
-      <div
-        data-testid="my-classes-active-room-strip"
-        className={`glass-tile ${
-          hasActiveRoomCustomTheme ? 'room-themed-tile' : ''
-        } rounded-2xl px-4 py-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4`}
-      >
-        <div className="flex items-center gap-3 min-w-0">
+      {/* Spotlight #1: Active Room Hero + Tier 2 #UMUM Control Row */}
+      <div className="space-y-2.5">
+        <div
+          data-testid="my-classes-active-room-strip"
+          className={`glass-tile ${
+            hasActiveRoomCustomTheme ? 'room-themed-tile' : ''
+          } rounded-3xl px-5 py-4 sm:px-6 sm:py-5 shadow-lg border border-emerald-500/20 dark:border-emerald-400/20 flex flex-col md:flex-row md:items-center justify-between gap-3.5`}
+        >
+        <div className="flex items-center gap-3.5 min-w-0">
           <div
-            className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-500/20 dark:to-teal-500/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0"
+            className="w-12 h-12 rounded-full bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-500/20 dark:to-teal-500/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0"
             style={
               hasActiveRoomCustomTheme
                 ? {
@@ -766,12 +762,12 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                 : undefined
             }
           >
-            <DoorOpen className="w-5 h-5" />
+            <DoorOpen className="w-6 h-6" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300"
+                className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300"
                 style={
                   hasActiveRoomCustomTheme
                     ? { color: 'var(--room-accent)' }
@@ -803,8 +799,8 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                 </span>
               </span>
             </div>
-            <div className="font-display font-extrabold text-sm sm:text-base text-slate-900 dark:text-white truncate mt-0.5">
-              <span className="font-mono-num">{activeRoomDisplay}</span> ·{' '}
+            <div className="font-display font-extrabold text-lg sm:text-xl text-slate-900 dark:text-white truncate mt-0.5">
+              <span className="font-mono-num text-emerald-700 dark:text-emerald-300">{activeRoomDisplay}</span> ·{' '}
               {activeRoomMeta?.title
                 ? activeRoomMeta.title
                 : normalizedActiveRoom
@@ -821,13 +817,13 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
               playPopClickFx();
               onOpenAdminForActiveRoom();
             }}
-            className={`font-extrabold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`min-h-[44px] font-extrabold text-xs sm:text-sm px-5 py-2.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 shadow-md ${
               hasActiveRoomCustomTheme
                 ? 'room-accent-btn'
                 : 'arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950'
             }`}
           >
-            <ShieldCheck className="w-3.5 h-3.5" />
+            <ShieldCheck className="w-4 h-4" />
             <span>
               {canDirectAdmin
                 ? `Kelola ${activeRoomDisplay} (Langsung)`
@@ -840,7 +836,7 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
               playPopClickFx();
               onJoinRoom(normalizedActiveRoom);
             }}
-            className="px-4 py-2 rounded-full border border-slate-200/80 dark:border-white/[0.14] hover:border-emerald-400/60 text-xs font-bold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            className="min-h-[40px] px-4 py-2 rounded-full border border-slate-200/80 dark:border-white/[0.14] hover:border-emerald-400/60 text-xs font-bold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
           >
             <DoorOpen className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>Buka Lobby</span>
@@ -860,7 +856,7 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                     !activeClassDisabled
                   );
                 }}
-                className={`px-4 py-2 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                className={`min-h-[40px] px-4 py-2 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
                   activeClassDisabled
                     ? 'bg-emerald-500/12 hover:bg-emerald-500/22 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
                     : 'bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/35 text-rose-700 dark:text-rose-300'
@@ -887,7 +883,7 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
         normalizedActiveRoom !== '' && (
           <div
             data-testid="my-classes-umum-control-bar"
-            className="glass-tile rounded-2xl px-4 py-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-3"
+            className="rounded-2xl bg-slate-900/[0.03] dark:bg-white/[0.035] border border-slate-200/75 dark:border-white/[0.08] px-4 py-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-3"
           >
             <div className="min-w-0 flex flex-wrap items-center gap-2">
               <span className="font-mono-num text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
@@ -946,24 +942,63 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
             </button>
           </div>
         )}
+      </div>
 
-      {/* Gabung Kelas Lain & Pencarian (Underline Controls) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">
-        <div className="lg:col-span-6 relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-1 top-1/2 -translate-y-1/2 pointer-events-none" />
+      {/* Unified Toolbar: Search + Segmented Status Filter + Join via Code */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center pb-2 border-b border-slate-200/70 dark:border-white/[0.08]">
+        <div className="lg:col-span-4 relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             aria-label="Cari kelas milik saya"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari nama kelas atau kode..."
-            className="w-full pl-7 pr-3 py-2.5 bg-transparent border-b-2 border-slate-200 dark:border-white/[0.12] text-slate-900 dark:text-white text-xs sm:text-sm placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400"
+            placeholder="Cari kelas atau kode..."
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.1] text-slate-900 dark:text-white text-xs placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-400"
           />
+        </div>
+
+        <div
+          data-testid="my-classes-status-filter"
+          role="group"
+          aria-label="Filter status kelas"
+          className="lg:col-span-4 flex items-center gap-1 p-1 rounded-xl bg-slate-100/90 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08] overflow-x-auto"
+        >
+          {(
+            [
+              { id: 'all', label: 'Semua', count: statusCounts.all },
+              { id: 'active', label: 'Aktif', count: statusCounts.active },
+              { id: 'ended', label: 'Selesai', count: statusCounts.ended },
+              { id: 'draft', label: 'Draf', count: statusCounts.draft },
+            ] as { id: RoomStatusFilter; label: string; count: number }[]
+          ).map((tab) => {
+            const isSelected = statusFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                data-testid={`filter-status-${tab.id}`}
+                aria-pressed={isSelected}
+                onClick={() => {
+                  playPopClickFx();
+                  setStatusFilter(tab.id);
+                }}
+                className={`flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-all whitespace-nowrap ${
+                  isSelected
+                    ? 'bg-slate-900 dark:bg-emerald-400 text-white dark:text-slate-950 shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span className="font-mono-num opacity-80">({tab.count})</span>
+              </button>
+            );
+          })}
         </div>
 
         <form
           onSubmit={handleQuickJoinSubmit}
-          className="lg:col-span-6 flex gap-3 items-end"
+          className="lg:col-span-4 flex gap-2 items-center"
         >
           <input
             type="text"
@@ -974,12 +1009,12 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
               setJoinCodeInput(e.target.value.toUpperCase());
               if (joinError) setJoinError('');
             }}
-            placeholder="Gabung kelas teman via kode..."
-            className="flex-1 min-w-0 px-1 py-2.5 bg-transparent border-b-2 border-slate-200 dark:border-white/[0.12] text-slate-900 dark:text-white font-mono-num font-bold text-xs sm:text-sm uppercase placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500 dark:focus:border-sky-400"
+            placeholder="Gabung kode teman..."
+            className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white/70 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.1] text-slate-900 dark:text-white font-mono-num font-bold text-xs uppercase placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500 dark:focus:border-sky-400"
           />
           <button
             type="submit"
-            className="bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs px-5 py-2.5 rounded-full inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            className="bg-sky-600 hover:bg-sky-700 dark:bg-sky-400 dark:hover:bg-sky-300 text-white dark:text-slate-950 font-extrabold text-xs px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
           >
             <DoorOpen className="w-3.5 h-3.5" />
             <span>Gabung</span>
@@ -987,75 +1022,25 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
         </form>
       </div>
       {joinError && (
-        <p className="text-rose-600 dark:text-rose-400 text-xs -mt-4" role="alert">
+        <p className="text-rose-600 dark:text-rose-400 text-xs" role="alert">
           {joinError}
         </p>
       )}
 
-      {/* Filter Status Sederhana */}
-      <div
-        data-testid="my-classes-status-filter"
-        role="group"
-        aria-label="Filter status kelas"
-        className="flex flex-wrap items-center gap-2"
-      >
-        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1">
-          Status:
-        </span>
-        {(
-          [
-            { id: 'all', label: 'Semua', count: statusCounts.all },
-            { id: 'active', label: 'Aktif', count: statusCounts.active },
-            { id: 'ended', label: 'Selesai', count: statusCounts.ended },
-            { id: 'draft', label: 'Draf', count: statusCounts.draft },
-          ] as { id: RoomStatusFilter; label: string; count: number }[]
-        ).map((tab) => {
-          const isSelected = statusFilter === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              data-testid={`filter-status-${tab.id}`}
-              aria-pressed={isSelected}
-              onClick={() => {
-                playPopClickFx();
-                setStatusFilter(tab.id);
-              }}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all border ${
-                isSelected
-                  ? 'bg-slate-900 dark:bg-emerald-400 text-white dark:text-slate-950 border-slate-900 dark:border-emerald-400 shadow-sm'
-                  : 'bg-white/60 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 border-slate-200/80 dark:border-white/[0.1] hover:border-emerald-400/60'
-              }`}
-            >
-              <span>{tab.label}</span>
-              <span
-                className={`font-mono-num text-[11px] ${
-                  isSelected
-                    ? 'opacity-85'
-                    : 'text-slate-500 dark:text-slate-400'
-                }`}
-              >
-                ({tab.count})
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
       {/* Daftar Kelas */}
       {filteredRooms.length === 0 ? (
-        <div className="py-12 text-center space-y-3" data-testid="my-classes-empty-state">
-          <div className="w-12 h-12 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-300 flex items-center justify-center mx-auto">
-            <DoorOpen className="w-6 h-6" />
+        <div className="py-6 text-center space-y-2" data-testid="my-classes-empty-state">
+          <div className="w-10 h-10 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-300 flex items-center justify-center mx-auto">
+            <DoorOpen className="w-5 h-5" />
           </div>
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+          <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
             {ownedRooms.length === 0
               ? 'Anda Belum Memiliki Kelas Sendiri'
               : statusFilter !== 'all' && !searchQuery.trim()
                 ? `Tidak Ada Kelas Berstatus ${getRoomLifecycleStatusLabel(statusFilter)}`
                 : 'Kelas Tidak Ditemukan'}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto">
+          <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto">
             {ownedRooms.length === 0
               ? 'Klik "Buat Kelas Baru" untuk membuat ruang kuis pribadi dengan soal bawaan atau paket soal milik Anda.'
               : statusFilter !== 'all'
@@ -1069,14 +1054,14 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                 playPopClickFx();
                 setStatusFilter('all');
               }}
-              className="mt-1 px-4 py-2 rounded-full border border-slate-300 dark:border-white/[0.14] text-xs font-bold text-slate-800 dark:text-slate-100 hover:border-emerald-400 cursor-pointer"
+              className="mt-1 px-4 py-1.5 rounded-full border border-slate-300 dark:border-white/[0.14] text-xs font-bold text-slate-800 dark:text-slate-100 hover:border-emerald-400 cursor-pointer"
             >
               Tampilkan Semua Kelas
             </button>
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 lg:max-h-[25rem] lg:overflow-y-auto pr-1">
           {filteredRooms.map((room) => {
             const cleanCode = sanitizeRoomCode(room.roomCode);
             const isCurrent = cleanCode === normalizedActiveRoom;
@@ -1101,7 +1086,7 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                 data-testid={`owned-room-card-${room.roomCode}`}
                 data-room-status={roomDeactivated ? 'disabled' : roomStatus}
                 style={cardVars}
-                className={`glass-tile rounded-2xl p-5 flex flex-col justify-between gap-4 ${
+                className={`glass-tile rounded-2xl p-4 flex flex-col justify-between gap-3 ${
                   isCurrent ? 'room-themed-tile' : ''
                 }`}
               >
@@ -1231,13 +1216,13 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
                       playPopClickFx();
                       onManageRoomAdmin(room.roomCode);
                     }}
-                    className={`flex-1 font-extrabold text-xs py-2.5 px-3 rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                    className={`flex-1 min-h-[42px] font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-full inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shadow-sm ${
                       isCurrent && roomThemeHex
                         ? 'room-accent-btn'
                         : 'arcade-btn-amber bg-amber-400 hover:bg-amber-300 text-slate-950'
                     }`}
                   >
-                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                    <ShieldCheck className="w-4 h-4 shrink-0" />
                     <span>Kelola (Admin)</span>
                   </button>
                   {onPracticeRoom && (
@@ -1307,15 +1292,15 @@ export const MyClassesScreen: React.FC<MyClassesScreenProps> = ({
       {joinedRooms.length > 0 && (
         <div
           data-testid="joined-rooms-section"
-          className="pt-6 border-t border-slate-200/70 dark:border-white/[0.08] space-y-3"
+          className="pt-3 border-t border-slate-200/70 dark:border-white/[0.08] space-y-2"
         >
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white inline-flex items-center gap-2">
-              <History className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+            <h2 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white inline-flex items-center gap-2">
+              <History className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
               <span>Kelas yang Pernah Diikuti ({joinedRooms.length})</span>
             </h2>
           </div>
-          <div className="divide-y divide-slate-200/70 dark:divide-white/[0.08] border-y border-slate-200/70 dark:border-white/[0.08]">
+          <div className="divide-y divide-slate-200/70 dark:divide-white/[0.08] border-y border-slate-200/70 dark:border-white/[0.08] max-h-[8.5rem] overflow-y-auto pr-1">
             {joinedRooms.map((jr) => (
               <div
                 key={`joined-${jr.displayRoom}`}
