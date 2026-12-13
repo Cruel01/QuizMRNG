@@ -162,11 +162,11 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
     }
   };
 
-  const handleExportPdf = () => {
+  const handleExportPdf = async () => {
     playPopClickFx();
     setExportingPdf(true);
     try {
-      const result = downloadLeaderboardSummaryPdf({
+      const result = await downloadLeaderboardSummaryPdf({
         deviceId,
         totalQuestions,
         leaderboard,

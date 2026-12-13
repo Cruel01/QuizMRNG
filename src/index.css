@@ -98,8 +98,8 @@
 
 /* Futuristic Open-Canvas Interactive Surface (no heavy opaque boxes) */
 .glass-tile {
-  background: rgba(248, 250, 252, 0.72);
-  backdrop-filter: blur(12px);
+  background: rgba(248, 250, 252, 0.84);
+  backdrop-filter: blur(6px);
   border: 1px solid rgba(15, 23, 42, 0.08);
   transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
     background-color 0.16s ease,
@@ -108,7 +108,7 @@
 }
 
 .dark .glass-tile {
-  background: rgba(255, 255, 255, 0.035);
+  background: rgba(13, 19, 46, 0.72);
   border-color: rgba(255, 255, 255, 0.09);
 }
 
@@ -623,4 +623,33 @@
   .glass-tile:hover:not(:disabled) {
     transform: none;
   }
+  .card-3d-inner {
+    transition: none;
+  }
 }
+
+/* Lightweight GPU-Composited 3D Card Flip (Zero layout reflow) */
+.card-3d-stage {
+  perspective: 1100px;
+}
+
+.card-3d-inner {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.card-3d-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.card-3d-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.card-3d-back {
+  transform: rotateY(180deg);
+}
+

@@ -14,11 +14,12 @@ import {
   collection,
   doc,
   getDoc,
-  getDocFromServer,
   setDoc,
   deleteDoc,
   getDocs,
+  limit,
   onSnapshot,
+  orderBy,
   query,
   runTransaction,
   where,
@@ -36,6 +37,7 @@ import {
   normalizeRoomThemeColor,
   sanitizeRoomCode,
   sanitizeShareCode,
+  shouldUpsertUserProfileOnAuth,
 } from './engine';
 import { DEFAULT_QUESTIONS, DEFAULT_QUIZ_SETTINGS } from './questions';
 import type {
@@ -125,16 +127,7 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-async function testConnection() {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
-  }
-}
-void testConnection();
+// Connection check runs lazily via active Firestore listeners instead of cold-boot reads.
 
 export function getActiveFirebaseAppId(): string {
   return currentAppId;
@@ -343,7 +336,9 @@ export function subscribeAuthState(
     ]);
     const profile = toAuthProfile(firebaseUser, isAdmin, stored as Partial<AuthUserProfile> | null);
     onAuthChange(profile, true);
-    void upsertUserProfileToCloud(profile);
+    if (shouldUpsertUserProfileOnAuth(profile, stored)) {
+      void upsertUserProfileToCloud(profile);
+    }
   });
 }
 
@@ -416,16 +411,19 @@ export interface FirebaseCallbacks {
   onQuestionsUpdate: (questions: Question[]) => void;
   onSessionUpdate: (session: SessionState) => void;
   onSettingsUpdate: (settings: QuizSettings) => void;
-  onWaitingPlayersUpdate: (players: WaitingPlayer[]) => void;
-  onActivePlayersUpdate: (players: ActivePlayer[]) => void;
-  onIncomingSabotage: (event: SabotageEvent) => void;
+  onWaitingPlayersUpdate?: (players: WaitingPlayer[]) => void;
+  onActivePlayersUpdate?: (players: ActivePlayer[]) => void;
+  onIncomingSabotage?: (event: SabotageEvent) => void;
   onBossStateUpdate?: (boss: BossRaidState | null) => void;
   onLiveReactionsUpdate?: (events: LiveReactionEvent[]) => void;
+  includePresence?: boolean;
+  includeBoss?: boolean;
+  includeSabotage?: boolean;
+  includeReactions?: boolean;
 }
 
 export function initFirebaseSync(callbacks: FirebaseCallbacks): () => void {
   const unsubscribers: (() => void)[] = [];
-  let lastHandledSabotageTs = 0;
 
   const appId = getRoomFirebaseAppId(callbacks.roomCode);
   currentAppId = appId;
@@ -536,107 +534,54 @@ export function initFirebaseSync(callbacks: FirebaseCallbacks): () => void {
     )
   );
 
-  // 5. Ruang Tunggu Live
-  const waitCol = collection(db, ...baseSegments, 'waiting_room');
-  unsubscribers.push(
-    onSnapshot(
-      waitCol,
-      (snapshot) => {
-        const wList: WaitingPlayer[] = [];
-        snapshot.forEach((d) => wList.push(d.data() as WaitingPlayer));
-        wList.sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
-        callbacks.onWaitingPlayersUpdate(wList);
-      },
-      (error) => {
-        logListenerError(error, OperationType.LIST, `${basePath}/waiting_room`);
-      }
-    )
-  );
-
-  // 6. Pemain Aktif Real-Time
-  const activeCol = collection(db, ...baseSegments, 'active_players');
-  unsubscribers.push(
-    onSnapshot(
-      activeCol,
-      (snapshot) => {
-        const aList: ActivePlayer[] = [];
-        snapshot.forEach((d) => aList.push(d.data() as ActivePlayer));
-        callbacks.onActivePlayersUpdate(aList);
-      },
-      (error) => {
-        logListenerError(error, OperationType.LIST, `${basePath}/active_players`);
-      }
-    )
-  );
-
-  // 7. Sabotase / Debuff Real-Time untuk perangkat ini
-  const sabotageDocRef = doc(db, ...baseSegments, 'sabotage', callbacks.deviceId);
-  unsubscribers.push(
-    onSnapshot(
-      sabotageDocRef,
-      (docSnap) => {
-        if (docSnap.exists()) {
-          const sData = docSnap.data() as SabotageEvent;
-          if (
-            sData &&
-            sData.createdAt &&
-            sData.createdAt > lastHandledSabotageTs &&
-            Date.now() - sData.createdAt < 20000
-          ) {
-            lastHandledSabotageTs = sData.createdAt;
-            callbacks.onIncomingSabotage(sData);
-          }
-        }
-      },
-      (error) => {
-        logListenerError(
-          error,
-          OperationType.GET,
-          `${basePath}/sabotage/${callbacks.deviceId}`
-        );
-      }
-    )
-  );
-
-  // 8. Boss Raid Shared HP State
-  if (callbacks.onBossStateUpdate) {
-    const bossDocRef = doc(db, ...baseSegments, 'config', 'boss_state');
+  // 5. Ruang Tunggu & Pemain Aktif Real-Time (optional when gated separately)
+  if (
+    callbacks.includePresence !== false &&
+    callbacks.onWaitingPlayersUpdate &&
+    callbacks.onActivePlayersUpdate
+  ) {
     unsubscribers.push(
-      onSnapshot(
-        bossDocRef,
-        (docSnap) => {
-          callbacks.onBossStateUpdate?.(
-            docSnap.exists() ? (docSnap.data() as BossRaidState) : null
-          );
-        },
-        (error) => {
-          logListenerError(error, OperationType.GET, `${basePath}/config/boss_state`);
+      subscribeRoomPresenceCloud(
+        callbacks.roomCode,
+        callbacks.isAuthenticated,
+        {
+          onWaitingPlayersUpdate: callbacks.onWaitingPlayersUpdate,
+          onActivePlayersUpdate: callbacks.onActivePlayersUpdate,
         }
       )
     );
   }
 
-  // 9. Live Cheers & Reactions Feed
-  if (callbacks.onLiveReactionsUpdate) {
-    const reactCol = collection(db, ...baseSegments, 'live_reactions');
+  // 7. Sabotase / Debuff Real-Time (optional when gated separately)
+  if (callbacks.includeSabotage !== false && callbacks.onIncomingSabotage) {
     unsubscribers.push(
-      onSnapshot(
-        reactCol,
-        (snapshot) => {
-          const cutoff = Date.now() - 16_000;
-          const items: LiveReactionEvent[] = [];
-          snapshot.forEach((d) => {
-            const ev = d.data() as LiveReactionEvent;
-            if (ev && ev.createdAt && ev.createdAt >= cutoff) {
-              items.push(ev);
-            }
-          });
-          items.sort((a, b) => a.createdAt - b.createdAt);
-          callbacks.onLiveReactionsUpdate?.(items.slice(-18));
-        },
-        (error) => {
-          logListenerError(error, OperationType.LIST, `${basePath}/live_reactions`);
-        }
+      subscribeRoomSabotageCloud(
+        callbacks.roomCode,
+        callbacks.deviceId,
+        callbacks.isAuthenticated,
+        callbacks.onIncomingSabotage
+      )
+    );
+  }
+
+  // 8. Boss Raid Shared HP State (optional when gated separately)
+  if (callbacks.includeBoss !== false && callbacks.onBossStateUpdate) {
+    unsubscribers.push(
+      subscribeRoomBossCloud(
+        callbacks.roomCode,
+        callbacks.isAuthenticated,
+        callbacks.onBossStateUpdate
+      )
+    );
+  }
+
+  // 9. Live Cheers & Reactions Feed (optional when gated separately)
+  if (callbacks.includeReactions !== false && callbacks.onLiveReactionsUpdate) {
+    unsubscribers.push(
+      subscribeRoomReactionsCloud(
+        callbacks.roomCode,
+        callbacks.isAuthenticated,
+        callbacks.onLiveReactionsUpdate
       )
     );
   }
@@ -650,6 +595,172 @@ export function initFirebaseSync(callbacks: FirebaseCallbacks): () => void {
       }
     });
   };
+}
+
+export function subscribeRoomPresenceCloud(
+  roomCode: string,
+  isAuthenticated: boolean,
+  handlers: {
+    onWaitingPlayersUpdate: (players: WaitingPlayer[]) => void;
+    onActivePlayersUpdate: (players: ActivePlayer[]) => void;
+  }
+): () => void {
+  if (!isAuthenticated || !isCloudParticipantFirebaseUser(auth.currentUser)) {
+    return () => {};
+  }
+  const appId = getRoomFirebaseAppId(roomCode);
+  const basePath = `artifacts/${appId}/public/data`;
+  const baseSegments = ['artifacts', appId, 'public', 'data'] as const;
+  const unsubs: (() => void)[] = [];
+
+  const waitCol = collection(db, ...baseSegments, 'waiting_room');
+  unsubs.push(
+    onSnapshot(
+      waitCol,
+      (snapshot) => {
+        const wList: WaitingPlayer[] = [];
+        snapshot.forEach((d) => wList.push(d.data() as WaitingPlayer));
+        wList.sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+        handlers.onWaitingPlayersUpdate(wList);
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.LIST, `${basePath}/waiting_room`);
+        } catch {
+          // ignore
+        }
+      }
+    )
+  );
+
+  const activeCol = collection(db, ...baseSegments, 'active_players');
+  unsubs.push(
+    onSnapshot(
+      activeCol,
+      (snapshot) => {
+        const aList: ActivePlayer[] = [];
+        snapshot.forEach((d) => aList.push(d.data() as ActivePlayer));
+        handlers.onActivePlayersUpdate(aList);
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.LIST, `${basePath}/active_players`);
+        } catch {
+          // ignore
+        }
+      }
+    )
+  );
+
+  return () => {
+    unsubs.forEach((fn) => {
+      try {
+        fn();
+      } catch {
+        // ignore
+      }
+    });
+  };
+}
+
+export function subscribeRoomBossCloud(
+  roomCode: string,
+  isAuthenticated: boolean,
+  onBossStateUpdate: (boss: BossRaidState | null) => void
+): () => void {
+  if (!isAuthenticated || !isCloudParticipantFirebaseUser(auth.currentUser)) {
+    return () => {};
+  }
+  const appId = getRoomFirebaseAppId(roomCode);
+  const basePath = `artifacts/${appId}/public/data`;
+  const bossDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'boss_state');
+  return onSnapshot(
+    bossDocRef,
+    (docSnap) => {
+      onBossStateUpdate(docSnap.exists() ? (docSnap.data() as BossRaidState) : null);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.GET, `${basePath}/config/boss_state`);
+      } catch {
+        // ignore
+      }
+    }
+  );
+}
+
+export function subscribeRoomSabotageCloud(
+  roomCode: string,
+  deviceId: string,
+  isAuthenticated: boolean,
+  onIncomingSabotage: (event: SabotageEvent) => void
+): () => void {
+  if (!isAuthenticated || !deviceId || !isCloudParticipantFirebaseUser(auth.currentUser)) {
+    return () => {};
+  }
+  let lastHandledSabotageTs = 0;
+  const appId = getRoomFirebaseAppId(roomCode);
+  const basePath = `artifacts/${appId}/public/data`;
+  const sabotageDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'sabotage', deviceId);
+  return onSnapshot(
+    sabotageDocRef,
+    (docSnap) => {
+      if (docSnap.exists()) {
+        const sData = docSnap.data() as SabotageEvent;
+        if (
+          sData &&
+          sData.createdAt &&
+          sData.createdAt > lastHandledSabotageTs &&
+          Date.now() - sData.createdAt < 20000
+        ) {
+          lastHandledSabotageTs = sData.createdAt;
+          onIncomingSabotage(sData);
+        }
+      }
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.GET, `${basePath}/sabotage/${deviceId}`);
+      } catch {
+        // ignore
+      }
+    }
+  );
+}
+
+export function subscribeRoomReactionsCloud(
+  roomCode: string,
+  isAuthenticated: boolean,
+  onLiveReactionsUpdate: (events: LiveReactionEvent[]) => void
+): () => void {
+  if (!isAuthenticated || !isCloudParticipantFirebaseUser(auth.currentUser)) {
+    return () => {};
+  }
+  const appId = getRoomFirebaseAppId(roomCode);
+  const basePath = `artifacts/${appId}/public/data`;
+  const reactCol = collection(db, 'artifacts', appId, 'public', 'data', 'live_reactions');
+  return onSnapshot(
+    reactCol,
+    (snapshot) => {
+      const cutoff = Date.now() - 16_000;
+      const items: LiveReactionEvent[] = [];
+      snapshot.forEach((d) => {
+        const ev = d.data() as LiveReactionEvent;
+        if (ev && ev.createdAt && ev.createdAt >= cutoff) {
+          items.push(ev);
+        }
+      });
+      items.sort((a, b) => a.createdAt - b.createdAt);
+      onLiveReactionsUpdate(items.slice(-18));
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, `${basePath}/live_reactions`);
+      } catch {
+        // ignore
+      }
+    }
+  );
 }
 
 function getAuthenticatedUid(): string | null {
@@ -1066,8 +1177,9 @@ export function subscribeCompletedClassesCloud(
       'data',
       'class_gallery'
     );
+    const q = query(colRef, orderBy('finishedAt', 'desc'), limit(24));
     unsub = onSnapshot(
-      colRef,
+      q,
       (snap) => {
         const items: CompletedClassSummary[] = [];
         snap.forEach((d) => {
@@ -1178,7 +1290,7 @@ export function subscribeOwnedRoomsCloud(
   }
   const path = 'rooms';
   try {
-    const q = query(collection(db, 'rooms'), where('hostUid', '==', uid));
+    const q = query(collection(db, 'rooms'), where('hostUid', '==', uid), limit(30));
     return onSnapshot(
       q,
       (snap) => {
@@ -1644,7 +1756,8 @@ export function subscribeQuestionPacksCloud(
   try {
     const q = query(
       collection(db, 'users', uid, 'question_packs'),
-      where('ownerUid', '==', uid)
+      where('ownerUid', '==', uid),
+      limit(40)
     );
     return onSnapshot(
       q,
@@ -1894,7 +2007,8 @@ export function subscribeUserQuizHistoryCloud(
   try {
     const q = query(
       collection(db, 'users', uid, 'quiz_history'),
-      where('ownerUid', '==', uid)
+      where('ownerUid', '==', uid),
+      limit(30)
     );
     return onSnapshot(
       q,

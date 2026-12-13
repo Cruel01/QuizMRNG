@@ -6,6 +6,7 @@ import {
   applyBossDamageToState,
   applySurvivalOutcome,
   applyWagerOutcome,
+  ARENA_MODE_DECK,
   areDebuffsAllowedInSession,
   buildAdminQuickActionDescriptors,
   buildCompletedClassSummary,
@@ -54,9 +55,11 @@ import {
   getFeverMultiplier,
   getGameplayModeLabel,
   getPowerupDisplaySpec,
+  getArenaModeCardByMode,
   getQuestionAnswerKeyDetails,
   getRecentRoomsForLobby,
   getRoomLifecycleStatusLabel,
+  getRoomListenerPlan,
   getSessionLockFlags,
   getSessionRemainingSeconds,
   getShuffledMatchRightIndices,
@@ -96,6 +99,9 @@ import {
   rollWeightedPowerup,
   sanitizeRoomCode,
   sanitizeShareCode,
+  shouldArchiveCompletedGalleryEntry,
+  shouldSubscribeQuestionPacks,
+  shouldUpsertUserProfileOnAuth,
   STALE_ACTIVE_PLAYER_MS,
   togglePowerupInList,
   VOYAGE_ISLAND_THEMES,
@@ -2019,5 +2025,247 @@ test('buildLeaderboardPdfReportData & sanitizePdfText format KPIs, standings, te
   assert.equal(localReport.individualRows.length, 0);
   assert.equal(localReport.kpis.totalParticipants, 0);
 });
+
+test('getRoomListenerPlan gates Firestore listeners strictly by screen, gameplayMode, and sessionMode', () => {
+  // Guest / offline or login screen attaches zero room listeners
+  assert.deepEqual(
+    getRoomListenerPlan({
+      isCloudParticipant: false,
+      screen: 'lobby',
+      gameplayMode: 'boss_raid',
+      sessionMode: 'live_started',
+      isLocalPractice: false,
+    }),
+    {
+      coreRoom: false,
+      presence: false,
+      bossState: false,
+      sabotage: false,
+      liveReactions: false,
+      completedGallery: false,
+    }
+  );
+
+  // Classic lobby does not open bossState, sabotage, or liveReactions
+  assert.deepEqual(
+    getRoomListenerPlan({
+      isCloudParticipant: true,
+      screen: 'lobby',
+      gameplayMode: 'classic',
+      sessionMode: 'free',
+      isLocalPractice: false,
+    }),
+    {
+      coreRoom: true,
+      presence: true,
+      bossState: false,
+      sabotage: false,
+      liveReactions: false,
+      completedGallery: true,
+    }
+  );
+
+  // Profile / Question Banks drop transient presence, boss, sabotage, reactions, gallery listeners
+  assert.deepEqual(
+    getRoomListenerPlan({
+      isCloudParticipant: true,
+      screen: 'profile',
+      gameplayMode: 'boss_raid',
+      sessionMode: 'live_started',
+      isLocalPractice: false,
+    }),
+    {
+      coreRoom: true,
+      presence: false,
+      bossState: false,
+      sabotage: false,
+      liveReactions: false,
+      completedGallery: false,
+    }
+  );
+
+  // Live Boss Raid quiz opens presence + boss + sabotage + reactions, without gallery
+  assert.deepEqual(
+    getRoomListenerPlan({
+      isCloudParticipant: true,
+      screen: 'quiz',
+      gameplayMode: 'boss_raid',
+      sessionMode: 'live_started',
+      isLocalPractice: false,
+    }),
+    {
+      coreRoom: true,
+      presence: true,
+      bossState: true,
+      sabotage: true,
+      liveReactions: true,
+      completedGallery: false,
+    }
+  );
+
+  // Mode Bebas / Local Practice never attaches sabotage listener
+  const freeQuizPlan = getRoomListenerPlan({
+    isCloudParticipant: true,
+    screen: 'quiz',
+    gameplayMode: 'classic',
+    sessionMode: 'free',
+    isLocalPractice: false,
+  });
+  assert.equal(freeQuizPlan.sabotage, false);
+  assert.equal(freeQuizPlan.bossState, false);
+
+  const localPracticePlan = getRoomListenerPlan({
+    isCloudParticipant: true,
+    screen: 'quiz',
+    gameplayMode: 'boss_raid',
+    sessionMode: 'live_started',
+    isLocalPractice: true,
+  });
+  assert.equal(localPracticePlan.presence, false);
+  assert.equal(localPracticePlan.sabotage, false);
+  assert.equal(localPracticePlan.bossState, false);
+});
+
+test('ARENA_MODE_DECK & getArenaModeCardByMode provide 4 valid mode showcase cards', () => {
+  assert.equal(ARENA_MODE_DECK.length, 4);
+  for (const card of ARENA_MODE_DECK) {
+    assert.ok(card.title.length > 0);
+    assert.equal(card.backBullets.length, 3);
+  }
+  assert.equal(getArenaModeCardByMode('voyage').title, 'Berlayar Pulau');
+  assert.equal(getArenaModeCardByMode('boss_raid').accentTone, 'amber');
+  assert.equal(getArenaModeCardByMode('unknown' as never).id, 'classic');
+});
+
+test('shouldUpsertUserProfileOnAuth skips redundant profile write when auth fields are unchanged', () => {
+  const profile = {
+    email: 'ryandra@example.com',
+    displayName: 'Ryandra',
+    photoURL: 'https://example.com/a.png',
+    isAdmin: true,
+  };
+
+  assert.equal(shouldUpsertUserProfileOnAuth(profile, null), true);
+  assert.equal(
+    shouldUpsertUserProfileOnAuth(profile, {
+      email: 'ryandra@example.com',
+      displayName: 'Ryandra',
+      photoURL: 'https://example.com/a.png',
+      role: 'admin',
+    }),
+    false
+  );
+  assert.equal(
+    shouldUpsertUserProfileOnAuth(profile, {
+      email: 'ryandra@example.com',
+      displayName: 'Nama Lama',
+      photoURL: 'https://example.com/a.png',
+      role: 'admin',
+    }),
+    true
+  );
+  assert.equal(
+    shouldUpsertUserProfileOnAuth(
+      { ...profile, photoURL: '' },
+      {
+        email: 'ryandra@example.com',
+        displayName: 'Ryandra',
+        role: 'admin',
+      }
+    ),
+    false
+  );
+});
+
+test('shouldArchiveCompletedGalleryEntry deduplicates repeated writes and gates cloud write by authority', () => {
+  const summary = {
+    id: 'KELAS7A_run1',
+    participantCount: 12,
+    topScore: 950,
+    avgScore: 720,
+    topPlayerName: 'Budi',
+  };
+
+  const firstPlayerPass = shouldArchiveCompletedGalleryEntry({
+    summary,
+    lastFingerprint: null,
+    canPersistCloud: false,
+    isAutostartDemo: false,
+  });
+  assert.equal(firstPlayerPass.archiveLocal, true);
+  assert.equal(firstPlayerPass.writeCloud, false);
+
+  const hostFirstPass = shouldArchiveCompletedGalleryEntry({
+    summary,
+    lastFingerprint: null,
+    canPersistCloud: true,
+    isAutostartDemo: false,
+  });
+  assert.equal(hostFirstPass.archiveLocal, true);
+  assert.equal(hostFirstPass.writeCloud, true);
+
+  const duplicatePass = shouldArchiveCompletedGalleryEntry({
+    summary,
+    lastFingerprint: hostFirstPass.nextFingerprint,
+    canPersistCloud: true,
+    isAutostartDemo: false,
+  });
+  assert.equal(duplicatePass.archiveLocal, false);
+  assert.equal(duplicatePass.writeCloud, false);
+
+  const updatedScorePass = shouldArchiveCompletedGalleryEntry({
+    summary: { ...summary, participantCount: 13, topScore: 980 },
+    lastFingerprint: hostFirstPass.nextFingerprint,
+    canPersistCloud: true,
+    isAutostartDemo: false,
+  });
+  assert.equal(updatedScorePass.archiveLocal, true);
+  assert.equal(updatedScorePass.writeCloud, true);
+});
+
+test('shouldSubscribeQuestionPacks only subscribes for verified users on pack-aware screens', () => {
+  assert.equal(
+    shouldSubscribeQuestionPacks({
+      isVerifiedAccount: true,
+      hasUid: true,
+      screen: 'lobby',
+    }),
+    false
+  );
+  assert.equal(
+    shouldSubscribeQuestionPacks({
+      isVerifiedAccount: true,
+      hasUid: true,
+      screen: 'quiz',
+    }),
+    false
+  );
+  assert.equal(
+    shouldSubscribeQuestionPacks({
+      isVerifiedAccount: true,
+      hasUid: true,
+      screen: 'question_banks',
+    }),
+    true
+  );
+  assert.equal(
+    shouldSubscribeQuestionPacks({
+      isVerifiedAccount: true,
+      hasUid: true,
+      screen: 'my_classes',
+    }),
+    true
+  );
+  assert.equal(
+    shouldSubscribeQuestionPacks({
+      isVerifiedAccount: false,
+      hasUid: true,
+      screen: 'question_banks',
+    }),
+    false
+  );
+});
+
+
 
 

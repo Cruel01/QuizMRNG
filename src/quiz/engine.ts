@@ -26,6 +26,7 @@ import type {
   RecentRoomEntry,
   RoomLifecycleStatus,
   RoomStatusFilter,
+  ScreenName,
   SessionMode,
   SessionState,
   SharedQuestionPack,
@@ -2953,4 +2954,247 @@ export function buildAdminQuickActionDescriptors(
     },
   ];
 }
+
+// ---------------------------------------------------------------------------
+// Cost Optimization & Interactive Arena Mode Deck Helpers
+// ---------------------------------------------------------------------------
+
+export interface RoomListenerPlan {
+  coreRoom: boolean;
+  presence: boolean;
+  bossState: boolean;
+  sabotage: boolean;
+  liveReactions: boolean;
+  completedGallery: boolean;
+}
+
+export function getRoomListenerPlan(params: {
+  isCloudParticipant: boolean;
+  screen: ScreenName;
+  gameplayMode: GameplayMode;
+  sessionMode: SessionMode;
+  isLocalPractice: boolean;
+}): RoomListenerPlan {
+  if (!params.isCloudParticipant || params.screen === 'login') {
+    return {
+      coreRoom: false,
+      presence: false,
+      bossState: false,
+      sabotage: false,
+      liveReactions: false,
+      completedGallery: false,
+    };
+  }
+
+  const isArenaScreen =
+    params.screen === 'lobby' ||
+    params.screen === 'waiting' ||
+    params.screen === 'quiz' ||
+    params.screen === 'leaderboard' ||
+    params.screen === 'admin';
+
+  const isPlayingLive =
+    params.screen === 'quiz' && !params.isLocalPractice;
+
+  return {
+    coreRoom: true,
+    presence: isArenaScreen && !params.isLocalPractice,
+    bossState:
+      isArenaScreen &&
+      !params.isLocalPractice &&
+      params.gameplayMode === 'boss_raid',
+    sabotage:
+      isPlayingLive &&
+      areDebuffsAllowedInSession(params.sessionMode, params.isLocalPractice),
+    liveReactions:
+      !params.isLocalPractice &&
+      (params.screen === 'waiting' ||
+        params.screen === 'quiz' ||
+        params.screen === 'admin'),
+    completedGallery:
+      params.screen === 'lobby' ||
+      params.screen === 'gallery' ||
+      params.screen === 'my_classes',
+  };
+}
+
+export interface ArenaModeCardSpec {
+  id: GameplayMode;
+  code: string;
+  title: string;
+  subtitle: string;
+  accentTone: 'emerald' | 'sky' | 'rose' | 'amber';
+  frontHighlight: string;
+  backRulesTitle: string;
+  backBullets: [string, string, string];
+  statLabel: string;
+  statValue: string;
+}
+
+export const ARENA_MODE_DECK: ArenaModeCardSpec[] = [
+  {
+    id: 'classic',
+    code: '01 / ARENA',
+    title: 'Kuis Klasik',
+    subtitle: 'Cepat · Tepat · Buff Real-Time',
+    accentTone: 'emerald',
+    frontHighlight:
+      'Balapan skor instan dengan kombo Fever & kartu Buff strategis.',
+    backRulesTitle: 'Taktik Mode Klasik',
+    backBullets: [
+      'Jawab secepat mungkin untuk memaksimalkan bonus waktu.',
+      'Rangkai 3-5 jawaban benar beruntun untuk mengaktifkan Fever 2x.',
+      'Simpan kartu Skor 2x, 50:50, atau Perisai dari streak kombo.',
+    ],
+    statLabel: 'Tempo',
+    statValue: 'Kilat',
+  },
+  {
+    id: 'voyage',
+    code: '02 / EKSPEDISI',
+    title: 'Berlayar Pulau',
+    subtitle: 'Solo atau Tim · Mini-Game Pelabuhan',
+    accentTone: 'sky',
+    frontHighlight:
+      'Layari kepulauan Nusantara per 5 soal & buka peti harta karun.',
+    backRulesTitle: 'Taktik Berlayar Pulau',
+    backBullets: [
+      'Setiap 5 soal menuntaskan 1 leg pelayaran menuju pulau baru.',
+      'Singgah di pulau memicu tantangan singkat berhadiah item.',
+      'Dapat dimainkan Solo maupun beregu dengan klasemen Tim.',
+    ],
+    statLabel: 'Format',
+    statValue: 'Tim / Solo',
+  },
+  {
+    id: 'survival',
+    code: '03 / BERTAHAN',
+    title: 'Survival Hati',
+    subtitle: 'Nyawa Terbatas · Battle Royale',
+    accentTone: 'rose',
+    frontHighlight:
+      'Jaga jantung nyawa tetap menyala hingga soal terakhir.',
+    backRulesTitle: 'Taktik Mode Survival',
+    backBullets: [
+      'Setiap kesalahan mengurangi 1 nyawa sesuai batas Admin.',
+      'Pemain yang kehabisan nyawa langsung tereliminasi dari ronde.',
+      'Gunakan 50:50 dan Petunjuk Pintar pada soal berisiko tinggi.',
+    ],
+    statLabel: 'Risiko',
+    statValue: 'Tinggi',
+  },
+  {
+    id: 'boss_raid',
+    code: '04 / KO-OP',
+    title: 'Boss Raid Nusantara',
+    subtitle: 'Serangan Bersama · HP Bos Real-Time',
+    accentTone: 'amber',
+    frontHighlight:
+      'Gabungkan damage seluruh kelas untuk menumbangkan Bos legendaris.',
+    backRulesTitle: 'Taktik Boss Raid',
+    backBullets: [
+      'Jawaban benar memberi damage langsung ke bar HP Bos bersama.',
+      'Kombo Fever & kartu Skor 2x memicu Critical Hit berlipat.',
+      'Tumbangkan Bos bersama sebelum seluruh soal selesai.',
+    ],
+    statLabel: 'Aksi',
+    statValue: 'Ko-op Kelas',
+  },
+];
+
+export function getArenaModeCardByMode(
+  mode?: GameplayMode | string | null
+): ArenaModeCardSpec {
+  const normalized = normalizeGameplayMode(mode);
+  return (
+    ARENA_MODE_DECK.find((card) => card.id === normalized) || ARENA_MODE_DECK[0]
+  );
+}
+
+export function shouldUpsertUserProfileOnAuth(
+  incomingProfile: {
+    email: string;
+    displayName: string;
+    photoURL?: string;
+    isAdmin: boolean;
+  },
+  storedDoc: Record<string, unknown> | null | undefined
+): boolean {
+  if (!storedDoc || typeof storedDoc !== 'object') {
+    return true;
+  }
+  const expectedRole = incomingProfile.isAdmin ? 'admin' : 'player';
+  const storedEmail = typeof storedDoc.email === 'string' ? storedDoc.email : '';
+  const storedDisplayName =
+    typeof storedDoc.displayName === 'string' ? storedDoc.displayName : '';
+  const storedPhotoUrl =
+    typeof storedDoc.photoURL === 'string' ? storedDoc.photoURL : '';
+  const storedRole = typeof storedDoc.role === 'string' ? storedDoc.role : '';
+
+  return (
+    storedEmail !== (incomingProfile.email || '') ||
+    storedDisplayName !== (incomingProfile.displayName || '') ||
+    storedPhotoUrl !== (incomingProfile.photoURL || '') ||
+    storedRole !== expectedRole
+  );
+}
+
+export function buildCompletedGalleryFingerprint(
+  summary: Pick<
+    CompletedClassSummary,
+    'id' | 'participantCount' | 'topScore' | 'avgScore' | 'topPlayerName'
+  >
+): string {
+  return `${summary.id}:${summary.participantCount}:${summary.topScore}:${summary.avgScore}:${summary.topPlayerName}`;
+}
+
+export function shouldArchiveCompletedGalleryEntry(params: {
+  summary: Pick<
+    CompletedClassSummary,
+    'id' | 'participantCount' | 'topScore' | 'avgScore' | 'topPlayerName'
+  >;
+  lastFingerprint: string | null;
+  canPersistCloud: boolean;
+  isAutostartDemo: boolean;
+}): {
+  archiveLocal: boolean;
+  writeCloud: boolean;
+  nextFingerprint: string;
+} {
+  const nextFingerprint = buildCompletedGalleryFingerprint(params.summary);
+  if (params.isAutostartDemo) {
+    return {
+      archiveLocal: false,
+      writeCloud: false,
+      nextFingerprint: params.lastFingerprint ?? nextFingerprint,
+    };
+  }
+  const changed = params.lastFingerprint !== nextFingerprint;
+  return {
+    archiveLocal: changed,
+    writeCloud: changed && params.canPersistCloud,
+    nextFingerprint,
+  };
+}
+
+const QUESTION_PACK_ACTIVE_SCREENS = new Set<ScreenName>([
+  'question_banks',
+  'my_classes',
+  'local_practice',
+  'admin',
+  'profile',
+]);
+
+export function shouldSubscribeQuestionPacks(params: {
+  isVerifiedAccount: boolean;
+  hasUid: boolean;
+  screen: ScreenName;
+}): boolean {
+  if (!params.isVerifiedAccount || !params.hasUid) {
+    return false;
+  }
+  return QUESTION_PACK_ACTIVE_SCREENS.has(params.screen);
+}
+
+
 

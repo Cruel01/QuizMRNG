@@ -10,22 +10,17 @@ import {
   Compass,
   Copy,
   DoorOpen,
-  Flame,
-  Heart,
   History,
   Lock,
   PawPrint,
   Play,
   PowerOff,
-  Radio,
   RotateCcw,
   Scissors,
   Shield,
   ShieldCheck,
-  Ship,
   Shuffle,
   Snowflake,
-  Swords,
   Tag,
   Tornado,
   Trophy,
@@ -68,6 +63,7 @@ import {
   NusantaraCompassIcon,
   SpinningHourglassIcon,
 } from './AnimatedIcons';
+import { ArenaModeDeck } from './ArenaModeDeck';
 import { PlayerAvatarBadge } from './PlayerAvatarBadge';
 
 interface LobbyScreenProps {
@@ -298,19 +294,6 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   const activeLobbyTab =
     !showPowerupGuideTab && lobbyTab === 'powerups' ? 'categories' : lobbyTab;
 
-  const classicSubtitleLabel = useMemo(() => {
-    if (!gamificationActive || enabledPowerups.length === 0) {
-      return 'Kuis interaktif real-time';
-    }
-    if (enabledPowerups.length === 1) {
-      return `Fitur ${getPowerupDisplaySpec(enabledPowerups[0], settings.gameplayMode).name} aktif`;
-    }
-    const hasDebuff = enabledPowerups.some(
-      (id) => getPowerupDisplaySpec(id, settings.gameplayMode).kind === 'debuff'
-    );
-    return hasDebuff ? 'Buff & Debuff real-time' : 'Buff real-time aktif';
-  }, [enabledPowerups, gamificationActive, settings.gameplayMode]);
-
   const classDisabled = isClassDeactivated(sessionState);
   const sessionExpired = isSessionTimeExpired(sessionState, settings);
   const sessionEnded = sessionMode === 'ended' || sessionExpired;
@@ -339,39 +322,6 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
         ? sessionState.durationMinutes
         : settings.quizDurationMinutes
     ) || 0;
-
-  const gameplaySpotlight = useMemo(() => {
-    if (settings.gameplayMode === 'voyage') {
-      return {
-        title: getGameplayModeLabel('voyage'),
-        desc: 'Berlayar antar pulau Nusantara, singgah di checkpoint dermaga, dan kumpulkan peti harta karun.',
-        icon: <Ship className="w-5 h-5 text-sky-600 dark:text-sky-300" />,
-        haloBg: 'bg-gradient-to-br from-sky-100 to-cyan-100 dark:from-sky-500/20 dark:to-cyan-500/10',
-      };
-    }
-    if (settings.gameplayMode === 'survival') {
-      return {
-        title: `${getGameplayModeLabel('survival')} (${settings.startingLives ?? 3} Hati)`,
-        desc: 'Setiap jawaban salah mengurangi 1 nyawa hati. Pertahankan nyawamu sampai garis akhir!',
-        icon: <Heart className="w-5 h-5 text-rose-600 dark:text-rose-400" />,
-        haloBg: 'bg-gradient-to-br from-rose-100 to-pink-100 dark:from-rose-500/20 dark:to-pink-500/10',
-      };
-    }
-    if (settings.gameplayMode === 'boss_raid') {
-      return {
-        title: getGameplayModeLabel('boss_raid'),
-        desc: 'Jawaban benar semua peserta mengurangi HP Bos Nusantara secara serentak (Co-op Raid).',
-        icon: <Swords className="w-5 h-5 text-amber-600 dark:text-amber-300" />,
-        haloBg: 'bg-gradient-to-br from-amber-100 to-orange-100 dark:from-amber-400/20 dark:to-orange-500/10',
-      };
-    }
-    return {
-      title: getGameplayModeLabel('classic'),
-      desc: classicSubtitleLabel + '. Jawab cepat & tepat untuk memuncaki papan peringkat.',
-      icon: <Flame className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />,
-      haloBg: 'bg-gradient-to-br from-lime-100 to-emerald-100 dark:from-emerald-500/20 dark:to-teal-500/10',
-    };
-  }, [classicSubtitleLabel, settings.gameplayMode, settings.startingLives]);
 
   const featureSummaryList = [
     settings.hostPaced ? 'Serentak Host' : null,
@@ -1216,33 +1166,12 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               </div>
             )}
 
-            {/* Spotlight #2: Mode Gameplay Supporting Card */}
-            <div className="rounded-2xl bg-slate-900/[0.03] dark:bg-white/[0.035] border border-slate-200/75 dark:border-white/[0.08] p-4 space-y-2">
-              <div className="flex items-start gap-3">
-                <div
-                  className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${gameplaySpotlight.haloBg}`}
-                >
-                  {gameplaySpotlight.icon}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="font-display text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-                    {gameplaySpotlight.title}
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-snug">
-                    {gameplaySpotlight.desc}
-                  </p>
-                </div>
-              </div>
-
-              {featureSummaryList.length > 0 && (
-                <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate pt-1 border-t border-slate-200/60 dark:border-white/[0.07]">
-                  Aktif:{' '}
-                  <span className="text-slate-800 dark:text-slate-200 font-semibold">
-                    {featureSummaryList.join(' · ')}
-                  </span>
-                </div>
-              )}
-            </div>
+            {/* Spotlight #2: Interactive 3D Flippable Mode Card */}
+            <ArenaModeDeck
+              variant="single"
+              activeMode={settings.gameplayMode}
+              featureSummary={featureSummaryList.join(' · ')}
+            />
 
             {/* Tier 3: Quiet Underline Tabs: Kategori Soal vs Buff */}
             <div className="space-y-2 px-1">

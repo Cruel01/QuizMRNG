@@ -1,4 +1,3 @@
-import { jsPDF } from 'jspdf';
 import {
   aggregateTeamLeaderboard,
   computePlayerPerformanceStats,
@@ -314,16 +313,17 @@ export function buildLeaderboardPdfReportData(
   };
 }
 
-export function downloadLeaderboardSummaryPdf(params: LeaderboardPdfParams): {
+export async function downloadLeaderboardSummaryPdf(params: LeaderboardPdfParams): Promise<{
   success: boolean;
   filename: string;
   pageCount: number;
-} {
+}> {
   const report = buildLeaderboardPdfReportData(params);
   if (typeof document === 'undefined') {
     return { success: false, filename: report.filename, pageCount: 0 };
   }
 
+  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',

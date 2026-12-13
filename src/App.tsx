@@ -1,20 +1,40 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { CheckCircle2, DoorOpen, ShieldCheck, X } from 'lucide-react';
-import { AdminDashboard } from './components/AdminDashboard';
-import { ClassGalleryScreen } from './components/ClassGalleryScreen';
-import { IslandMinigameModal, type IslandMinigameReward } from './components/IslandMinigameModal';
-import { LeaderboardScreen } from './components/LeaderboardScreen';
-import { LiveLeaderboardModal } from './components/LiveLeaderboardModal';
+import type { IslandMinigameReward } from './components/IslandMinigameModal';
 import { LobbyScreen } from './components/LobbyScreen';
-import { LocalPracticeScreen } from './components/LocalPracticeScreen';
 import { LoginScreen } from './components/LoginScreen';
-import { MyClassesScreen } from './components/MyClassesScreen';
-import { ProfileScreen } from './components/ProfileScreen';
-import { QuestionBankScreen } from './components/QuestionBankScreen';
 import { QuizScreen, type QuestionFeedbackState } from './components/QuizScreen';
 import { ContextualRoomBar, TopNavBar } from './components/TopNavBar';
 import { WaitingRoomScreen } from './components/WaitingRoomScreen';
+
+const AdminDashboard = lazy(() =>
+  import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
+);
+const ClassGalleryScreen = lazy(() =>
+  import('./components/ClassGalleryScreen').then((m) => ({ default: m.ClassGalleryScreen }))
+);
+const IslandMinigameModal = lazy(() =>
+  import('./components/IslandMinigameModal').then((m) => ({ default: m.IslandMinigameModal }))
+);
+const LeaderboardScreen = lazy(() =>
+  import('./components/LeaderboardScreen').then((m) => ({ default: m.LeaderboardScreen }))
+);
+const LiveLeaderboardModal = lazy(() =>
+  import('./components/LiveLeaderboardModal').then((m) => ({ default: m.LiveLeaderboardModal }))
+);
+const LocalPracticeScreen = lazy(() =>
+  import('./components/LocalPracticeScreen').then((m) => ({ default: m.LocalPracticeScreen }))
+);
+const MyClassesScreen = lazy(() =>
+  import('./components/MyClassesScreen').then((m) => ({ default: m.MyClassesScreen }))
+);
+const ProfileScreen = lazy(() =>
+  import('./components/ProfileScreen').then((m) => ({ default: m.ProfileScreen }))
+);
+const QuestionBankScreen = lazy(() =>
+  import('./components/QuestionBankScreen').then((m) => ({ default: m.QuestionBankScreen }))
+);
 import { DEFAULT_AVATAR_ID } from './quiz/avatars';
 import {
   applyThemeMode,
@@ -51,6 +71,7 @@ import {
   getPlayerRankInfo,
   getPowerupDisplaySpec,
   getRecentRoomsForLobby,
+  getRoomListenerPlan,
   getSessionLockFlags,
   getSessionRemainingSeconds,
   getShuffledMatchRightIndices,
@@ -84,6 +105,8 @@ import {
   safeRemoveStorage,
   safeSetStorage,
   sanitizeRoomCode,
+  shouldArchiveCompletedGalleryEntry,
+  shouldSubscribeQuestionPacks,
 } from './quiz/engine';
 import {
   applyBossDamageTransactionCloud,
@@ -124,6 +147,10 @@ import {
   subscribeCompletedClassesCloud,
   subscribeOwnedRoomsCloud,
   subscribeQuestionPacksCloud,
+  subscribeRoomBossCloud,
+  subscribeRoomPresenceCloud,
+  subscribeRoomReactionsCloud,
+  subscribeRoomSabotageCloud,
   subscribeUserQuizHistoryCloud,
   syncRoomQuestionCountCloud,
   toggleShareQuestionPackCloud,
@@ -623,6 +650,7 @@ export default function App() {
   bossStateRef.current = bossState;
   const toastTimerRef = useRef<number | null>(null);
   const isAutostartDemoRef = useRef(false);
+  const lastArchivedGalleryKeyRef = useRef<string | null>(null);
   const sessionStateRef = useRef(sessionState);
   sessionStateRef.current = sessionState;
   const autoFinishTriggeredRef = useRef(false);
@@ -1203,7 +1231,19 @@ export default function App() {
     Boolean(pinUnlockedRooms['default']) ||
     (!roomCode && canDirectAdmin);
 
-  // Initialize / Re-initialize Firebase Cloud sync when roomCode or auth changes
+  const roomListenerPlan = useMemo(
+    () =>
+      getRoomListenerPlan({
+        isCloudParticipant,
+        screen,
+        gameplayMode: settings.gameplayMode,
+        sessionMode,
+        isLocalPractice,
+      }),
+    [isCloudParticipant, screen, settings.gameplayMode, sessionMode, isLocalPractice]
+  );
+
+  // Core room config + leaderboard listener (persistent per active room, zero screen-switch re-reads)
   useEffect(() => {
     if (!authReady) return;
     if (!isCloudParticipant) {
@@ -1217,6 +1257,10 @@ export default function App() {
       deviceId,
       roomCode,
       isAuthenticated: isCloudParticipant,
+      includePresence: false,
+      includeBoss: false,
+      includeSabotage: false,
+      includeReactions: false,
       onStatusChange: (status, label) => {
         setCloudStatus(status);
         setCloudLabel(label);
@@ -1269,21 +1313,44 @@ export default function App() {
           JSON.stringify(merged)
         );
       },
-      onWaitingPlayersUpdate: (players) => {
-        setWaitingPlayers(players);
-      },
-      onActivePlayersUpdate: (players) => {
-        setActivePlayers(players);
-      },
-      onBossStateUpdate: (nextBoss) => {
-        if (!isAutostartDemoRef.current) {
-          setBossState(nextBoss);
-        }
-      },
-      onLiveReactionsUpdate: (events) => {
-        setLiveReactions(events);
-      },
-      onIncomingSabotage: (ev: SabotageEvent) => {
+    });
+
+    return unsub;
+  }, [authReady, completedRecordKey, deviceId, isCloudParticipant, roomCode, storageScope]);
+
+  // Gated Presence listener (waiting_room + active_players): only active on arena screens
+  useEffect(() => {
+    if (!authReady || !roomListenerPlan.presence) return () => {};
+    return subscribeRoomPresenceCloud(roomCode, isCloudParticipant, {
+      onWaitingPlayersUpdate: setWaitingPlayers,
+      onActivePlayersUpdate: setActivePlayers,
+    });
+  }, [authReady, isCloudParticipant, roomCode, roomListenerPlan.presence]);
+
+  // Gated Boss Raid listener: only attached when gameplayMode === 'boss_raid' on arena screens
+  useEffect(() => {
+    if (!authReady || !roomListenerPlan.bossState) return () => {};
+    return subscribeRoomBossCloud(roomCode, isCloudParticipant, (nextBoss) => {
+      if (!isAutostartDemoRef.current) {
+        setBossState(nextBoss);
+      }
+    });
+  }, [authReady, isCloudParticipant, roomCode, roomListenerPlan.bossState]);
+
+  // Gated Live Reactions listener: only active on waiting room, quiz, and admin
+  useEffect(() => {
+    if (!authReady || !roomListenerPlan.liveReactions) return () => {};
+    return subscribeRoomReactionsCloud(roomCode, isCloudParticipant, setLiveReactions);
+  }, [authReady, isCloudParticipant, roomCode, roomListenerPlan.liveReactions]);
+
+  // Gated Sabotage listener: only attached during live multiplayer quiz play
+  useEffect(() => {
+    if (!authReady || !roomListenerPlan.sabotage) return () => {};
+    return subscribeRoomSabotageCloud(
+      roomCode,
+      deviceId,
+      isCloudParticipant,
+      (ev: SabotageEvent) => {
         if (ev.targetDeviceId !== deviceId) return;
         if (screenRef.current !== 'quiz') return;
         if (isLocalPracticeRef.current) return;
@@ -1339,21 +1406,19 @@ export default function App() {
             `${getPowerupDisplaySpec('TORNADO', settingsRef.current.gameplayMode).name} dari ${ev.attackerName || 'lawan'} mengguncang dek kapal selama 5 detik!`
           );
         }
-      },
-    });
+      }
+    );
+  }, [authReady, deviceId, isCloudParticipant, notify, roomCode, roomListenerPlan.sabotage]);
 
-    return unsub;
-  }, [authReady, completedRecordKey, deviceId, isCloudParticipant, notify, roomCode, storageScope]);
-
-  // Global subscription for Galeri Kelas Selesai across all rooms (Cloud participants)
+  // Gated Completed Gallery subscription: only active on Lobby, Gallery, or My Classes
   useEffect(() => {
-    if (!authReady || !isCloudParticipant) return () => {};
+    if (!authReady || !roomListenerPlan.completedGallery) return () => {};
     return subscribeCompletedClassesCloud(isCloudParticipant, (items) => {
       setCloudCompletedClasses(items);
     });
-  }, [authReady, isCloudParticipant]);
+  }, [authReady, isCloudParticipant, roomListenerPlan.completedGallery]);
 
-  // Per-account Cloud subscriptions: Kelas Saya, Bank Soal Pribadi, dan Riwayat Kuis (Verified accounts only)
+  // Per-account Cloud subscriptions: Kelas Saya dan Riwayat Kuis (Verified accounts only)
   useEffect(() => {
     if (!authReady || !isCloudAccountVerified || !authUser?.uid) {
       setOwnedRooms([]);
@@ -1363,14 +1428,28 @@ export default function App() {
     }
     const uid = authUser.uid;
     const unsubRooms = subscribeOwnedRoomsCloud(uid, setOwnedRooms);
-    const unsubPacks = subscribeQuestionPacksCloud(uid, setQuestionPacks);
     const unsubHist = subscribeUserQuizHistoryCloud(uid, setUserQuizHistory);
     return () => {
       unsubRooms();
-      unsubPacks();
       unsubHist();
     };
   }, [authReady, authUser?.uid, isCloudAccountVerified]);
+
+  // Gated Question Pack listener: attach onSnapshot only when user visits pack-aware screens
+  useEffect(() => {
+    if (
+      !authReady ||
+      !shouldSubscribeQuestionPacks({
+        isVerifiedAccount: isCloudAccountVerified,
+        hasUid: Boolean(authUser?.uid),
+        screen,
+      }) ||
+      !authUser?.uid
+    ) {
+      return () => {};
+    }
+    return subscribeQuestionPacksCloud(authUser.uid, setQuestionPacks);
+  }, [authReady, authUser?.uid, isCloudAccountVerified, screen]);
 
   useEffect(() => {
     if (screen !== 'my_classes' || !authReady) return;
@@ -1488,14 +1567,33 @@ export default function App() {
         leaderboard: targetRecords,
         totalQuestions: playDeck.length || questions.length,
       });
+      const archivePlan = shouldArchiveCompletedGalleryEntry({
+        summary,
+        lastFingerprint: lastArchivedGalleryKeyRef.current,
+        canPersistCloud: Boolean(isCloudAccountVerified && canManageActiveRoom),
+        isAutostartDemo: isAutostartDemoRef.current,
+      });
+      if (!archivePlan.archiveLocal) return;
+      lastArchivedGalleryKeyRef.current = archivePlan.nextFingerprint;
+
       setLocalCompletedClasses((prev) => {
         const next = mergeCompletedClassSummaries([summary], prev);
         safeSetStorage(CLASS_GALLERY_STORAGE_KEY, JSON.stringify(next));
         return next;
       });
-      saveCompletedClassToCloud(summary);
+      if (archivePlan.writeCloud) {
+        saveCompletedClassToCloud(summary);
+      }
     },
-    [leaderboard, playDeck.length, questions.length, roomCode, settings]
+    [
+      canManageActiveRoom,
+      isCloudAccountVerified,
+      leaderboard,
+      playDeck.length,
+      questions.length,
+      roomCode,
+      settings,
+    ]
   );
 
   // Auto-keep gallery summary synced whenever an ended/expired session receives finished participant scores
@@ -3580,10 +3678,10 @@ export default function App() {
             />
           </svg>
 
-          {/* Dark-mode deep cosmic aurora glows */}
-          <div className="hidden dark:block absolute -top-36 -right-24 w-[480px] h-[480px] rounded-full bg-emerald-500/[0.11] blur-3xl" />
-          <div className="hidden dark:block absolute top-1/3 -left-32 w-[420px] h-[420px] rounded-full bg-cyan-500/[0.08] blur-3xl" />
-          <div className="hidden dark:block absolute -bottom-32 right-1/4 w-[420px] h-[420px] rounded-full bg-indigo-500/[0.14] blur-3xl" />
+          {/* Dark-mode deep cosmic aurora glows (zero-blur pure radial gradients for GPU efficiency) */}
+          <div className="hidden dark:block absolute -top-36 -right-24 w-[480px] h-[480px] rounded-full bg-[radial-gradient(closest-side,rgba(16,185,129,0.13),transparent)]" />
+          <div className="hidden dark:block absolute top-1/3 -left-32 w-[420px] h-[420px] rounded-full bg-[radial-gradient(closest-side,rgba(6,182,212,0.10),transparent)]" />
+          <div className="hidden dark:block absolute -bottom-32 right-1/4 w-[420px] h-[420px] rounded-full bg-[radial-gradient(closest-side,rgba(99,102,241,0.16),transparent)]" />
 
           {/* Architectural dot-matrix anchors */}
           <div className="hidden lg:block absolute bottom-16 left-20 w-24 h-24 dot-matrix-light opacity-55 dark:opacity-35" />
@@ -3622,6 +3720,13 @@ export default function App() {
               : 'max-w-6xl'
           }`}
         >
+          <Suspense
+            fallback={
+              <div className="py-16 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">
+                Memuat tampilan...
+              </div>
+            }
+          >
           <AnimatePresence initial={false}>
             {showContextualRoomBar && (
               <ContextualRoomBar
@@ -4153,6 +4258,7 @@ export default function App() {
               onNotify={notify}
             />
           )}
+          </Suspense>
         </main>
 
         {/* Floating Cloud / Local Status Pill (Always visible without scrolling) */}
@@ -4346,14 +4452,18 @@ export default function App() {
         )}
 
         {/* Modal Klasemen Live (Jika Diaktifkan Admin) */}
-        <LiveLeaderboardModal
-          isOpen={liveLbModalOpen}
-          onClose={() => setLiveLbModalOpen(false)}
-          leaderboard={leaderboard}
-          activePlayers={activePlayers}
-          totalQuestions={playDeck.length || questions.length}
-          selfDeviceId={deviceId}
-        />
+        {liveLbModalOpen && (
+          <Suspense fallback={null}>
+            <LiveLeaderboardModal
+              isOpen={liveLbModalOpen}
+              onClose={() => setLiveLbModalOpen(false)}
+              leaderboard={leaderboard}
+              activePlayers={activePlayers}
+              totalQuestions={playDeck.length || questions.length}
+              selfDeviceId={deviceId}
+            />
+          </Suspense>
+        )}
 
         {/* Toast Notification */}
         <AnimatePresence>
