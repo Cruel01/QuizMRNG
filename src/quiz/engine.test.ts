@@ -17,9 +17,11 @@ import {
   buildVoyageCheckpoints,
   calculateEarnedPoints,
   canUserDirectManageRoom,
+  clampSidebarTooltipY,
   cloneSharedPackToPersonalPack,
   normalizeRoomThemeColor,
   ROOM_THEME_PRESETS,
+  resolveInitialSidebarCollapsed,
   computeAdminQuestionInsights,
   computeAdminStats,
   computeBossDamage,
@@ -92,6 +94,7 @@ import {
   parseClassGateInput,
   pickSabotageTarget,
   recordRecentRoomAccess,
+  resolveBackdropTheme,
   resolveRoomLifecycleStatus,
   rollAllowedPowerup,
   rollIslandPackageReward,
@@ -100,6 +103,7 @@ import {
   sanitizeRoomCode,
   sanitizeShareCode,
   shouldArchiveCompletedGalleryEntry,
+  shouldShowAppShellNav,
   shouldSubscribeQuestionPacks,
   shouldUpsertUserProfileOnAuth,
   STALE_ACTIVE_PLAYER_MS,
@@ -2264,6 +2268,76 @@ test('shouldSubscribeQuestionPacks only subscribes for verified users on pack-aw
     }),
     false
   );
+});
+
+test('resolveBackdropTheme returns distinct pattern themes per screen and gameplayMode', () => {
+  const loginSpec = resolveBackdropTheme({
+    screen: 'login',
+    gameplayMode: 'classic',
+    isDark: false,
+  });
+  const lobbyVoyage = resolveBackdropTheme({
+    screen: 'lobby',
+    gameplayMode: 'voyage',
+    isDark: true,
+  });
+  const lobbyBoss = resolveBackdropTheme({
+    screen: 'lobby',
+    gameplayMode: 'boss_raid',
+    isDark: true,
+  });
+  const gallerySpec = resolveBackdropTheme({
+    screen: 'gallery',
+    gameplayMode: 'classic',
+    isDark: false,
+  });
+  const profileSpec = resolveBackdropTheme({
+    screen: 'profile',
+    gameplayMode: 'classic',
+    isDark: true,
+  });
+  const quizSurvival = resolveBackdropTheme({
+    screen: 'quiz',
+    gameplayMode: 'survival',
+    isDark: true,
+  });
+
+  assert.equal(loginSpec.patternType, 'archipelago_shards');
+  assert.equal(lobbyVoyage.patternType, 'arena_horizon');
+  assert.notEqual(lobbyVoyage.primaryHex, lobbyBoss.primaryHex);
+  assert.equal(gallerySpec.patternType, 'trophy_rays');
+  assert.equal(profileSpec.patternType, 'orbital_crest');
+  assert.equal(quizSurvival.patternType, 'focus_vectors');
+  assert.equal(quizSurvival.primaryHex, '#f43f5e');
+});
+
+test('shouldShowAppShellNav hides shell navigation on login, waiting, and quiz focus screens', () => {
+  assert.equal(shouldShowAppShellNav('login'), false);
+  assert.equal(shouldShowAppShellNav('waiting'), false);
+  assert.equal(shouldShowAppShellNav('quiz'), false);
+  assert.equal(shouldShowAppShellNav('lobby'), true);
+  assert.equal(shouldShowAppShellNav('my_classes'), true);
+  assert.equal(shouldShowAppShellNav('question_banks'), true);
+  assert.equal(shouldShowAppShellNav('gallery'), true);
+  assert.equal(shouldShowAppShellNav('profile'), true);
+  assert.equal(shouldShowAppShellNav('leaderboard'), true);
+  assert.equal(shouldShowAppShellNav('admin'), true);
+});
+
+test('resolveInitialSidebarCollapsed respects saved preference and falls back cleanly by viewport width', () => {
+  assert.equal(resolveInitialSidebarCollapsed('1', 1440), true);
+  assert.equal(resolveInitialSidebarCollapsed('0', 1024), false);
+  assert.equal(resolveInitialSidebarCollapsed(null, 1440), false);
+  assert.equal(resolveInitialSidebarCollapsed(null, 1100), true);
+});
+
+test('clampSidebarTooltipY tracks pointer Y within item bounds and viewport safety', () => {
+  // Pointer right inside item [100..140]
+  assert.equal(clampSidebarTooltipY(126, 100, 40, 900), 126);
+  // Keyboard focus fallback (null pointer) centers on item
+  assert.equal(clampSidebarTooltipY(null, 100, 40, 900), 120);
+  // Clamps near bottom of viewport
+  assert.equal(clampSidebarTooltipY(895, 860, 40, 900), 872);
 });
 
 

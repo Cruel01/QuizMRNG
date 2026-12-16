@@ -246,39 +246,28 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       {/* Statistik Karier penuh hanya di Guest View (Authenticated sudah punya KPI Strip di atas) */}
       {(!authUser || authUser.isAnonymous || !authUser.emailVerified) && (
         <div className="grid grid-cols-3 sm:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/70 dark:divide-white/[0.08] border-y border-slate-200/70 dark:border-white/[0.08] py-1.5">
-          {careerStatTiles.map((tile, idx) => (
-            <motion.div
-              key={tile.label}
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={
-                shouldReduceMotion
-                  ? { duration: 0.01 }
-                  : { duration: 0.36, delay: idx * 0.045, ease: SMOOTH_EASE }
-              }
-              whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-              className="px-2.5 py-1"
-            >
+          {careerStatTiles.map((tile) => (
+            <div key={tile.label} className="px-2.5 py-1">
               <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
                 {tile.label}
               </div>
               <div className={`font-mono-num text-base sm:text-lg font-extrabold mt-0.5 ${tile.tone}`}>
                 {tile.value}
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       )}
 
       {/* 10 Badge Cards (Quiet Tier 2/3 Grid) */}
       <div
-        className={`grid gap-2.5 lg:overflow-y-auto pr-1 ${
+        className={`grid gap-2.5 ${
           authUser && !authUser.isAnonymous && authUser.emailVerified
-            ? 'grid-cols-1 sm:grid-cols-2 lg:max-h-[24rem]'
-            : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 lg:max-h-[19rem]'
+            ? 'grid-cols-1 sm:grid-cols-2 lg:max-h-[26rem] lg:overflow-y-auto pr-1'
+            : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-5'
         }`}
       >
-        {Object.values(BADGE_CATALOG).map((badge, idx) => {
+        {Object.values(BADGE_CATALOG).map((badge) => {
           const unlocked = activeBadges.find((b) => b.id === badge.id);
           const isNewlyUnlocked = Boolean(
             unlocked &&
@@ -296,58 +285,22 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             : '';
 
           return (
-            <motion.div
+            <div
               key={badge.id}
               data-testid={`profile-badge-${badge.id}`}
               data-new-badge={isNewlyUnlocked ? 'true' : 'false'}
-              initial={
-                shouldReduceMotion
-                  ? false
-                  : isNewlyUnlocked
-                    ? { opacity: 0, y: 16, scale: 0.92 }
-                    : { opacity: 0, y: 12, scale: 0.97 }
-              }
-              animate={{ opacity: unlocked ? 1 : 0.72, y: 0, scale: 1 }}
-              transition={
-                shouldReduceMotion
-                  ? { duration: 0.01 }
-                  : isNewlyUnlocked
-                    ? {
-                        type: 'spring',
-                        stiffness: 290,
-                        damping: 20,
-                        delay: 0.08 + idx * 0.035,
-                      }
-                    : {
-                        duration: 0.36,
-                        delay: 0.04 + idx * 0.03,
-                        ease: SMOOTH_EASE,
-                      }
-              }
-              whileHover={shouldReduceMotion ? undefined : { y: -2, scale: 1.015 }}
-              className={`rounded-2xl border border-slate-200/80 dark:border-white/[0.09] bg-slate-900/[0.02] dark:bg-white/[0.025] p-3 flex items-start gap-2.5 transition-shadow ${tierBorder} ${
+              title={`${badge.name} — ${badge.desc}`}
+              className={`rounded-2xl border p-3 flex items-start gap-2.5 transition-colors ${
+                unlocked
+                  ? 'border-slate-200/80 dark:border-white/[0.12] bg-slate-900/[0.025] dark:bg-white/[0.04]'
+                  : 'border-slate-200/65 dark:border-white/[0.07] bg-slate-900/[0.015] dark:bg-white/[0.02]'
+              } ${tierBorder} ${
                 isNewlyUnlocked
                   ? 'ring-2 ring-amber-400/75 dark:ring-amber-300/70 shadow-lg shadow-amber-500/10'
                   : ''
               }`}
             >
-              <motion.div
-                initial={
-                  shouldReduceMotion || !isNewlyUnlocked
-                    ? false
-                    : { scale: 0.65, rotate: -14 }
-                }
-                animate={{ scale: 1, rotate: 0 }}
-                transition={
-                  shouldReduceMotion
-                    ? { duration: 0.01 }
-                    : {
-                        type: 'spring',
-                        stiffness: 320,
-                        damping: 18,
-                        delay: 0.14 + idx * 0.035,
-                      }
-                }
+              <div
                 className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
                   unlocked
                     ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
@@ -355,10 +308,16 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 }`}
               >
                 <Award className="w-4 h-4" />
-              </motion.div>
+              </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-1.5">
-                  <div className="text-xs font-extrabold text-slate-900 dark:text-white leading-tight truncate">
+                  <div
+                    className={`text-xs font-extrabold leading-tight truncate ${
+                      unlocked
+                        ? 'text-slate-900 dark:text-white'
+                        : 'text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
                     {badge.name}
                   </div>
                   {isNewlyUnlocked && (
@@ -368,7 +327,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 leading-snug line-clamp-2">
+                <p
+                  className={`text-[11px] mt-0.5 leading-snug ${
+                    unlocked
+                      ? 'text-slate-700 dark:text-slate-300'
+                      : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
                   {badge.desc}
                 </p>
                 <div className="text-[10px] font-mono-num font-bold mt-1 truncate">
@@ -383,7 +348,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   )}
                 </div>
               </div>
-            </motion.div>
+            </div>
           );
         })}
       </div>
@@ -399,10 +364,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       : null;
 
     return (
-      <motion.section
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2 }}
+      <section
         aria-label="Profil Akun"
         data-testid="profile-guest-screen"
         className="py-1 space-y-5"
@@ -502,15 +464,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         )}
 
         {badgesSection}
-      </motion.section>
+      </section>
     );
   }
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2 }}
+    <section
       aria-label="Profil Akun Gmail"
       data-testid="profile-authenticated-screen"
       className="py-1 space-y-5"
@@ -617,19 +576,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               sub: `(${stats.avgAccuracyPct}%)`,
               tone: 'text-emerald-700 dark:text-emerald-300',
             },
-          ].map((kpi, idx) => (
-            <motion.div
-              key={kpi.label}
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={
-                shouldReduceMotion
-                  ? { duration: 0.01 }
-                  : { duration: 0.38, delay: 0.05 + idx * 0.05, ease: SMOOTH_EASE }
-              }
-              whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-              className="px-3 py-1"
-            >
+          ].map((kpi) => (
+            <div key={kpi.label} className="px-3 py-1">
               <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 {kpi.label}
               </div>
@@ -641,7 +589,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   </span>
                 )}
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>
@@ -1206,6 +1154,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.section>
+    </section>
   );
 };

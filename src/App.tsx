@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { CheckCircle2, DoorOpen, ShieldCheck, X } from 'lucide-react';
 import type { IslandMinigameReward } from './components/IslandMinigameModal';
+import { ImmersiveBackdrop } from './components/ImmersiveBackdrop';
 import { LobbyScreen } from './components/LobbyScreen';
 import { LoginScreen } from './components/LoginScreen';
 import { QuizScreen, type QuestionFeedbackState } from './components/QuizScreen';
@@ -100,12 +101,14 @@ import {
   pickSabotageTarget,
   prepareQuizDeck,
   recordRecentRoomAccess,
+  resolveInitialSidebarCollapsed,
   rollAllowedPowerup,
   safeGetStorage,
   safeRemoveStorage,
   safeSetStorage,
   sanitizeRoomCode,
   shouldArchiveCompletedGalleryEntry,
+  shouldShowAppShellNav,
   shouldSubscribeQuestionPacks,
 } from './quiz/engine';
 import {
@@ -225,6 +228,7 @@ const RECENT_ROOMS_STORAGE_KEY = 'quiz_recent_rooms_v1';
 const CLASS_GALLERY_STORAGE_KEY = 'quiz_completed_classes_gallery_v1';
 const PLAYER_AVATAR_STORAGE_KEY = 'quiz_player_avatar_v1';
 const LOCAL_PROGRESSION_STORAGE_KEY = 'quiz_local_progression_v1';
+const SIDEBAR_COLLAPSED_STORAGE_KEY = 'quiz_sidebar_collapsed_v1';
 
 function loadLocalSessionState(scope: string): SessionState {
   const raw = safeGetStorage(SESSION_STORAGE_KEY_PREFIX + scope);
@@ -307,6 +311,19 @@ export default function App() {
   );
   const [roomGateInput, setRoomGateInput] = useState<string>('');
   const [roomGateError, setRoomGateError] = useState<string>('');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() =>
+    resolveInitialSidebarCollapsed(
+      safeGetStorage(SIDEBAR_COLLAPSED_STORAGE_KEY),
+      typeof window !== 'undefined' ? window.innerWidth : 1440
+    )
+  );
+  const handleToggleSidebarCollapsed = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      safeSetStorage(SIDEBAR_COLLAPSED_STORAGE_KEY, next ? '1' : '0');
+      return next;
+    });
+  }, []);
 
   const storageScope = roomCode || 'default';
 
@@ -3594,8 +3611,7 @@ export default function App() {
   };
 
   const activeQuestion = playDeck[currentQuestionIndex] || playDeck[0];
-  const showTopNav =
-    screen !== 'login' && screen !== 'quiz' && screen !== 'waiting';
+  const showTopNav = shouldShowAppShellNav(screen);
   const showContextualRoomBar =
     showTopNav &&
     screen !== 'lobby' &&
@@ -3631,62 +3647,18 @@ export default function App() {
         data-has-room-theme={hasCustomRoomTheme ? 'true' : 'false'}
         data-room-theme={normalizedActiveThemeColor || 'default'}
         style={activeRoomThemeVars as React.CSSProperties}
-        className={`relative min-h-screen overflow-x-hidden bg-white dark:bg-[#060919] text-slate-900 dark:text-slate-100 flex flex-col items-center justify-start transition-colors duration-200 ${
+        className={`relative min-h-screen overflow-x-hidden bg-white dark:bg-[#060919] text-slate-900 dark:text-slate-100 flex flex-col items-center justify-start transition-[padding,background-color,color] duration-200 ${
           showTopNav
-            ? 'pb-2'
+            ? `pb-16 lg:pb-3 ${sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[204px]'}`
             : 'px-4 pb-10 ' + (settings.compactMode ? 'pt-2 sm:p-4' : 'pt-3 sm:p-5')
         }`}
       >
-        {/* Organic Futuristic Canvas Backdrop (Artville-inspired asymmetric blobs + dot-matrix) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 overflow-hidden z-0"
-        >
-          {/* Top-right sweeping organic lime-mint-cyan corner wave */}
-          <svg
-            viewBox="0 0 500 420"
-            className="absolute -top-14 -right-14 w-[200px] sm:w-[270px] lg:w-[320px] h-auto opacity-75 dark:opacity-20"
-          >
-            <defs>
-              <linearGradient id="canvasTopRightBlob" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#bef264" />
-                <stop offset="48%" stopColor="#34d399" />
-                <stop offset="100%" stopColor="#2dd4bf" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M110,0 C150,130 220,250 360,295 C430,318 480,350 500,400 L500,0 Z"
-              fill="url(#canvasTopRightBlob)"
-            />
-          </svg>
-
-          {/* Left floating organic curved blob */}
-          <svg
-            viewBox="0 0 260 520"
-            className="hidden sm:block absolute top-28 -left-20 w-[130px] lg:w-[175px] h-auto opacity-70 dark:opacity-15"
-          >
-            <defs>
-              <linearGradient id="canvasLeftBlob" x1="15%" y1="0%" x2="90%" y2="100%">
-                <stop offset="0%" stopColor="#d9f99d" />
-                <stop offset="50%" stopColor="#34d399" />
-                <stop offset="100%" stopColor="#14b8a6" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M0,40 C125,85 185,185 160,295 C140,385 95,465 0,490 Z"
-              fill="url(#canvasLeftBlob)"
-            />
-          </svg>
-
-          {/* Dark-mode deep cosmic aurora glows (zero-blur pure radial gradients for GPU efficiency) */}
-          <div className="hidden dark:block absolute -top-36 -right-24 w-[480px] h-[480px] rounded-full bg-[radial-gradient(closest-side,rgba(16,185,129,0.13),transparent)]" />
-          <div className="hidden dark:block absolute top-1/3 -left-32 w-[420px] h-[420px] rounded-full bg-[radial-gradient(closest-side,rgba(6,182,212,0.10),transparent)]" />
-          <div className="hidden dark:block absolute -bottom-32 right-1/4 w-[420px] h-[420px] rounded-full bg-[radial-gradient(closest-side,rgba(99,102,241,0.16),transparent)]" />
-
-          {/* Architectural dot-matrix anchors */}
-          <div className="hidden lg:block absolute bottom-16 left-20 w-24 h-24 dot-matrix-light opacity-55 dark:opacity-35" />
-          <div className="hidden lg:block absolute top-1/2 right-14 w-20 h-20 dot-matrix-light opacity-45 dark:opacity-30" />
-        </div>
+        <ImmersiveBackdrop
+          screen={screen}
+          gameplayMode={settings.gameplayMode}
+          themeMode={themeMode}
+          hasCustomRoomTheme={hasCustomRoomTheme}
+        />
 
         {showTopNav && (
           <TopNavBar
@@ -3699,6 +3671,8 @@ export default function App() {
             onToggleMute={handleToggleMute}
             themeMode={themeMode}
             onToggleTheme={handleToggleTheme}
+            sidebarCollapsed={sidebarCollapsed}
+            onToggleSidebarCollapsed={handleToggleSidebarCollapsed}
             onNavigate={(nextScreen) => {
               setShowConfetti(false);
               setScreen(nextScreen);
@@ -3716,32 +3690,39 @@ export default function App() {
             useWideWorkspace ? 'max-w-6xl' : 'max-w-4xl'
           } ${
             showTopNav
-              ? `px-4 pb-5 sm:pb-6 ${settings.compactMode ? 'pt-2 sm:px-8 sm:pt-2.5' : 'pt-2.5 sm:px-8 sm:pt-3'}`
+              ? `px-4 pb-6 sm:pb-6 ${settings.compactMode ? 'pt-2 sm:px-8 sm:pt-3' : 'pt-2.5 sm:px-8 sm:pt-4'}`
               : 'max-w-6xl'
           }`}
         >
-          <Suspense
-            fallback={
-              <div className="py-16 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Memuat tampilan...
-              </div>
-            }
-          >
-          <AnimatePresence initial={false}>
-            {showContextualRoomBar && (
-              <ContextualRoomBar
-                activeRoomCode={roomCode}
-                roomTitle={activeRoomMeta?.title}
-                hasCustomTheme={hasCustomRoomTheme}
-                canDirectAdmin={canDirectAdmin}
-                onOpenRoomModal={() => {
-                  setRoomInputDraft(roomCode);
-                  setRoomModalOpen(true);
-                }}
-                onOpenAdmin={handleOpenAdminAccess}
-              />
-            )}
-          </AnimatePresence>
+          {showContextualRoomBar && (
+            <ContextualRoomBar
+              activeRoomCode={roomCode}
+              roomTitle={activeRoomMeta?.title}
+              hasCustomTheme={hasCustomRoomTheme}
+              canDirectAdmin={canDirectAdmin}
+              onOpenRoomModal={() => {
+                setRoomInputDraft(roomCode);
+                setRoomModalOpen(true);
+              }}
+              onOpenAdmin={handleOpenAdminAccess}
+            />
+          )}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={screen}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              className="w-full"
+            >
+              <Suspense
+                fallback={
+                  <div className="py-16 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    Memuat tampilan...
+                  </div>
+                }
+              >
           {screen === 'login' && (
             <LoginScreen
               authReady={authReady}
@@ -4258,18 +4239,20 @@ export default function App() {
               onNotify={notify}
             />
           )}
-          </Suspense>
+              </Suspense>
+            </motion.div>
+          </AnimatePresence>
         </main>
 
-        {/* Floating Cloud / Local Status Pill (Always visible without scrolling) */}
+        {/* Floating Cloud / Local Status Pill (Always clear of Desktop Sidebar Rail & Mobile Bottom Nav) */}
         <div
           data-testid="floating-cloud-status"
-          className={`fixed left-3 sm:left-4 z-30 pointer-events-none transition-all ${
-            screen === 'admin'
-              ? 'bottom-[5.25rem] lg:bottom-4 hidden sm:inline-flex'
+          className={`fixed z-30 pointer-events-none transition-all duration-200 ${
+            showTopNav
+              ? `hidden lg:inline-flex ${sidebarCollapsed ? 'lg:left-[88px]' : 'lg:left-[220px]'} bottom-3 sm:bottom-4`
               : screen === 'quiz'
-                ? 'bottom-3 sm:bottom-4 hidden lg:inline-flex'
-                : 'bottom-3 sm:bottom-4 inline-flex'
+                ? 'hidden lg:inline-flex left-3 sm:left-4 bottom-3 sm:bottom-4'
+                : 'inline-flex left-3 sm:left-4 bottom-3 sm:bottom-4'
           } bg-white/85 dark:bg-[#0D132B]/85 text-slate-700 dark:text-slate-200 text-[11px] font-semibold px-3 py-1.5 rounded-full border border-slate-200/80 dark:border-white/[0.1] items-center gap-1.5 backdrop-blur-xl shadow-sm`}
         >
           <span

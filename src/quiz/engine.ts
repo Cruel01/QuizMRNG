@@ -3196,5 +3196,187 @@ export function shouldSubscribeQuestionPacks(params: {
   return QUESTION_PACK_ACTIVE_SCREENS.has(params.screen);
 }
 
+export type BackdropPatternType =
+  | 'archipelago_shards'
+  | 'arena_horizon'
+  | 'blueprint_grid'
+  | 'matrix_weave'
+  | 'trophy_rays'
+  | 'orbital_crest'
+  | 'focus_vectors'
+  | 'podium_prism'
+  | 'command_lattice';
 
+export interface BackdropThemeSpec {
+  themeId: string;
+  patternType: BackdropPatternType;
+  label: string;
+  primaryHex: string;
+  secondaryHex: string;
+  tertiaryHex: string;
+}
 
+function getModePalettePair(mode: GameplayMode): {
+  primaryHex: string;
+  secondaryHex: string;
+  tertiaryHex: string;
+} {
+  switch (normalizeGameplayMode(mode)) {
+    case 'voyage':
+      return {
+        primaryHex: '#0ea5e9',
+        secondaryHex: '#14b8a6',
+        tertiaryHex: '#34d399',
+      };
+    case 'survival':
+      return {
+        primaryHex: '#f43f5e',
+        secondaryHex: '#f59e0b',
+        tertiaryHex: '#fb7185',
+      };
+    case 'boss_raid':
+      return {
+        primaryHex: '#f59e0b',
+        secondaryHex: '#10b981',
+        tertiaryHex: '#fb923c',
+      };
+    default:
+      return {
+        primaryHex: '#10b981',
+        secondaryHex: '#14b8a6',
+        tertiaryHex: '#a3e635',
+      };
+  }
+}
+
+export function resolveBackdropTheme(params: {
+  screen: ScreenName;
+  gameplayMode: GameplayMode;
+  isDark?: boolean;
+}): BackdropThemeSpec {
+  const modePalette = getModePalettePair(params.gameplayMode);
+  const modeKey = normalizeGameplayMode(params.gameplayMode);
+
+  switch (params.screen) {
+    case 'login':
+      return {
+        themeId: 'login-archipelago',
+        patternType: 'archipelago_shards',
+        label: 'Gerbang Nusantara',
+        primaryHex: '#10b981',
+        secondaryHex: '#14b8a6',
+        tertiaryHex: '#a3e635',
+      };
+    case 'lobby':
+    case 'waiting':
+      return {
+        themeId: `arena-${modeKey}`,
+        patternType: 'arena_horizon',
+        label: `Arena ${getGameplayModeLabel(modeKey)}`,
+        ...modePalette,
+      };
+    case 'my_classes':
+      return {
+        themeId: 'my-classes-blueprint',
+        patternType: 'blueprint_grid',
+        label: 'Arsitektur Kelas',
+        primaryHex: '#14b8a6',
+        secondaryHex: '#10b981',
+        tertiaryHex: '#0ea5e9',
+      };
+    case 'question_banks':
+    case 'local_practice':
+      return {
+        themeId: 'question-banks-matrix',
+        patternType: 'matrix_weave',
+        label: 'Matriks Bank Soal',
+        primaryHex: '#0ea5e9',
+        secondaryHex: '#10b981',
+        tertiaryHex: '#14b8a6',
+      };
+    case 'gallery':
+      return {
+        themeId: 'gallery-trophy',
+        patternType: 'trophy_rays',
+        label: 'Galeri Prestasi',
+        primaryHex: '#f59e0b',
+        secondaryHex: '#10b981',
+        tertiaryHex: '#14b8a6',
+      };
+    case 'profile':
+      return {
+        themeId: 'profile-orbital',
+        patternType: 'orbital_crest',
+        label: 'Konstelasi Profil',
+        primaryHex: '#10b981',
+        secondaryHex: '#0ea5e9',
+        tertiaryHex: '#6366f1',
+      };
+    case 'quiz':
+      return {
+        themeId: `quiz-focus-${modeKey}`,
+        patternType: 'focus_vectors',
+        label: 'Fokus Kuis Aktif',
+        ...modePalette,
+      };
+    case 'leaderboard':
+      return {
+        themeId: 'leaderboard-podium',
+        patternType: 'podium_prism',
+        label: 'Podium Klasemen',
+        primaryHex: '#f59e0b',
+        secondaryHex: '#14b8a6',
+        tertiaryHex: '#10b981',
+      };
+    case 'admin':
+      return {
+        themeId: 'admin-command',
+        patternType: 'command_lattice',
+        label: 'Kontrol Penyelenggara',
+        primaryHex: '#f59e0b',
+        secondaryHex: '#10b981',
+        tertiaryHex: '#0ea5e9',
+      };
+    default:
+      return {
+        themeId: 'arena-classic',
+        patternType: 'arena_horizon',
+        label: 'Arena Klasik',
+        primaryHex: '#10b981',
+        secondaryHex: '#14b8a6',
+        tertiaryHex: '#a3e635',
+      };
+  }
+}
+
+export function shouldShowAppShellNav(screen: ScreenName): boolean {
+  return screen !== 'login' && screen !== 'quiz' && screen !== 'waiting';
+}
+
+export function resolveInitialSidebarCollapsed(
+  storedPref: string | null | undefined,
+  viewportWidth: number
+): boolean {
+  if (storedPref === '1' || storedPref === 'true') return true;
+  if (storedPref === '0' || storedPref === 'false') return false;
+  return viewportWidth > 0 && viewportWidth < 1280;
+}
+
+export function clampSidebarTooltipY(
+  pointerY: number | null,
+  itemTop: number,
+  itemHeight: number,
+  viewportHeight: number
+): number {
+  const itemCenter = itemTop + itemHeight / 2;
+  const rawY =
+    typeof pointerY === 'number' && Number.isFinite(pointerY)
+      ? pointerY
+      : itemCenter;
+  const minBound = Math.max(20, itemTop - 4);
+  const maxBound = Math.max(
+    minBound,
+    Math.min(viewportHeight - 28, itemTop + itemHeight + 4)
+  );
+  return Math.round(Math.min(maxBound, Math.max(minBound, rawY)));
+}
